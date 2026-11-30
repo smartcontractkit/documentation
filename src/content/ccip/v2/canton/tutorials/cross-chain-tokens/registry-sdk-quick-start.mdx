@@ -1,12 +1,12 @@
 ---
 section: ccip
 date: Last Modified
-title: "Registry SDK Quick Start (Canton)"
+title: "Quick Start: Connect your Registry Token to CCIP"
 metadata:
-  description: "Deploy a Canton registry token pool with the @chainlink/ccip-sdk, link it to your EVM pool, and send test transfers on Canton testnet."
+  description: "Connect a token issued through Digital Asset's Registry to CCIP: deploy a Canton token pool with the @chainlink/ccip-sdk, link it to your EVM pool, and send test transfers on Canton testnet."
   excerpt: "CCIP Canton, Registry SDK, @chainlink/ccip-sdk, registry token pool, burn-mint, lock-release, Wallet Gateway, DecMan, CCIP CLI"
   datePublished: "2026-11-24"
-  lastModified: "2026-11-27"
+  lastModified: "2026-11-30"
   difficulty: "intermediate"
   estimatedTime: "30 minutes"
 whatsnext:
@@ -43,20 +43,23 @@ This quick start targets **Canton testnet** only.
 
 A node can only use a package after it is uploaded and vetted (approved) on that node. Do this on every node that hosts your token's party. For a decentralized party, that is each of its nodes.
 
-Upload and vet these [DARs](/ccip/canton/concepts/upgradability):
+From the latest [chainlink-canton release](https://github.com/smartcontractkit/chainlink-canton/releases), [upload and vet](/ccip/canton/concepts/upgradability#upgrading-dars-on-your-participant) all versions of these DARs contained in the release artifacts. For example, if the release contains `ccip-core-v2` 2.0.0, 2.1.0, and 2.1.1, upload and vet all three:
 
-| Package                                    | Version | Package ID                                                         |
-| :----------------------------------------- | :------ | :----------------------------------------------------------------- |
-| `ccip-registry-burn-mint-token-pool-v2`    | 2.0.0   | `6528c6ab55d7fa7ecf01a21ba0ec822ee883db448d9c405a66c124d1653db686` |
-| `ccip-registry-lock-release-token-pool-v2` | 2.0.0   | `893d6334c33ed28af4911f3f347be72e344e824cb9f659f1c1cc0d18e50abf27` |
-| `ccip-core-v2`                             | 2.1.1   | `7a08ead9e5158d6e493c144c63a91b1a7e23b9424359c1551ccfad991ba39c39` |
+- `ccip-registry-burn-mint-token-pool-v2`
+- `ccip-registry-lock-release-token-pool-v2`
+- `ccip-core-v2`
 
-Upload both pool DARs, burn-mint and lock-release, even if you only use one pool type, and `ccip-core-v2`.
+Upload both pool DARs, burn-mint and lock-release, even if you only use one pool type.
+
+<Aside type="caution" title="Why all versions, not only the newest">
+
+Canton uses the highest package version that every participant involved in a transaction has vetted. Chainlink takes part in every CCIP transaction, so the version in effect is always one Chainlink has vetted. If you vet only the newest version and Chainlink has not vetted it yet, the two sides share no version and CCIP interactions fail. Vetting all versions in the release guarantees your node has the version Chainlink is using.
+
+</Aside>
 
 - A DAR carries its dependencies, so vetting it covers them. The pool DARs include the rate limiter and the CCIP API packages.
 - `ccip-core-v2` holds the TokenAdminRegistry, which your deploy calls. This has not been tested on a node outside Chainlink. If the deploy requests additional packages, confirm with Chainlink operations.
 - You vet nothing for `ccipOwner` (Chainlink's party) or for your own token packages.
-- Get the DARs from the [chainlink-canton releases](https://github.com/smartcontractkit/chainlink-canton/releases). The 2.0.0 registry DARs are rolling out. Confirm availability with Chainlink operations.
 - Upload with your node's admin API or the Canton console, with vetting on. Do not remove old DARs without checking: removing a DAR un-vets everything inside it.
 - Chainlink vets the same DARs on its nodes before you deploy. Nodes that send or receive messages also need the CCIP sending and receiving packages. Chainlink operations provides that list.
 

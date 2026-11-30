@@ -742,7 +742,7 @@ export const CCIP_SIDEBAR_CONTENT: SectionEntry[] = [
         chainTypes: ["canton"],
         children: [
           {
-            title: "Registry SDK Quick Start",
+            title: "Quick Start: Connect your Registry Token to CCIP",
             url: "ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start",
             chainTypes: ["canton"],
           },

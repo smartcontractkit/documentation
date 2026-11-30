@@ -81089,7 +81089,7 @@ Chainlink operates the core CCIP contracts and the [Global CCIP EDS](/ccip/canto
 
 Deploy and own the token pool, then complete the three-step registration on the global Token Admin Registry (TAR): `ProposeAdministrator` → `AcceptAdminRole` → `SetPool`. The TAR is owned by the CCIP owner party. After registration, call `ApplyChainUpdates` on the pool to add the remote chain and pool information for each lane.
 
-The [BurnMint deployment guide](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool) walks through each step with the starter kit and the Ledger API. The [Registry SDK Quick Start](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start) performs the deploy, registration, and lane setup in a single transaction.
+The [BurnMint deployment guide](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool) walks through each step with the starter kit and the Ledger API. The [Quick Start: Connect your Registry Token to CCIP](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start) performs the deploy, registration, and lane setup in a single transaction.
 
 ### Does CCIP require changes to my token contract?
 
@@ -81188,7 +81188,7 @@ The Canton pool's `decimals` field defaults to 10, which matches Daml's native `
 
 Once your token is deployed, the token owner (typically also the pool owner) deploys the token pool, registers the token on the TAR, and calls `ApplyChainUpdates` on the pool to add the remote chain and pool information. Then run end-to-end transfers on the Canton CCIP testnet.
 
-The [Registry SDK Quick Start](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start) and the [BurnMint deployment guide](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool) cover each step. The starter kit `cct:*` scripts are testnet-only; on mainnet, submit the same on-ledger steps directly via the Ledger API using mainnet addresses. Chainlink operations confirms testnet lane access for your token and walks through the deployment with you.
+The [Quick Start: Connect your Registry Token to CCIP](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start) and the [BurnMint deployment guide](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool) cover each step. The starter kit `cct:*` scripts are testnet-only; on mainnet, submit the same on-ledger steps directly via the Ledger API using mainnet addresses. Chainlink operations confirms testnet lane access for your token and walks through the deployment with you.
 
 ### Can I add Canton to my existing EVM CCIP setup?
 
@@ -81244,13 +81244,13 @@ No permission from Chainlink is required for your party to send messages on a co
 
 ## What you can build
 
-| Goal                                             | Start here                                                                                                       |
-| :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| First testnet send or receive (Canton ↔ Sepolia) | [Canton as Source](/ccip/canton/tutorials/source) or [Canton as Destination](/ccip/canton/tutorials/destination) |
-| Deploy a token pool and register on TAR          | [Cross-Chain Token (CCT)](/ccip/canton/tutorials/cross-chain-tokens)                                             |
-| Fastest CCT path via the SDK                     | [Registry SDK Quick Start](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start)                   |
-| Understand send/execute flows                    | [Overview](/ccip/canton/concepts/overview)                                                                       |
-| Operate pool EDS                                 | [Explicit Disclosure API](/ccip/canton/concepts/explicit-disclosure)                                             |
+| Goal                                             | Start here                                                                                                             |
+| :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| First testnet send or receive (Canton ↔ Sepolia) | [Canton as Source](/ccip/canton/tutorials/source) or [Canton as Destination](/ccip/canton/tutorials/destination)       |
+| Deploy a token pool and register on TAR          | [Cross-Chain Token (CCT)](/ccip/canton/tutorials/cross-chain-tokens)                                                   |
+| Fastest CCT path via the SDK                     | [Quick Start: Connect your Registry Token to CCIP](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start) |
+| Understand send/execute flows                    | [Overview](/ccip/canton/concepts/overview)                                                                             |
+| Operate pool EDS                                 | [Explicit Disclosure API](/ccip/canton/concepts/explicit-disclosure)                                                   |
 
 ## Tooling
 
@@ -81712,11 +81712,11 @@ Connect a Canton instrument to CCIP by deploying a token pool, registering on th
 
 ## Choose your guide
 
-| Guide                                                                                                  | When to use                                                     |
-| :----------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| [Registry SDK Quick Start](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start)         | Fastest path — one-transaction deploy via `@chainlink/ccip-sdk` |
-| [BurnMint Token Pool Deployment](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool)       | Existing CIP-56 instrument with burn/mint authority             |
-| [LockRelease Token Pool Deployment](/ccip/canton/tutorials/cross-chain-tokens/lock-release-token-pool) | Fixed-supply instrument with transfer preapprovals              |
+| Guide                                                                                                                  | When to use                                                     |
+| :--------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| [Quick Start: Connect your Registry Token to CCIP](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start) | Fastest path — one-transaction deploy via `@chainlink/ccip-sdk` |
+| [BurnMint Token Pool Deployment](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool)                       | Existing CIP-56 instrument with burn/mint authority             |
+| [LockRelease Token Pool Deployment](/ccip/canton/tutorials/cross-chain-tokens/lock-release-token-pool)                 | Fixed-supply instrument with transfer preapprovals              |
 
 ## Starter kit (`cct:*` scripts)
 
@@ -82127,9 +82127,9 @@ See [CCIP on Canton — Overview](/ccip/canton/concepts/overview) and [CCIP Expl
 
 ---
 
-# Registry SDK Quick Start (Canton)
+# Quick Start: Connect your Registry Token to CCIP
 Source: https://docs.chain.link/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start
-Last Updated: 2026-11-27
+Last Updated: 2026-11-30
 
 > **CAUTION**
 >
@@ -82156,20 +82156,21 @@ This quick start is for tokens issued through Digital Asset's [Registry utility]
 
 A node can only use a package after it is uploaded and vetted (approved) on that node. Do this on every node that hosts your token's party. For a decentralized party, that is each of its nodes.
 
-Upload and vet these [DARs](/ccip/canton/concepts/upgradability):
+From the latest [chainlink-canton release](https://github.com/smartcontractkit/chainlink-canton/releases), [upload and vet](/ccip/canton/concepts/upgradability#upgrading-dars-on-your-participant) all versions of these DARs contained in the release artifacts. For example, if the release contains `ccip-core-v2` 2.0.0, 2.1.0, and 2.1.1, upload and vet all three:
 
-| Package                                    | Version | Package ID                                                         |
-| :----------------------------------------- | :------ | :----------------------------------------------------------------- |
-| `ccip-registry-burn-mint-token-pool-v2`    | 2.0.0   | `6528c6ab55d7fa7ecf01a21ba0ec822ee883db448d9c405a66c124d1653db686` |
-| `ccip-registry-lock-release-token-pool-v2` | 2.0.0   | `893d6334c33ed28af4911f3f347be72e344e824cb9f659f1c1cc0d18e50abf27` |
-| `ccip-core-v2`                             | 2.1.1   | `7a08ead9e5158d6e493c144c63a91b1a7e23b9424359c1551ccfad991ba39c39` |
+- `ccip-registry-burn-mint-token-pool-v2`
+- `ccip-registry-lock-release-token-pool-v2`
+- `ccip-core-v2`
 
-Upload both pool DARs, burn-mint and lock-release, even if you only use one pool type, and `ccip-core-v2`.
+Upload both pool DARs, burn-mint and lock-release, even if you only use one pool type.
+
+> **CAUTION: Why all versions, not only the newest**
+>
+> Canton uses the highest package version that every participant involved in a transaction has vetted. Chainlink takes part in every CCIP transaction, so the version in effect is always one Chainlink has vetted. If you vet only the newest version and Chainlink has not vetted it yet, the two sides share no version and CCIP interactions fail. Vetting all versions in the release guarantees your node has the version Chainlink is using.
 
 - A DAR carries its dependencies, so vetting it covers them. The pool DARs include the rate limiter and the CCIP API packages.
 - `ccip-core-v2` holds the TokenAdminRegistry, which your deploy calls. This has not been tested on a node outside Chainlink. If the deploy requests additional packages, confirm with Chainlink operations.
 - You vet nothing for `ccipOwner` (Chainlink's party) or for your own token packages.
-- Get the DARs from the [chainlink-canton releases](https://github.com/smartcontractkit/chainlink-canton/releases). The 2.0.0 registry DARs are rolling out. Confirm availability with Chainlink operations.
 - Upload with your node's admin API or the Canton console, with vetting on. Do not remove old DARs without checking: removing a DAR un-vets everything inside it.
 - Chainlink vets the same DARs on its nodes before you deploy. Nodes that send or receive messages also need the CCIP sending and receiving packages. Chainlink operations provides that list.
 
@@ -83089,7 +83090,7 @@ CCIP Canton tutorials cover the tasks needed to launch and operate Cross-Chain T
 
 - [Getting Started](/ccip/canton/getting-started): Set up your environment, understand the prerequisites, and choose a learning path for building with CCIP on Canton.
 - [Cross-Chain Token (CCT)](/ccip/canton/tutorials/cross-chain-tokens): Deploy and register Cross-Chain Tokens on Canton: prerequisites, DAR packages, and token pool deployment scripts.
-- [Registry SDK Quick Start](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start): Deploy a registry token pool with the @chainlink/ccip-sdk, link it to your EVM pool, and send test transfers.
+- [Quick Start: Connect your Registry Token to CCIP](/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start): Deploy a registry token pool with the @chainlink/ccip-sdk, link it to your EVM pool, and send test transfers.
 - [BurnMint Token Pool Deployment](/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool): Deploy a BurnMint token pool, register it with the Token Admin Registry, and configure lanes.
 - [LockRelease Token Pool Deployment](/ccip/canton/tutorials/cross-chain-tokens/lock-release-token-pool): Deploy a LockRelease token pool for fixed-supply CIP-56 instruments and configure lanes.
 - [Canton as Source](/ccip/canton/tutorials/source): Send messages and tokens from Canton to EVM chains: prerequisites, token transfers, arbitrary messaging, and programmable token transfers.
