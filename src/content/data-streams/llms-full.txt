@@ -1193,6 +1193,19 @@ Standard US Equities streams cover regular NYSE/NASDAQ trading sessions only (9:
 | `4`   | **Overnight**     | 8:00pm–4:00am Sun evening–Fri morning | Overnight session with limited liquidity                                               |
 | `5`   | **Closed**        | N/A                                   | Market closed (weekends, holidays, or unexpected closures; \~8:00pm Fri–8:00pm Sun ET) |
 
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. The session hours shown above for Chainlink 24/5 streams are
+> unchanged, as are stream names, stream IDs, and report schemas. Data from the new session will flow through existing
+> Extended Hours streams as data providers begin sending it. This data for the new hours has not yet completed Chainlink
+> QA — follow the official [NYSE trading hours calendar](https://www.nyse.com/markets/hours-calendars) and use the new
+> hours at your own discretion, as described in the [Developer
+> Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends using the original market
+> hours schedule and will publish further updates once QA is complete and any feed changes are finalized. See [Market
+> Hours](/data-streams/market-hours) for current session schedules and the [changelog](/changelog) for the latest
+> updates.
+
 ### 24/7 US Equities&#x20;
 
 24/7 US Equities streams publish one continuous stream per asset per product. The v11 Perpetual Markets and Lending streams use the same `marketStatus` values as the 24/5 streams, but prices keep updating while `marketStatus` is `5`: the stream switches to an off-hours price derived from perpetual futures markets. TWAP streams publish a single TWAP price. See the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities) for how each product is priced.
@@ -6872,6 +6885,18 @@ Used by [24/5 US Equities](/data-streams/rwa-streams/24-5-us-equities-user-guide
 | `4`   | **Overnight**     | 8:00pm–4:00am Sun evening–Fri morning | Overnight session with limited liquidity                                               |
 | `5`   | **Closed**        | N/A                                   | Market closed (weekends, holidays, or unexpected closures; \~8:00pm Fri–8:00pm Sun ET) |
 
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. Stream hours, stream IDs, and this schema are unchanged.
+> Data from the new session will flow through existing Extended Hours streams as data providers begin sending it. This
+> data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading hours
+> calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as described in
+> the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends using the
+> original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
+
 #### 24/7 US Equities feeds
 
 Used by the v11 [24/7 Perpetual Markets and Lending streams](/data-streams/rwa-streams/24-7-us-equities). The values are the same as the 24/5 mapping above, with one difference: when `marketStatus` is `5` (Closed), the stream keeps publishing an off-hours price derived from perpetual futures markets.
@@ -7216,6 +7241,18 @@ v8 streams use a three-value mapping:
 
 For trading schedules by asset class, see [Market Hours](/data-streams/market-hours). For integration guidance during market transitions, see [Handling Market Events](/data-streams/rwa-streams/handling-market-events).
 
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. Stream hours, stream IDs, and this schema are unchanged.
+> Data from the new session will flow through existing Extended Hours streams as data providers begin sending it. This
+> data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading hours
+> calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as described in
+> the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends using the
+> original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
+
 ### Additional Notes
 
 - Users are responsible for handling market status changes in their applications.
@@ -7340,6 +7377,19 @@ To construct a **continuous price feed**, users must **dynamically switch** betw
 | `2` (Regular)     | `TSLA/USD-Streams-RegularHours`   |
 | `3` (Post-market) | `TSLA/USD-Streams-ExtendedHours`  |
 | `4` (Overnight)   | `TSLA/USD-Streams-OvernightHours` |
+
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. The Regular Hours, Extended Hours, and Overnight Hours
+> streams keep their current schedules, names, stream IDs, and schema — your session-switching logic is unchanged. Data
+> from the new session will flow through the existing Extended Hours streams as data providers begin sending it. This
+> data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading hours
+> calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as described in
+> the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends using the
+> original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
 
 > **NOTE: Note**
 >
@@ -7940,6 +7990,19 @@ This section describes the v11 Perpetual Markets streams. TWAP streams publish a
 ### Trading week
 
 From the Sunday 8:00 PM ET overnight open to the Friday 8:00 PM ET post-market close, the stream follows the active 24/5 session: pre-market, regular hours, post-market, or overnight. The fast price is the `mid` of that session. The slow price equals the fast price during regular and extended hours, and is an exponential moving average (EMA) of the overnight `mid` during the overnight session, where liquidity is thinnest.
+
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. 24/7 streams work as expected: the calculation continues to
+> use the same regular, extended, and overnight TradFi sessions as before, continuous publishing is unchanged, and
+> off-hours pricing derived from perpetual futures markets is unchanged. Data from the new session will flow into the
+> session inputs as data providers begin sending it. This data for the new hours has not yet completed Chainlink QA —
+> follow the official [NYSE trading hours calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours
+> at your own discretion, as described in the [Developer Responsibilities](/data-streams/developer-responsibilities)
+> guidance. Chainlink recommends using the original market hours schedule and will publish further updates once QA is
+> complete and any feed changes are finalized. See [Market Hours](/data-streams/market-hours) for current session
+> schedules and the [changelog](/changelog) for the latest updates.
 
 Regular, extended, and overnight trading happen on different venues with different levels of liquidity, so the price can shift when one session hands off to the next. The stream smooths each transition over a short window. The one exception is **pre-market into regular hours**: the regular session is the deepest market of the day, and a move at that boundary is almost always real price discovery, so it is passed through unsmoothed.
 
@@ -8756,6 +8819,18 @@ Markets for Real-World Assets (RWA) operate during specific hours and are subjec
 >
 > For detailed market hours and trading schedules, see the [Market Hours](/data-streams/market-hours) page.
 
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. Chainlink stream hours, stream IDs, and schemas are
+> unchanged. Data from the new session will flow through existing Extended Hours streams as data providers begin sending
+> it. This data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading hours
+> calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as described in
+> the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends using the
+> original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
+
 ### Market gaps
 
 Market gaps occur when there are interruptions in trading or price discovery, leading to periods where the last available price may not reflect current market conditions. These gaps can create risks, particularly around market opens, closures, and unexpected disruptions.
@@ -8918,6 +8993,18 @@ Markets for Real-World Assets (RWA) operate during specific hours and are subjec
 >
 > For detailed market hours and trading schedules, see the [Market Hours](/data-streams/market-hours) page.
 
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. Chainlink stream hours, stream IDs, and schemas are
+> unchanged. Data from the new session will flow through existing Extended Hours streams as data providers begin sending
+> it. This data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading hours
+> calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as described in
+> the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends using the
+> original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
+
 ### Market gaps
 
 Market gaps occur when there are interruptions in trading or price discovery, leading to periods where the last available price may not reflect current market conditions. These gaps can create risks, particularly around market opens, closures, and unexpected disruptions.
@@ -9065,6 +9152,18 @@ Announcements can cause sharp price spikes or sustained moves.
 # Real World Asset (RWA) Data Streams
 Source: https://docs.chain.link/data-streams/rwa-streams
 
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. Chainlink stream hours, stream names, stream IDs, and report
+> schemas are unchanged. Data from the new session will flow through existing Extended Hours streams as data providers
+> begin sending it. This data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading
+> hours calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as
+> described in the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends
+> using the original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
+
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
 
 ---
@@ -9088,6 +9187,19 @@ The table below compares the two families on the details that apply across both:
 | Price fields          | `mid`, `bid`, `ask` per session                                           | TWAP: single `price`Perpetual Markets: `mid`, `bid`, `ask`     |
 
 For field-level behavior by product, see the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities).
+
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, NYSE extends US equities trading to a 23/5 schedule, including a new extended
+> session whose hours closely overlap the overnight window. Both stream families are unaffected in structure: stream
+> hours, names, stream IDs, and schemas are unchanged, and 24/7 streams keep publishing continuously with unchanged
+> off-hours pricing. Data from the new session will flow through the existing Extended Hours streams as data providers
+> begin sending it. This data for the new hours has not yet completed Chainlink QA — follow the official [NYSE trading
+> hours calendar](https://www.nyse.com/markets/hours-calendars) and use the new hours at your own discretion, as
+> described in the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance. Chainlink recommends
+> using the original market hours schedule and will publish further updates once QA is complete and any feed changes are
+> finalized. See [Market Hours](/data-streams/market-hours) for current session schedules and the
+> [changelog](/changelog) for the latest updates.
 
 ## Which should I use?
 
