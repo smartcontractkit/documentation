@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Understand how policy execution order works in Chainlink ACE: sequential evaluation, Allow vs Continue vs Reject results, reordering policies, and best practices for secure composition."
   datePublished: "2026-03-31"
-  lastModified: "2026-03-31"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -46,10 +46,10 @@ This sequence diagram shows the full evaluation flow when the PolicyEngine proce
 
 ## The default result
 
-If every policy in the chain returns Continue and none makes a final Allow or Reject decision, the PolicyEngine applies a configurable **default result**. The default can be set to either **allow** or **reject**, and it is configured per target contract via the `desired_default_allow` field.
+If every policy in the chain returns Continue and none makes a final Allow or Reject decision, or if no policy is attached to the function, the PolicyEngine applies a configurable **default result**. The default can be set to either **allow** or **reject** through the `desired_default_allow` field, on the policy engine and on each target. A target's default overrides the engine's default once it is set onchain.
 
-- **`true` (default)** — The transaction is allowed. Use this when policies act as blockers and everything else should pass through.
-- **`false`** — The transaction is rejected. Use this for allowlist-style enforcement where only explicitly approved transactions proceed.
+- **`false` (default)** — The transaction is rejected. A new engine or target is closed until you open it.
+- **`true`** — The transaction is allowed. Use this when policies act as blockers and everything else should pass through. Set it on a target once its protections are in place.
 
 This matters when all your policies use the Continue pattern (which is the most common approach for composable policy chains). If the default is set to reject but you intended all-Continue to mean "all checks passed," your transactions will revert unexpectedly.
 
@@ -58,7 +58,7 @@ This matters when all your policies use the Continue pattern (which is the most 
   contract. A mismatch between your policy design and the default result can silently block or allow transactions.
 </Aside>
 
-To view or change the default result for a target contract, see [Managing Targets — Default allow behavior](/ace/guides/policy-manager/manage-targets#default-allow-behavior).
+To view or change the default result, see [Managing Targets — Default allow behavior](/ace/guides/policy-manager/manage-targets#default-allow-behavior) and [Managing Policy Engines — Default allow behavior](/ace/guides/policy-manager/manage-engines#default-allow-behavior).
 
 ## Managing the policy chain
 
