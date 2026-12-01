@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Call the Chainlink ACE Evaluation API, monitor a TRM wallet risk evaluation, and use the resulting permit for a protected onchain transaction."
   datePublished: "2026-07-17"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -74,10 +74,6 @@ Start an evaluation with `POST /evaluate`:
   "caller_address": "0x1111111111111111111111111111111111111111",
   "subject": "0x2222222222222222222222222222222222222222",
   "function_signature": "transfer(address,uint256)",
-  "parameters": {
-    "to": "0x3333333333333333333333333333333333333333",
-    "amount": "100"
-  },
   "permit_parameters": [
     "0x0000000000000000000000001111111111111111111111111111111111111111",
     "0x0000000000000000000000003333333333333333333333333333333333333333",
@@ -88,15 +84,14 @@ Start an evaluation with `POST /evaluate`:
 }
 ```
 
-| <div style={{ width: "175px" }}>Field</div> | Description                                                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `caller_address`                            | Wallet that will submit the protected transaction.                                                         |
-| `subject`                                   | Address of the protected target contract.                                                                  |
-| `function_signature`                        | Canonical function signature, such as `transfer(address,uint256)`. Do not send the four-byte selector.     |
-| `parameters`                                | Structured representation of the function arguments. ACE stores it with the evaluation as contextual data. |
-| `permit_parameters`                         | Ordered ABI-encoded values used for address screening and exact onchain permit matching.                   |
-| `chain_selector`                            | Chain where the target, policy engine, protection, and CADV are deployed.                                  |
-| `unique_evaluation_id`                      | Client-generated identifier unique to this transaction intent. ACE uses it to derive the permit ID.        |
+| <div style={{ width: "175px" }}>Field</div> | Description                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `caller_address`                            | Wallet that will submit the protected transaction.                                                                                         |
+| `subject`                                   | Address of the protected target contract.                                                                                                  |
+| `function_signature`                        | Canonical function signature, such as `transfer(address,uint256)`. Do not send the four-byte selector.                                     |
+| `permit_parameters`                         | Ordered ABI-encoded values used for address screening and exact onchain permit matching.                                                   |
+| `chain_selector`                            | Chain where the target, policy engine, protection, and CADV are deployed.                                                                  |
+| `unique_evaluation_id`                      | Client-generated identifier unique to this transaction intent. ACE uses it to derive the permit ID and forwards it to the policy workflow. |
 
 ### Encode permit parameters
 
@@ -201,6 +196,7 @@ The CRE HTTP trigger allows one new execution per workflow every 60 seconds. Pol
 - If the initial HTTP response is lost or ambiguous, retry `POST /evaluate` with the same `unique_evaluation_id`. ACE returns the existing evaluation if it was created.
 - If an evaluation reaches `rejected`, changing the identifier alone does not change the policy decision. Review the risk result or transaction intent.
 - If an evaluation reaches `error` and the underlying issue is resolved, wait at least 60 seconds and submit a new evaluation with a new `unique_evaluation_id`.
+- If `POST /evaluate` returns `409 Conflict`, ACE could not find a single active offchain policy workflow for the chain. A policy configuration update in progress is the most common cause. ACE records the run as `error`. Wait for the update to finish, then submit a new evaluation with a new `unique_evaluation_id`.
 
 See [CRE Service Quotas](https://docs.chain.link/cre/service-quotas) for current workflow limits.
 
@@ -234,6 +230,7 @@ Review the response `reason` and the policy configuration. Do not retry a reject
 - TRM or the CRE confidential HTTP request failed.
 - The selected chain does not have an active CADV for the policy.
 - The workflow could not write the permit onchain.
+- The request returned `409 Conflict` because ACE could not find a single active offchain policy workflow for the chain. See [Retry an evaluation](#retry-an-evaluation).
 
 If a TRM HTTP error should allow the action, review the policy's `fail_mode`. Use `OPEN` only after assessing the compliance impact.
 
