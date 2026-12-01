@@ -304,12 +304,23 @@ Polygon Amoy
 
 # Release Notes
 Source: https://docs.chain.link/ace/release-notes
-Last Updated: 2026-10-07
+Last Updated: 2026-12-01
 
 > **NOTE: Private Beta**
 >
 > ACE is currently available in **private beta**. To request access or schedule a demo, [contact
 > us](https://chain.link/contact). See [Beta Scope](/ace/beta-scope) for the current feature set and limitations.
+
+## November 11, 2026: Fail-closed defaults
+
+### What's changed
+
+- **Policy engines and targets now default to reject.** `desired_default_allow` defaults to `false` on `POST /policy-engines` and `POST /targets`. A new engine or target rejects every protected call that no policy explicitly allows, including calls to functions with no policy attached, until you open it. Existing engines and targets keep their current value. If your integration creates targets without setting `desired_default_allow` and relies on the previous `true` default, set it explicitly.
+- **Engine default through the API.** `POST /policy-engines` and `PUT /policy-engines/{id}` accept `desired_default_allow`. Engine responses include `desired_default_allow` and, on each onchain engine, the confirmed `default_allow`.
+- **Onchain update status.** Onchain engines and targets report `update_pending` while a default change is in flight and `update_failed` if it fails. Changing the default again, or archiving, returns `409 Conflict` until the update settles.
+- **Omitting the default keeps it.** On `PUT /policy-engines/{id}` and `PUT /targets/{id}`, omitting `desired_default_allow` keeps the current value.
+
+The recommended flow is to keep the engine at `false`, configure each target's protections while it is closed, then set the target's default to `true` to go live. See [Default allow behavior](/ace/guides/policy-manager/manage-targets#default-allow-behavior).
 
 ## October 7, 2026: Active Monitoring
 
@@ -583,7 +594,7 @@ Both modes use your organization's onboarding, your [CRE Connect Wallet](/ace/co
 
 # Key Terms and Concepts
 Source: https://docs.chain.link/ace/concepts/key-terms
-Last Updated: 2026-10-07
+Last Updated: 2026-12-01
 
 > **NOTE: Private Beta**
 >
@@ -662,7 +673,7 @@ A reusable definition of the shape and format of a credential's data, linked to 
 
 ### Default result
 
-The [PolicyEngine](#policy-engine)'s fallback decision when every policy in a [policy chain](#policy-chain) returns Continue and none makes a final Allow or Reject decision. The default result can be set to either allow or reject, and it is configured per target contract via the `desired_default_allow` field. Learn more in [Policy Ordering & Composition](/ace/concepts/policy-ordering#the-default-result).
+The [PolicyEngine](#policy-engine)'s fallback decision when every policy in a [policy chain](#policy-chain) returns Continue and none makes a final Allow or Reject decision. The default result can be set to either allow or reject through the `desired_default_allow` field, on the policy engine and on each target; a target's default overrides the engine's. Both default to reject. Learn more in [Policy Ordering & Composition](/ace/concepts/policy-ordering#the-default-result).
 
 ### Delegated signing
 
@@ -1051,7 +1062,7 @@ See [Enforcement and Security Model](/ace/active-monitoring/concepts/enforcement
 
 # Policy Management
 Source: https://docs.chain.link/ace/concepts/policy-management
-Last Updated: 2026-10-05
+Last Updated: 2026-12-01
 
 > **NOTE: Preventive and continuous compliance**
 >
@@ -1137,7 +1148,7 @@ Use Allow sparingly — it acts as a bypass. A common pattern is a BypassPolicy 
 
 The policy's check passed, but the decision is deferred to the next policy. The policy's `postRun()` **is** called, and the engine moves to the next policy in the chain.
 
-If the last policy in the chain returns Continue and no policy has given a final verdict, the PolicyEngine applies its **default result**. The default can be configured to either allow or reject — this is set per target contract and can also be set globally for the engine.
+If the last policy in the chain returns Continue and no policy has given a final verdict, the PolicyEngine applies its **default result**. The default can be configured to either allow or reject. It is set on the engine and can be overridden per target contract. Both default to reject, so a new contract is closed until you open it. See [The default result](/ace/concepts/policy-ordering#the-default-result).
 
 Most policies return Continue. This is what makes composability work: each policy handles one concern and passes control forward.
 
@@ -1247,7 +1258,7 @@ The `PolicyProtected` contract supports two approaches:
 
 # Policy Ordering and Composition
 Source: https://docs.chain.link/ace/concepts/policy-ordering
-Last Updated: 2026-03-31
+Last Updated: 2026-12-01
 
 Policies attached to a function execute sequentially, and the order they run in determines the security and behavior of your compliance ruleset. This page covers why ordering matters, how to manage the policy chain, and best practices for composing effective policy chains. For a detailed explanation of the execution model and component interactions, see [Policy Management](/ace/concepts/policy-management).
 
@@ -1285,10 +1296,10 @@ This sequence diagram shows the full evaluation flow when the PolicyEngine proce
 
 ## The default result
 
-If every policy in the chain returns Continue and none makes a final Allow or Reject decision, the PolicyEngine applies a configurable **default result**. The default can be set to either **allow** or **reject**, and it is configured per target contract via the `desired_default_allow` field.
+If every policy in the chain returns Continue and none makes a final Allow or Reject decision, or if no policy is attached to the function, the PolicyEngine applies a configurable **default result**. The default can be set to either **allow** or **reject** through the `desired_default_allow` field, on the policy engine and on each target. A target's default overrides the engine's default once it is set onchain.
 
-- **`true` (default)** — The transaction is allowed. Use this when policies act as blockers and everything else should pass through.
-- **`false`** — The transaction is rejected. Use this for allowlist-style enforcement where only explicitly approved transactions proceed.
+- **`false` (default)** — The transaction is rejected. A new engine or target is closed until you open it.
+- **`true`** — The transaction is allowed. Use this when policies act as blockers and everything else should pass through. Set it on a target once its protections are in place.
 
 This matters when all your policies use the Continue pattern (which is the most common approach for composable policy chains). If the default is set to reject but you intended all-Continue to mean "all checks passed," your transactions will revert unexpectedly.
 
@@ -1297,7 +1308,7 @@ This matters when all your policies use the Continue pattern (which is the most 
 > When using policies that return Continue, make sure the default result is configured correctly for each target
 > contract. A mismatch between your policy design and the default result can silently block or allow transactions.
 
-To view or change the default result for a target contract, see [Managing Targets — Default allow behavior](/ace/guides/policy-manager/manage-targets#default-allow-behavior).
+To view or change the default result, see [Managing Targets — Default allow behavior](/ace/guides/policy-manager/manage-targets#default-allow-behavior) and [Managing Policy Engines — Default allow behavior](/ace/guides/policy-manager/manage-engines#default-allow-behavior).
 
 ## Managing the policy chain
 
@@ -2017,7 +2028,7 @@ Many organizations use more than one. Start with whichever is most relevant to y
 
 # Policy Manager Quick Start
 Source: https://docs.chain.link/ace/getting-started/policy-manager
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 > **NOTE: Private Beta**
 >
@@ -2267,7 +2278,7 @@ curl -X POST https://ace.api.chain.link/v1/targets \
       "transferFrom(address,address,uint256)",
       #[any other methods you want to protect]
     ],
-    "desired_default_allow": true,
+    "desired_default_allow": false,
     "metadata": {"contract_type": "ERC-20"},
     "onchain_targets": [
       {
@@ -2285,6 +2296,12 @@ curl -X POST https://ace.api.chain.link/v1/targets \
 
 Include an entry in `onchain_targets` for every chain where you deployed the contract. Once registered, your target appears in the ACE Platform dashboard under your policy engine.
 
+> **NOTE: Your contract starts closed**
+>
+> Policy engines and targets default to `desired_default_allow: false`. Until you open the target in [step
+> 8](#8-open-the-target), every call to a protected function reverts, even with no policy attached. This keeps the
+> contract protected while you configure it.
+
 For a full description of all fields and options, see [Managing Targets](/ace/guides/policy-manager/manage-targets#register-a-target).
 
 ### 6. Post-setup checklist
@@ -2297,12 +2314,19 @@ Before creating policies, confirm that every component is in the expected state.
 | PolicyEngine deployed        | `GET /policy-engines/<ID>` — every `onchain_policy_engines[].status` is `"created"`                      |
 | Extractors active            | Same response — every `extractor_registrations[].onchain_extractor_registrations[].status` is `"active"` |
 | Contract visible in platform | Your target contract appears in the ACE Platform dashboard                                               |
+| Target closed                | `GET /targets/<ID>` — `desired_default_allow` is `false`                                                 |
 
 ### 7. Create and configure policies
 
 From the UI or API, create policy instances and attach them to your contract's protected functions. See [Managing Policies](/ace/guides/policy-manager/manage-policies) for creating and configuring policies, then [Protecting Target Functions](/ace/guides/policy-manager/manage-protections) for attaching them to specific functions on your contracts.
 
-### 8. Test it
+### 8. Open the target
+
+When your protections are in place, set the target's `desired_default_allow` to `true` to open the contract to traffic. Keep the policy engine's default at `false`, so any other contract attached to the engine stays closed. See [Recommended setup flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow) and [Change the default policy result](/ace/guides/policy-manager/manage-targets#change-the-default-policy-result).
+
+Wait until every entry in `onchain_targets` shows `"default_allow": true` and `"status": "created"` before you test.
+
+### 9. Test it
 
 Make a transaction against your protected contract, verify the policy enforces correctly, and check the results in the [Reporting Manager](/ace/concepts/reporting).
 
@@ -2954,7 +2978,7 @@ The full source code for the ERC-3643 compliance token:
 
 # Upgrading Existing Contracts
 Source: https://docs.chain.link/ace/guides/policy-manager/contracts/upgrade-existing
-Last Updated: 2026-10-07
+Last Updated: 2026-12-01
 
 This guide explains how to add ACE compliance to a contract that is already deployed. The process is a standard proxy upgrade — your existing state (balances, allowances, mappings) is fully preserved, your contract address stays the same, and all existing integrations continue to work.
 
@@ -3359,6 +3383,13 @@ At this point your updated implementation contract is ready. You need the Policy
 **Infrastructure:**
 
 - PolicyEngine address received from the ACE Platform (Beta) or deployed by your team (GA)
+
+> **CAUTION: Protected calls revert until you open the target**
+>
+> Policy engines and targets default to `desired_default_allow: false`. As soon as the upgraded contract is attached to
+> the engine, every call to a protected function reverts unless a policy explicitly allows it. Plan this window for a
+> live contract, and open the target once its protections are in place. See [Recommended setup
+> flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow).
 
 ### Upgrade execution
 
@@ -3813,7 +3844,7 @@ This guarantees that the policy chain always completes and returns a definitive 
 
 # Managing Policy Engines
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-engines
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 A **policy engine** is the on-chain orchestrator that evaluates policies whenever a protected function is called. Each policy engine is deployed as a smart contract on one or more chains, and all your targets, policies, and protections are scoped to a specific engine. For a deeper explanation of how policy engines fit into the architecture, see [Architecture](/ace/concepts/architecture) and [Policy Management](/ace/concepts/policy-management).
 
@@ -3870,13 +3901,14 @@ curl -X POST https://ace.api.chain.link/v1/policy-engines \
   }'
 ```
 
-| Field                    | Required | Description                                                             |
-| ------------------------ | -------- | ----------------------------------------------------------------------- |
-| `name`                   | Yes      | Human-readable name                                                     |
-| `description`            | No       | Description of the engine's purpose                                     |
-| `extractor_ids`          | No       | Array of extractor UUIDs to register with the engine                    |
-| `contract_type_ids`      | No       | Array of contract type UUIDs to register on the engine                  |
-| `onchain_policy_engines` | Yes      | Array of objects with `chain_selector` values for each deployment chain |
+| Field                    | Required | Description                                                                                                                                        |
+| ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                   | Yes      | Human-readable name                                                                                                                                |
+| `description`            | No       | Description of the engine's purpose                                                                                                                |
+| `extractor_ids`          | No       | Array of extractor UUIDs to register with the engine                                                                                               |
+| `contract_type_ids`      | No       | Array of contract type UUIDs to register on the engine                                                                                             |
+| `onchain_policy_engines` | Yes      | Array of objects with `chain_selector` values for each deployment chain                                                                            |
+| `desired_default_allow`  | No       | Whether to allow calls by default when no policy makes a final decision (default: `false`). See [Default allow behavior](#default-allow-behavior). |
 
 > **TIP: Attach extractors at creation time**
 >
@@ -3888,6 +3920,21 @@ curl -X POST https://ace.api.chain.link/v1/policy-engines \
 > [Custom Contract Types & Extractors](/ace/guides/policy-manager/contracts/custom-contract-types).
 
 Each on-chain engine starts in `creation_pending` status until deployment completes. The response includes the engine `id` and the on-chain contract addresses.
+
+## Default allow behavior
+
+Every policy engine has a **default policy result**: what happens to a protected call when no policy makes a final decision. It is the fallback for every target attached to the engine. A [target's own default](/ace/guides/policy-manager/manage-targets#default-allow-behavior) overrides it once that default is set onchain.
+
+New engines default to `false`: any target attached to the engine rejects every protected call until you open it. Keep the engine at `false` and open each target individually when it is ready to go live. This way, any contract attached to the engine stays closed unless you open it explicitly. See [Recommended setup flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow).
+
+To change the engine's default, send a [`PUT` request](#update-a-policy-engine) with `desired_default_allow`. The Coordinator calls `setDefaultPolicyAllow` on the PolicyEngine contract on each chain. Each entry in `onchain_policy_engines` then shows:
+
+| Field           | Description                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `default_allow` | The default confirmed onchain.                                                                                    |
+| `status`        | `update_pending` while the onchain update is in flight, `created` once it confirms, `update_failed` if it failed. |
+
+While an onchain engine is `update_pending`, another change to the engine or an archive request returns `409 Conflict`. If the update fails, `default_allow` keeps the last confirmed value.
 
 ## View policy engines
 
@@ -3930,7 +3977,7 @@ curl https://ace.api.chain.link/v1/policy-engines/<POLICY_ENGINE_ID> \
 
 ## Update a policy engine
 
-You can update a policy engine's name, description, and extractor associations.
+You can update a policy engine's name, description, extractor associations, and [default policy result](#default-allow-behavior).
 
 **Platform UI**
 
@@ -3940,7 +3987,7 @@ You can update a policy engine's name, description, and extractor associations.
 
 **API**
 
-Update a policy engine with a `PUT` request. Both `name` and `onchain_policy_engines` are required:
+Update a policy engine with a `PUT` request. Both `name` and `onchain_policy_engines` are required. `extractor_ids` replaces the current list, so include every extractor you want to keep (see [Add or remove extractors](#add-or-remove-extractors)). Include every contract type already registered in `contract_type_ids`: a request that removes one is rejected. If you omit `desired_default_allow`, the current value is kept.
 
 ```bash
 curl -X PUT https://ace.api.chain.link/v1/policy-engines/<POLICY_ENGINE_ID> \
@@ -3950,6 +3997,7 @@ curl -X PUT https://ace.api.chain.link/v1/policy-engines/<POLICY_ENGINE_ID> \
     "name": "Production Policy Engine (Updated)",
     "description": "Updated description",
     "extractor_ids": ["<EXTRACTOR_ID>"],
+    "desired_default_allow": false,
     "onchain_policy_engines": [
       { "chain_selector": "16015286601757825753" },
       { "chain_selector": "3478487238524512106" },
@@ -4065,7 +4113,7 @@ curl -X PATCH https://ace.api.chain.link/v1/policy-engines/<POLICY_ENGINE_ID> \
 > **CAUTION**
 >
 > All policy instances must be archived before the engine itself can be archived. Attempting to archive an engine with
-> active policies returns an error.
+> active policies, or while a default policy result update is in progress, returns an error.
 
 ## Related pages
 
@@ -4080,7 +4128,7 @@ curl -X PATCH https://ace.api.chain.link/v1/policy-engines/<POLICY_ENGINE_ID> \
 
 # Managing Targets
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-targets
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 A **target** is a smart contract protected by ACE and associated with a Policy Engine. ACE can detect a target from its onchain attachment to the engine, or you can register it through the Coordinator API. Once the target appears under the engine, you can configure its [default policy result](#default-allow-behavior) and attach [policy instances](/ace/guides/policy-manager/manage-policies) to its functions through [protections](/ace/guides/policy-manager/manage-protections).
 
@@ -4122,7 +4170,7 @@ curl -X POST https://ace.api.chain.link/v1/targets \
       "transferFrom(address,address,uint256)"
       #[any other methods you want to protect]
     ],
-    "desired_default_allow": true,
+    "desired_default_allow": false,
     "metadata": {"contract_type": "ERC-20"},
     "onchain_targets": [
       {
@@ -4145,18 +4193,39 @@ curl -X POST https://ace.api.chain.link/v1/targets \
 | `policy_engine_id`      | Yes      | UUID of the policy engine to associate with                   |
 | `protected_methods`     | No       | Array of function signatures that can be protected            |
 | `contract_type_ids`     | No       | Array of contract type UUIDs the target implements            |
-| `desired_default_allow` | No       | Whether to allow transactions by default (default: `true`)    |
+| `desired_default_allow` | No       | Whether to allow transactions by default (default: `false`)   |
 | `onchain_targets`       | No       | Array of objects with `chain_selector` and contract `address` |
 | `metadata`              | No       | Arbitrary JSON metadata (e.g., `{"contract_type": "ERC-20"}`) |
 
 ## Default allow behavior
 
-The **default policy result** controls what happens when a transaction passes through the entire policy chain and no policy explicitly returns Allow or Reject (i.e., every policy returns Continue). This is configured per target contract via the `desired_default_allow` field:
+The **default policy result** decides what happens to a call on a protected function when no policy makes a final decision: either no policy is attached to the function, or every policy returns Continue. A policy that rejects always reverts the call, and a policy that returns Allow always lets it through, whatever the default.
 
-- **`true` (default)** — The transaction is allowed. This is appropriate when you want policies to act as blockers (reject specific cases), and everything else passes through.
-- **`false`** — The transaction is rejected. This is appropriate for allowlist-style enforcement where only explicitly approved transactions proceed.
+- **`false` (default)** — The call is rejected. The target is *closed*: only calls that a policy explicitly allows go through.
+- **`true`** — The call is allowed. The target is *open*: every call goes through unless a policy rejects it.
+
+A default exists at two levels:
+
+- **Policy engine** — The fallback for every target attached to the engine. Set it with `desired_default_allow` on the [policy engine](/ace/guides/policy-manager/manage-engines#default-allow-behavior).
+- **Target** — Overrides the engine default for this target once it is set onchain. Set it with `desired_default_allow` on the target.
+
+Both default to `false`, so a new target rejects every protected call until you open it. A target that ACE detects from its onchain attachment inherits the engine's default.
+
+> **CAUTION: A target with no policies and a default of true is unprotected**
+>
+> With `desired_default_allow` set to `true` and no policy attached to a function, every call to that function goes
+> through. Attach your protections before you open the target.
 
 For more on how policy evaluation ordering works, see [Policy Ordering & Composition](/ace/concepts/policy-ordering#the-default-result).
+
+### Recommended setup flow
+
+1. **Attach the target to the engine.** Leave `desired_default_allow` at `false`. Every protected call is rejected, so the contract is protected from the start.
+2. **Configure policies and protections.** [Create policy instances](/ace/guides/policy-manager/manage-policies) and [attach them](/ace/guides/policy-manager/manage-protections) to the target's functions. Take as long as you need: calls keep failing closed while you work.
+3. **Go live.** [Set the target's default](#change-the-default-policy-result) to `true` to open the contract to traffic. Your policies keep rejecting the calls they are configured to block.
+4. **Keep the engine default at `false`.** Any other target attached to the engine stays closed until you open it explicitly.
+
+If you prefer allowlist-style enforcement, where only calls that a policy explicitly allows go through, keep the target default at `false` and use a policy that returns Allow, such as the [BypassPolicy](/ace/reference/policy-library/bypass-policy).
 
 ### Change the default policy result
 
@@ -4181,12 +4250,21 @@ curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
       "transfer(address,uint256)",
       "transferFrom(address,address,uint256)"
     ],
-    "desired_default_allow": false,
+    "desired_default_allow": true,
     "metadata": {"contract_type": "ERC-20"}
   }'
 ```
 
-The Coordinator calls `SetTargetDefaultPolicyAllow` on the PolicyEngine contract for each chain where the target is deployed.
+The Coordinator calls `setTargetDefaultPolicyAllow` on the PolicyEngine contract for each chain where the target is deployed.
+
+To confirm the change, retrieve the target with `GET /targets/<TARGET_ID>` and check each entry in `onchain_targets`:
+
+| Field           | Description                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `default_allow` | The default confirmed onchain. Absent until the first update confirms; until then, the engine's default applies.  |
+| `status`        | `update_pending` while the onchain update is in flight, `created` once it confirms, `update_failed` if it failed. |
+
+While a target has an update in flight (`update_pending`), changing `desired_default_allow` again, removing a chain, merging, or archiving the target returns `409 Conflict`. If the update fails (`update_failed`), `default_allow` keeps the last confirmed value and your next target update retries it.
 
 ## View targets
 
@@ -4230,8 +4308,8 @@ You can update a target's name, description, contract type, protected methods, d
 > **CAUTION: PUT is a full replacement**
 >
 > The `PUT /targets/{id}` endpoint **replaces the entire resource** — any field you omit is reset to its default (empty
-> string, empty array, or `true` for `desired_default_allow`). Always include every field you want to keep, not just the
-> ones you are changing.
+> string or empty array). Always include every field you want to keep, not just the ones you are changing. The exception
+> is `desired_default_allow`: if you omit it, the current value is kept.
 
 **Platform UI**
 
@@ -4561,7 +4639,7 @@ curl -X PATCH https://ace.api.chain.link/v1/policies/<POLICY_ID> \
 
 # Protecting Target Functions
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-protections
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 A **target protection** is the link between a [policy instance](/ace/guides/policy-manager/manage-policies) and a specific function on a [target contract](/ace/guides/policy-manager/manage-targets). When a user calls the protected function, the policy engine evaluates the bound policies in order and decides whether to allow or reject the transaction. Target protections are the final step in setting up on-chain compliance enforcement.
 
@@ -4649,7 +4727,8 @@ The `desired_position` determines the order in which policies are evaluated when
 
 - **Position 0** is evaluated first.
 - Policies are evaluated sequentially. If a policy returns **Reject**, the transaction is reverted immediately and remaining policies are not evaluated.
-- If all policies return **Allow**, or if no policy explicitly rejects, the `desired_default_allow` setting on the [target](/ace/guides/policy-manager/manage-targets#default-allow-behavior) determines the outcome.
+- If a policy returns **Allow**, the transaction proceeds immediately and remaining policies are not evaluated.
+- If every policy returns **Continue**, the [default policy result](/ace/guides/policy-manager/manage-targets#default-allow-behavior) determines the outcome. It defaults to reject.
 
 For detailed information on composing effective rulesets, see [Policy Ordering & Composition](/ace/concepts/policy-ordering).
 
@@ -4986,7 +5065,7 @@ curl -X PATCH https://ace.api.chain.link/v1/data-validators/<DATA_VALIDATOR_ID> 
 
 # Protect CCIP Token Pools with ACE
 Source: https://docs.chain.link/ace/guides/policy-manager/ccip-token-pools
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 Use the built-in `CCIP-AdvancedPoolHooks` contract type to apply ACE policies to cross-chain token transfers. You can evaluate a transfer before the source Token Pool locks or burns tokens and before the destination Token Pool releases or mints tokens.
 
@@ -5071,6 +5150,13 @@ A Policy Engine can manage targets of different contract types. You assign the `
 Configure each `AdvancedPoolHooks` deployment with the Policy Engine address from the same chain. You can set the address when you deploy the hook or the hook owner can call `setPolicyEngine` afterward.
 
 When the hook connects to the engine, it calls `PolicyEngine.attach()`. This onchain attachment starts ACE target detection. Do not register the hook manually as a second target.
+
+> **CAUTION: Transfers through the pool revert until you open the target**
+>
+> The detected target inherits the policy engine's default, which is `false` unless you changed it. Once the hook is
+> attached, every `preflightCheck` and `postflightCheck` call reverts unless a policy explicitly allows it, so CCIP
+> transfers through the pool fail. Configure your protections, then set the target's `desired_default_allow` to `true`.
+> See [Recommended setup flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow).
 
 ### Verify the detected target
 
