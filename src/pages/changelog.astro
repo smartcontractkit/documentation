@@ -3,35 +3,20 @@ import BaseLayout from "~/layouts/BaseLayout.astro"
 import * as CONFIG from "../config"
 import { Typography } from "@chainlink/blocks"
 import { ChangelogFilters } from "~/components/ChangelogFilters/ChangelogFilters.tsx"
-import type { ChangelogItem } from "~/components/ChangelogSnippet/types"
-import { getChangelogItems } from "~/components/ChangelogSnippet/changelogJson"
+import { getBundledChangelogItems } from "~/components/ChangelogSnippet/changelogJson"
 import ChangelogCard from "~/components/ChangelogSnippet/ChangelogCard.astro"
 import { getUniqueNetworks, getUniqueTopics, getUniqueTypes } from "~/utils/changelogFilters"
 
-export const prerender = false
-
 const formattedContentTitle = `${CONFIG.PAGE.titleFallback} | ${CONFIG.SITE.title}`
 
-let logs: ChangelogItem[] | undefined
-let loadError = false
-
-try {
-  logs = await getChangelogItems()
-  Astro.response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300")
-} catch (error) {
-  console.error("Failed to load the changelog data", error)
-  loadError = true
-}
-
-if (loadError) {
-  Astro.response.status = 503
-  Astro.response.headers.set("Cache-Control", "no-store")
-}
+// The full list is build-time static; rendering 700+ cards through a serverless
+// function exceeds the response limit. Detail pages and RSS stay on-demand.
+const logs = getBundledChangelogItems()
 
 // Extract unique filter values
-const products = logs ? getUniqueTopics(logs) : []
-const networks = logs ? getUniqueNetworks(logs) : []
-const types = logs ? getUniqueTypes(logs) : []
+const products = getUniqueTopics(logs)
+const networks = getUniqueNetworks(logs)
+const types = getUniqueTypes(logs)
 ---
 
 <BaseLayout title={formattedContentTitle}>
@@ -40,24 +25,12 @@ const types = logs ? getUniqueTypes(logs) : []
       <Typography className="tag">Changelog</Typography>
       <Typography variant="h1" className="title">Never miss an update</Typography>
       <p class="rss-subscribe">
-        Subscribe in your feed reader: <a href="/changelog/rss.xml">Chainlink Documentation Changelog RSS</a>. See{" "}
+        Subscribe in your feed reader: <a href="/changelog/rss.xml">latest RSS</a> or{" "}
+        <a href="/changelog/rss-full.xml">full archive</a>. See{" "}
         <a href="/resources/changelog-rss">Changelog RSS and automation</a> for the category schema, filters, and polling
         examples.
       </p>
     </header>
-
-    {
-      loadError && (
-        <section class="empty-state">
-          <Typography variant="h3" className="empty-state-title">
-            Changelog temporarily unavailable
-          </Typography>
-          <Typography variant="body-l" color="muted" className="empty-state-text">
-            We couldn't load the changelog right now. Please try again in a few minutes.
-          </Typography>
-        </section>
-      )
-    }
 
     <section class="changelog-list">
       {

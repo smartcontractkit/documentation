@@ -220,6 +220,10 @@ export function mapChangelogData(data: ChangelogJsonData): ChangelogItem[] {
     .sort((a, b) => Date.parse(b["date-of-release"]) - Date.parse(a["date-of-release"]))
 }
 
+export function getBundledChangelogItems(): ChangelogItem[] {
+  return mapChangelogData(bundledChangelog as ChangelogJsonData)
+}
+
 let cache: { expiresAt: number; items: ChangelogItem[] } | null = null
 
 async function fetchLatestChangelogData(): Promise<ChangelogJsonData> {

@@ -1,14 +1,8 @@
 import rss from "@astrojs/rss"
 import type { APIContext } from "astro"
 import type { ChangelogItem } from "~/components/ChangelogSnippet/types.ts"
-import {
-  buildFeedCategories,
-  extractDeprecationDate,
-  extractListItems,
-  toFeedTitle,
-} from "~/components/ChangelogSnippet/feedMetadata.ts"
-import { toFeedDescription } from "~/components/ChangelogSnippet/feedDescription.ts"
 import { getChangelogItems } from "~/components/ChangelogSnippet/changelogJson.ts"
+import { buildChangelogFeedItems } from "~/components/ChangelogSnippet/feedBuilder.ts"
 
 const FEED_ITEM_LIMIT = 50
 
@@ -29,21 +23,7 @@ export async function GET(context: APIContext) {
   }
 
   const latest = logs.slice(0, FEED_ITEM_LIMIT)
-
-  const items = latest.map((log) => {
-    const description = toFeedDescription(log["text-description"] ?? "")
-    const listItems = extractListItems(description)
-    const deprecationDate = extractDeprecationDate(log["text-description"] ?? "")
-    const categories = buildFeedCategories(log, listItems, deprecationDate)
-
-    return {
-      title: toFeedTitle(log.name, listItems),
-      link: `/changelog/${log.slug}`,
-      pubDate: new Date(log["date-of-release"]),
-      description,
-      categories,
-    }
-  })
+  const items = buildChangelogFeedItems(latest)
 
   const lastBuildDate = latest[0]?.["date-of-release"]
     ? new Date(latest[0]["date-of-release"]).toUTCString()
