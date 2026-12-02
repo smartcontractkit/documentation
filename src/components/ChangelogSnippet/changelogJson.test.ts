@@ -1,4 +1,5 @@
-import { mapChangelogData, slugForEntry } from "./changelogJson.ts"
+import bundledChangelog from "../../../public/changelog.json" with { type: "json" }
+import { mapChangelogData, slugForEntry, validateChangelogData } from "./changelogJson.ts"
 import type { ChangelogJsonData } from "./changelogJson.ts"
 
 const networks = {
@@ -106,5 +107,38 @@ describe("slugForEntry", () => {
 
     expect(slugForEntry(entry)).toBe(slugForEntry(entry))
     expect(slugForEntry(entry)).toMatch(/^brand-new-thing-[0-9a-f]{5}$/)
+  })
+})
+
+describe("validateChangelogData", () => {
+  it("accepts the bundled changelog JSON", () => {
+    expect(validateChangelogData(bundledChangelog as ChangelogJsonData)).toEqual([])
+  })
+
+  it("reports malformed entries instead of rendering them blank", () => {
+    const malformed: ChangelogJsonData = {
+      networks: {},
+      data: [
+        {
+          category: "mystery",
+          date: "not-a-date",
+          description: "x",
+          title: "Bad entry",
+          topic: "Data Streams",
+        },
+      ],
+    }
+    const errors = validateChangelogData(malformed).join("\n")
+
+    expect(errors).toContain("invalid date")
+    expect(errors).toContain("unknown category")
+    expect(() => mapChangelogData(malformed)).toThrow(/Invalid changelog data/)
+  })
+
+  it("keeps mapped slugs unique", () => {
+    const items = mapChangelogData(bundledChangelog as ChangelogJsonData)
+
+    expect(items.length).toBeGreaterThan(0)
+    expect(new Set(items.map((item) => item.slug)).size).toBe(items.length)
   })
 })

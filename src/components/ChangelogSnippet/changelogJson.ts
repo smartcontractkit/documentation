@@ -52,6 +52,107 @@ const TYPE_MAP: Record<string, string> = {
 
 const DEPRECATION_TITLE_PATTERN = /\b(deprecat|deactivat|sunset|shut ?down|no longer supported|remov(?:e|ed|ing|al))/i
 
+const FALLBACK_TOKEN_ICON = "/assets/icons/generic-token.svg"
+
+const KNOWN_CATEGORIES = new Set(Object.keys(TYPE_MAP))
+
+const isValidDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split("-").map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** Returns invalid changelog entries instead of letting bad data render blank. */
+export function validateChangelogData(data: ChangelogJsonData): string[] {
+  const errors: string[] = []
+
+  if (!data || !Array.isArray(data.data)) return ["changelog data must contain a data array"]
+  if (!data.networks || typeof data.networks !== "object") errors.push("changelog data must contain a networks object")
+
+  data.data.forEach((entry, index) => {
+    const raw = entry as unknown as Record<string, unknown>
+    const label = `entry ${index} (${typeof raw.title === "string" ? raw.title : "<no title>"})`
+
+    if (typeof raw.title !== "string" || !raw.title.trim()) errors.push(`${label}: missing title`)
+    if (!isValidDate(raw.date)) errors.push(`${label}: invalid date ${JSON.stringify(raw.date)}`)
+    if (typeof raw.description !== "string") errors.push(`${label}: description must be a string`)
+    if (typeof raw.topic !== "string" || !raw.topic.trim()) errors.push(`${label}: missing topic`)
+
+    const category = typeof raw.category === "string" ? raw.category.toLowerCase() : ""
+    if (!KNOWN_CATEGORIES.has(category)) errors.push(`${label}: unknown category ${JSON.stringify(raw.category)}`)
+
+    if (raw.relatedTokens !== undefined) {
+      if (!Array.isArray(raw.relatedTokens)) {
+        errors.push(`${label}: relatedTokens must be an array`)
+      } else {
+        raw.relatedTokens.forEach((token, tokenIndex) => {
+          if (typeof token === "string") {
+            if (!token.trim()) errors.push(`${label}: relatedTokens[${tokenIndex}] is empty`)
+            return
+          }
+          if (!token || typeof token !== "object") {
+            errors.push(`${label}: relatedTokens[${tokenIndex}] must be a string or object`)
+            return
+          }
+          const tokenRecord = token as Record<string, unknown>
+          if (typeof tokenRecord.baseAsset !== "string" && typeof tokenRecord.assetName !== "string") {
+            errors.push(`${label}: relatedTokens[${tokenIndex}] needs baseAsset or assetName`)
+          }
+          if (tokenRecord.url !== undefined && typeof tokenRecord.url !== "string") {
+            errors.push(`${label}: relatedTokens[${tokenIndex}].url must be a string`)
+          }
+          if (tokenRecord.iconUrl !== undefined && typeof tokenRecord.iconUrl !== "string") {
+            errors.push(`${label}: relatedTokens[${tokenIndex}].iconUrl must be a string`)
+          }
+        })
+      }
+    }
+
+    if (raw.relatedNetworks !== undefined) {
+      if (
+        !Array.isArray(raw.relatedNetworks) ||
+        raw.relatedNetworks.some((network) => typeof network !== "string" || !network.trim())
+      ) {
+        errors.push(`${label}: relatedNetworks must be an array of non-empty strings`)
+      }
+    }
+
+    if (raw.newNetworks !== undefined) {
+      if (!Array.isArray(raw.newNetworks)) {
+        errors.push(`${label}: newNetworks must be an array`)
+      } else {
+        raw.newNetworks.forEach((network, networkIndex) => {
+          if (!network || typeof network !== "object") {
+            errors.push(`${label}: newNetworks[${networkIndex}] must be an object`)
+            return
+          }
+          const networkRecord = network as Record<string, unknown>
+          if (
+            typeof networkRecord.displayName !== "string" ||
+            !networkRecord.displayName.trim() ||
+            typeof networkRecord.network !== "string" ||
+            !networkRecord.network.trim() ||
+            typeof networkRecord.url !== "string" ||
+            !networkRecord.url.trim()
+          ) {
+            errors.push(`${label}: newNetworks[${networkIndex}] needs displayName, network, and url`)
+          }
+        })
+      }
+    }
+  })
+
+  return errors
+}
+
+function assertValidChangelogData(data: ChangelogJsonData): void {
+  const errors = validateChangelogData(data)
+  if (errors.length > 0) {
+    throw new Error(`Invalid changelog data:\n${errors.slice(0, 20).join("\n")}`)
+  }
+}
+
 const SESSION_PATTERNS = [
   [/regular[\s_-]?hours/i, "Regular Hours"],
   [/extended[\s_-]?hours/i, "Extended Hours"],
@@ -97,14 +198,12 @@ const pairLabel = (token: string | TokenInfo): string => {
   return `${base}${quote}`.trim()
 }
 
-const networkFromUrl = (url: string, networks: Record<string, NetworkInfo>): string | null => {
+const networkKeyFromUrl = (url: string): string | null => {
   const feedMatch = url.match(/data\.chain\.link\/feeds\/([^/]+)\//i)
-  if (feedMatch) return networks[feedMatch[1]]?.displayName ?? feedMatch[1]
+  if (feedMatch) return feedMatch[1]
 
   const queryMatch = url.match(/[?&]network=([^&\s]+)/i)
-  if (!queryMatch) return null
-  const networkKey = decodeURIComponent(queryMatch[1])
-  return networks[networkKey]?.displayName ?? networkKey
+  return queryMatch ? decodeURIComponent(queryMatch[1]) : null
 }
 
 const tokenEntryHtml = (token: string | TokenInfo, networks: Record<string, NetworkInfo>): string => {
@@ -115,14 +214,17 @@ const tokenEntryHtml = (token: string | TokenInfo, networks: Record<string, Netw
   const iconUrl = typeof token === "string" ? "" : (token.iconUrl ?? "")
   const session = sessionLabel(url)
   const label = session ? `${pair} (${session})` : pair
-  const network = networkFromUrl(url, networks) ?? ""
+  const networkKey = networkKeyFromUrl(url)
+  const networkInfo = networkKey ? networks[networkKey] : undefined
+  const network = networkInfo?.displayName ?? networkKey ?? ""
   const link = url ? `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>` : escapeHtml(label)
-  const image = iconUrl
-    ? `<img src="${escapeHtml(iconUrl)}" data-token="${escapeHtml(iconUrl)}" alt="" class="log-item__data-entry-img" />`
+  const tokenImage = `<img src="${FALLBACK_TOKEN_ICON}" ${iconUrl ? `data-token="${escapeHtml(iconUrl)}"` : ""} alt="" class="log-item__data-entry-img" />`
+  const networkImage = networkInfo?.iconUrl
+    ? `<img src="${escapeHtml(networkInfo.iconUrl)}" data-network="${escapeHtml(networkInfo.iconUrl)}" alt="${escapeHtml(networkInfo.displayName)}" class="log-item__data-entry-img-top" />`
     : ""
   const networkHtml = network ? `<div class="log-item__data-entry-info2">${escapeHtml(network)}</div>` : ""
 
-  return `<div class="log-item__data-entry"><div class="log-item__data-entry-images">${image}</div><div class="log-item__data-entry-info">${link}</div>${networkHtml}</div>`
+  return `<div class="log-item__data-entry"><div class="log-item__data-entry-images">${tokenImage}${networkImage}</div><div class="log-item__data-entry-info">${link}</div>${networkHtml}</div>`
 }
 
 const newNetworkEntryHtml = (network: NewNetworkInfo): string =>
@@ -220,6 +322,7 @@ function dedupeEntries(data: ChangelogJsonData): ChangelogJsonEntry[] {
 }
 
 export function mapChangelogData(data: ChangelogJsonData): ChangelogItem[] {
+  assertValidChangelogData(data)
   return dedupeEntries(data).map((entry) => toChangelogItem(entry, data.networks))
 }
 
@@ -230,7 +333,10 @@ export function getBundledChangelogItems(): ChangelogItem[] {
 let dataCache: { expiresAt: number; data: ChangelogJsonData } | null = null
 
 async function fetchLatestChangelogData(): Promise<ChangelogJsonData> {
-  const response = await fetch(CHANGELOG_JSON_URL, { headers: { Accept: "application/json" } })
+  const response = await fetch(CHANGELOG_JSON_URL, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(3000),
+  })
   if (!response.ok) throw new Error(`GitHub returned ${response.status}`)
   return (await response.json()) as ChangelogJsonData
 }
@@ -247,6 +353,7 @@ async function getChangelogData(): Promise<ChangelogJsonData> {
     data = bundledChangelog as ChangelogJsonData
   }
 
+  assertValidChangelogData(data)
   dataCache = { expiresAt: now + CACHE_TTL_MS, data }
   return data
 }
