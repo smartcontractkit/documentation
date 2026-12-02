@@ -3,8 +3,8 @@
  * Site menus and search leave them out. Markdown output contains deprecation notices only.
  * Functions and Automation pages still show the left sidebar from SIDEBAR_WITH_SUNSET_PRODUCTS.
  * VRF v1 and VRF v2 pages still show the legacy left sidebar, including the v2.5 migration links.
- * Pages send noindex. They stay in the sitemap so a crawler can recrawl and see noindex.
- * Set SUNSET_PAGES_STAY_IN_SITEMAP to false after a few weeks to drop them from the sitemap.
+ * Pages send noindex. They stayed in the sitemap for several weeks so crawlers could recrawl and see noindex.
+ * They are now dropped from the sitemap, which also keeps crawlers from expecting a Markdown variant.
  *
  * Also hidden: Any API, the seven direct-request job specs, and external initiators.
  * OCR job docs stay. Keeper jobs stay and carry the Automation sunset note.
@@ -12,8 +12,8 @@
  * `vrf/v2` must not match `vrf/v2-5`. The check is an exact root or a `root/` prefix.
  */
 
-/** Temporary. Flip to false after crawlers have had time to read noindex. */
-export const SUNSET_PAGES_STAY_IN_SITEMAP = true
+/** Sunset pages left the sitemap once crawlers had read noindex (sunset in Oct 2026, dropped Dec 2026). */
+export const SUNSET_PAGES_STAY_IN_SITEMAP = false
 
 export const SUNSET_DOC_ROOTS = ["any-api", "chainlink-automation", "chainlink-functions", "vrf/v1", "vrf/v2"] as const
 

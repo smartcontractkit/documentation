@@ -1019,6 +1019,27 @@ function slottedElements(node: Parent): SlottedElement[] {
   return elements
 }
 
+/**
+ * Tab labels become headings one level below the closest authored heading before the tab block, and never
+ * shallower than ###. A fixed ### under a ### network heading left that heading as an empty section, so an agent
+ * reading the markdown saw "### Arbitrum Mainnet" with nothing in it. Labels from an earlier tab block are skipped
+ * so consecutive blocks under one heading stay siblings.
+ */
+function tabHeadingDepth(parent: Parent, index: number): number {
+  for (let i = index - 1; i >= 0; i--) {
+    const sibling = parent.children[i] as Parent & { depth?: number; data?: { tabLabel?: boolean } }
+    if (sibling.type !== "heading" || sibling.data?.tabLabel) continue
+    return Math.min(6, Math.max(3, (sibling.depth ?? 2) + 1))
+  }
+  return 3
+}
+
+function tabLabelHeading(depth: number, label: string): Parent {
+  const heading = headingNode(depth, label)
+  heading.data = { tabLabel: true }
+  return heading
+}
+
 export function handleTabs(node: MdxJsxNode, parent: Parent, index: number): number | void {
   const tabs: { key: string; label: string }[] = []
   const panels = new Map<string, Node[]>()
@@ -1032,11 +1053,12 @@ export function handleTabs(node: MdxJsxNode, parent: Parent, index: number): num
     }
   }
 
+  const depth = tabHeadingDepth(parent, index)
   const replacement: Node[] = []
   for (const tab of tabs) {
     const panel = panels.get(tab.key)
     if (!panel) continue
-    replacement.push(headingNode(3, tab.label), ...panel)
+    replacement.push(tabLabelHeading(depth, tab.label), ...panel)
   }
   if (replacement.length === 0) {
     return replaceNode(node, parent, index, (node as Parent).children || [])
@@ -1046,10 +1068,11 @@ export function handleTabs(node: MdxJsxNode, parent: Parent, index: number): num
 
 export function handlePackageManagerTabs(node: MdxJsxNode, parent: Parent, index: number): number | void {
   const slots = slottedElements(node as Parent)
+  const depth = tabHeadingDepth(parent, index)
   const replacement: Node[] = []
   for (const manager of ["npm", "yarn"]) {
     const content = slots.find(({ slot }) => slot === manager)?.node as Parent | undefined
-    if (content) replacement.push(headingNode(3, manager), ...(content.children || []))
+    if (content) replacement.push(tabLabelHeading(depth, manager), ...(content.children || []))
   }
   if (replacement.length === 0) {
     return replaceNode(node, parent, index, (node as Parent).children || [])

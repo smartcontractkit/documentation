@@ -462,6 +462,47 @@ Choose an installation path.
     }
   })
 
+  it("nests tab labels under the heading before them so that heading is not left empty", async () => {
+    const result = await transformMarkdown(
+      `## Arbitrum
+
+### Arbitrum Mainnet
+
+<TabsContent>
+  <Fragment slot="tab.1">Subscription</Fragment>
+  <Fragment slot="tab.2">Direct funding</Fragment>
+  <Fragment slot="panel.1">Subscription table</Fragment>
+  <Fragment slot="panel.2">Direct funding table</Fragment>
+</TabsContent>
+
+<Tabs>
+  <Fragment slot="tab.1">Second block</Fragment>
+  <Fragment slot="panel.1">Second block panel</Fragment>
+</Tabs>
+
+#### Deep heading
+
+<PackageManagerTabs>
+  <Fragment slot="npm">npm install example</Fragment>
+</PackageManagerTabs>
+
+###### Deepest heading
+
+<Tabs>
+  <Fragment slot="tab.1">Capped</Fragment>
+  <Fragment slot="panel.1">Capped panel</Fragment>
+</Tabs>`,
+      "/fake/page.mdx"
+    )
+
+    expect(result).toContain("### Arbitrum Mainnet\n\n#### Subscription\n\nSubscription table")
+    expect(result).toContain("#### Direct funding\n\nDirect funding table")
+    // A second tab block under the same heading stays a sibling of the first block's labels.
+    expect(result).toContain("#### Second block\n\nSecond block panel")
+    expect(result).toContain("##### npm\n\nnpm install example")
+    expect(result).toContain("###### Capped\n\nCapped panel")
+  })
+
   it("projects PackageManagerTabs as npm then yarn even when yarn is first", async () => {
     const result = await transformMarkdown(
       `<PackageManagerTabs>
