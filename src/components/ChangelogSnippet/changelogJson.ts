@@ -1,6 +1,7 @@
 import { marked } from "marked"
 import bundledChangelog from "../../../public/changelog.json" with { type: "json" }
-import slugMap from "../../data/changelogSlugs.json" with { type: "json" }
+// Slugs captured from the previous changelog so existing URLs keep working.
+import legacySlugs from "../../data/legacyChangelogSlugs.json" with { type: "json" }
 import type { ChangelogItem } from "./types.ts"
 
 interface NetworkInfo {
@@ -179,9 +180,9 @@ const slugify = (value: string) =>
 
 const slugKey = (entry: Pick<ChangelogJsonEntry, "title" | "date">) => `${entry.title}|${entry.date}`
 
-/** Existing Algolia slugs, recovered once from the live changelog, so old URLs keep working. */
+/** Reuses the previous changelog slug when one exists; otherwise generates a deterministic slug. */
 export function slugForEntry(entry: Pick<ChangelogJsonEntry, "title" | "date">): string {
-  return (slugMap as Record<string, string>)[slugKey(entry)] ?? `${slugify(entry.title)}-${hash(slugKey(entry))}`
+  return (legacySlugs as Record<string, string>)[slugKey(entry)] ?? `${slugify(entry.title)}-${hash(slugKey(entry))}`
 }
 
 const capitalize = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value)
