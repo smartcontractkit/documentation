@@ -4,7 +4,7 @@
  * Functions and Automation pages still show the left sidebar from SIDEBAR_WITH_SUNSET_PRODUCTS.
  * VRF v1 and VRF v2 pages still show the legacy left sidebar, including the v2.5 migration links.
  * Pages send noindex. They stayed in the sitemap for several weeks so crawlers could recrawl and see noindex.
- * They are now dropped from the sitemap, which also keeps crawlers from expecting a Markdown variant.
+ * They are now dropped from the sitemap. Their Markdown variant is still served, as the deprecation notice.
  *
  * Also hidden: Any API, the seven direct-request job specs, and external initiators.
  * OCR job docs stay. Keeper jobs stay and carry the Automation sunset note.
