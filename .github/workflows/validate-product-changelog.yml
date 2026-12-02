@@ -1,0 +1,74 @@
+name: Validate product changelog
+
+# Reusable, secretless workflow that product repositories can call on changelog pull
+# requests to validate their unmerged CHANGELOG.md with the same parser the aggregator uses:
+#
+#   jobs:
+#     changelog:
+#       uses: smartcontractkit/documentation/.github/workflows/validate-product-changelog.yml@main
+#       with:
+#         repository: ${{ github.repository }}
+#         ref: ${{ github.event.pull_request.head.sha }}
+#         product-id: cre-cli
+
+on:
+  workflow_call:
+    inputs:
+      repository:
+        description: Product repository to validate
+        required: true
+        type: string
+      ref:
+        description: Product repository ref to validate
+        required: true
+        type: string
+      product-id:
+        description: Product identifier from src/data/changelog-products.json
+        required: true
+        type: string
+      changelog-path:
+        description: Path to the changelog in the product repository
+        required: false
+        type: string
+        default: CHANGELOG.md
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out product repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.ref }}
+          path: product
+          persist-credentials: false
+
+      - name: Check out documentation repository
+        uses: actions/checkout@v6
+        with:
+          repository: smartcontractkit/documentation
+          ref: main
+          path: documentation
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: documentation/package-lock.json
+
+      - name: Install documentation dependencies
+        run: npm ci --prefer-offline --no-audit
+        working-directory: documentation
+
+      - name: Validate changelog
+        run: npm run changelog:validate-product -- "$CHANGELOG_PATH" "$PRODUCT_ID"
+        working-directory: documentation
+        env:
+          CHANGELOG_PATH: ${{ github.workspace }}/product/${{ inputs.changelog-path }}
+          PRODUCT_ID: ${{ inputs.product-id }}

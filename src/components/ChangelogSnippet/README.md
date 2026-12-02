@@ -2,7 +2,7 @@
 
 ## What This Component Does
 
-The ChangelogSnippet component displays the most recent changelog entry for a specific product or topic. It searches through changelog entries and shows the latest update in a card format with an expandable description.
+The ChangelogSnippet component displays the most recent changelog entry for a specific product or topic. It reads the bundled changelog data (the same data as `/changelog`) and shows the latest update for that topic in a card format with an expandable description.
 
 ## Notes
 
@@ -10,7 +10,7 @@ On pages like "CCIP" (individual product pages), the changelog card has a border
 
 ## How to Use It
 
-Import the component into your MDX file and provide a search query:
+Import the component into your MDX file and provide a topic:
 
 ```astro
 import ChangelogSnippet from "@components/ChangelogSnippet/ChangelogSnippet.astro"
@@ -20,10 +20,10 @@ import ChangelogSnippet from "@components/ChangelogSnippet/ChangelogSnippet.astr
 
 ## Props
 
-| Prop         | Type    | Required | Description                                                                                 |
-| ------------ | ------- | -------- | ------------------------------------------------------------------------------------------- |
-| `query`      | string  | Yes      | The search term used to find relevant changelog entries (e.g., "ccip", "vrf", "automation") |
-| `showBorder` | boolean | No       | Whether to show a border around the card. Defaults to true.                                 |
+| Prop         | Type    | Required | Description                                                                                              |
+| ------------ | ------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| `query`      | string  | Yes      | Changelog topic in kebab case (e.g., "ccip", "data-feeds", "vrf"); matched ignoring case and punctuation |
+| `showBorder` | boolean | No       | Whether to show a border around the card. Defaults to true.                                              |
 
 ## Complete Example
 
