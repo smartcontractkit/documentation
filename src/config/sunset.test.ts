@@ -92,7 +92,7 @@ describe("sunset docs paths", () => {
     expect(urls).toContain("chainlink-nodes/oracle-jobs/jobs")
   })
 
-  it("keeps the product trees for their own pages and keeps the pages in the sitemap", () => {
+  it("keeps the product trees for their own pages and drops the pages from the sitemap", () => {
     expect(SIDEBAR.automation).toBeUndefined()
     expect(SIDEBAR.chainlinkFunctions).toBeUndefined()
     expect(SIDEBAR.vrf?.length).toBeGreaterThan(0)
@@ -106,7 +106,7 @@ describe("sunset docs paths", () => {
 
     expect(automationTitles).toContain("Cancel an Upkeep and Withdraw Funds")
     expect(functionsTitles).toContain("Cancel a Subscription and Withdraw Funds")
-    expect(SUNSET_PAGES_STAY_IN_SITEMAP).toBe(true)
+    expect(SUNSET_PAGES_STAY_IN_SITEMAP).toBe(false)
   })
 
   it("drops the deprecated VRF v2 block and keeps the v2.5 migration links", () => {
