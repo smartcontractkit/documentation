@@ -1,0 +1,189 @@
+---
+section: global
+date: Last Modified
+title: "Changelog RSS and automation"
+metadata:
+  title: "Changelog RSS and automation"
+  description: "Subscribe to the Chainlink documentation changelog as RSS and programmatically detect deprecations, new Data Feeds, and new Data Streams. Includes category filters, polling guidance, and example code."
+---
+
+The Chainlink documentation [changelog](/changelog) is available as an RSS 2.0 feed:
+
+```text
+https://docs.chain.link/changelog/rss.xml
+```
+
+Use the feed to stay aware of releases, deprecations, and new products without checking the changelog page manually. Humans can subscribe in a feed reader; services and agents can poll the feed and filter by category.
+
+The [changelog page](/changelog) and this feed are rendered on demand from [`public/changelog.json`](https://github.com/smartcontractkit/documentation/blob/main/public/changelog.json) in the docs repository. A merged changelog update is available within about a minute, without waiting for a separate index build or a full docs deployment.
+
+## Subscribe in a feed reader
+
+Add `https://docs.chain.link/changelog/rss.xml` to your feed reader. Most readers also discover the feed automatically from the `<link rel="alternate" type="application/rss+xml">` tag on documentation pages.
+
+To follow only deprecations, filter for entries with the `change:deprecation` category. Most readers let you filter by category, tag, or keyword.
+
+## What each entry contains
+
+| Field             | Description                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`           | A short description of the change. For additions and deprecations, the title includes the first affected items.                          |
+| `link` and `guid` | The canonical changelog entry URL. Use the `guid` to deduplicate alerts.                                                                 |
+| `pubDate`         | The date the change was announced.                                                                                                       |
+| `description`     | The changelog entry body as HTML. Data Feeds and Data Streams items are normalized with network names, session labels, and sorted lists. |
+| `category`        | The raw `type` and `topic` values plus the machine-readable categories below.                                                            |
+
+### Categories
+
+The feed keeps the raw `type` and `topic` values and adds prefixed categories that are safe to filter on:
+
+| Category     | Examples                                                                                              | Use it for                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `change:`    | `change:addition`, `change:deprecation`, `change:release`                                             | The stable, high-level change type.                                  |
+| `type:`      | `type:Integration`, `type:Deprecation`, `type:Release`, `type:Update`, `type:Feature`                 | The original changelog type.                                         |
+| `topic:`     | `topic:Data Feeds`, `topic:Data Streams`, `topic:CCIP`, `topic:CRE`, `topic:SmartData`, `topic:Nodes` | The product area.                                                    |
+| `feed:`      | `feed:STG / USD`                                                                                      | An affected Data Feed pair.                                          |
+| `stream:`    | `stream:CBRS / USD`                                                                                   | An affected Data Stream pair.                                        |
+| `token:`     | `token:XSGD`                                                                                          | A token added to the Cross-Chain Token (CCT) standard.               |
+| `smartdata:` | `smartdata:zTreasury+ NAV`                                                                            | An affected SmartData feed.                                          |
+| `network:`   | `network:Base`, `network:Ethereum`                                                                    | An affected network or chain.                                        |
+| `date:`      | `date:2026-11-05`                                                                                     | The deprecation or sunset effective date, when the entry states one. |
+
+The `pubDate` is the announcement date. The `date:` category is the date the change takes effect, so use it for deadlines and migration planning.
+
+### Example entry
+
+```xml
+<item>
+  <title>Feeds scheduled for deprecation: STG / USD (Base), XPT / USD (Polygon)</title>
+  <link>https://docs.chain.link/changelog/feeds-scheduled-for-deprecation</link>
+  <guid isPermaLink="true">https://docs.chain.link/changelog/feeds-scheduled-for-deprecation</guid>
+  <pubDate>Wed, 28 Oct 2026 00:00:00 GMT</pubDate>
+  <category>Deprecation</category>
+  <category>type:Deprecation</category>
+  <category>change:deprecation</category>
+  <category>Data Feeds</category>
+  <category>topic:Data Feeds</category>
+  <category>network:Base</category>
+  <category>network:Polygon</category>
+  <category>date:2026-11-05</category>
+  <category>feed:STG / USD</category>
+  <category>feed:XPT / USD</category>
+  <description>...</description>
+</item>
+```
+
+## Recommended filters
+
+### New Data Feeds
+
+```text
+change:addition AND topic:Data Feeds
+```
+
+Each affected feed also has a `feed:<pair>` category. Use `network:<network>` to scope the alert to the networks you depend on.
+
+### New Data Streams
+
+```text
+change:addition AND topic:Data Streams
+```
+
+Each affected stream also has a `stream:<pair>` category.
+
+### Deprecations
+
+```text
+change:deprecation
+```
+
+Narrow the alert with `topic:Data Feeds` or `topic:Data Streams`. Use `date:<YYYY-MM-DD>` to sort by deadline and `network:<network>` for chain-specific shutdowns.
+
+Some deprecations are written as prose instead of a list, such as a CCIP chain deactivation. Those entries still expose `network:` categories and, when the entry includes a date, a `date:` category.
+
+### New tokens and CCIP networks
+
+- CCT token additions: `change:addition` and `topic:CCIP`, with `token:<symbol>` for each token.
+- CCIP network expansions: `change:addition` and `topic:CCIP`, with `network:<network>` for the new chains.
+
+## Polling example
+
+This dependency-free Python example prints Data Streams deprecations with their effective dates:
+
+```python
+import urllib.request
+import xml.etree.ElementTree as ET
+
+FEED_URL = "https://docs.chain.link/changelog/rss.xml"
+
+with urllib.request.urlopen(FEED_URL, timeout=30) as response:
+    feed = ET.parse(response).getroot()
+
+for item in feed.findall("./channel/item"):
+    title = item.findtext("title", default="")
+    link = item.findtext("link", default="")
+    pub_date = item.findtext("pubDate", default="")
+    categories = {category.text for category in item.findall("category") if category.text}
+
+    if "change:deprecation" in categories and "topic:Data Streams" in categories:
+        deadline = next(
+            (category.removeprefix("date:") for category in categories if category.startswith("date:")),
+            None,
+        )
+        print(pub_date, deadline, title, link)
+```
+
+To detect new feeds or streams instead, change the filter:
+
+```python
+# New Data Streams
+if "change:addition" in categories and "topic:Data Streams" in categories:
+    ...
+
+# New Data Feeds
+if "change:addition" in categories and "topic:Data Feeds" in categories:
+    ...
+```
+
+### Recommended polling pattern
+
+1. Fetch the feed at most once per hour. The feed is refreshed from the latest merged changelog JSON within about a minute at the edge and advertises a 60-minute `ttl`.
+2. Deduplicate with the item's `guid` (or `link`). Store the GUIDs you have already processed.
+3. Apply the category filters above.
+4. Notify your team through Slack, Discord, email, or a webhook.
+5. Handle `503` responses with exponential backoff. The feed returns `503` with `Retry-After` when the changelog index is temporarily unavailable.
+
+```text
+seen = load_seen_guids()
+for item in feed:
+    if item.guid in seen:
+        continue
+    if matches_filters(item.categories):
+        notify(item)
+    seen.add(item.guid)
+save_seen_guids(seen)
+```
+
+## Guidance for agents
+
+- Fetch `https://docs.chain.link/changelog/rss.xml` and filter on `category` values instead of parsing the HTML description.
+- Use `change:addition` with `topic:Data Feeds` or `topic:Data Streams` for new products, and `change:deprecation` for removals.
+- Use the `feed:`, `stream:`, and `token:` categories to get affected items without scraping prose.
+- Use `date:` for deprecation deadlines and `pubDate` for when the change was announced.
+- Cite the item's `link` when reporting a change.
+- Do not treat the feed as a complete inventory. It contains the latest 50 changelog entries, not every active feed or stream.
+
+## Limitations
+
+- The feed contains the latest 50 changelog entries.
+- The feed is cached at the edge for up to a minute; feed readers may cache it based on the advertised 60-minute `ttl`. It is not a real-time stream.
+- New or updated entries appear after the change to `public/changelog.json` is merged to `main`. The edge cache can add up to about a minute of delay.
+- The canonical deprecation lists are on the [Data Feeds](/data-feeds/deprecating-feeds) and [Data Streams](/data-streams/deprecating-streams) pages.
+- `date:` is only present when the changelog entry states a date. If it is missing, read the `description`.
+
+## Related links
+
+- [Changelog](/changelog)
+- [Data Feeds deprecation](/data-feeds/deprecating-feeds)
+- [Data Streams deprecation](/data-streams/deprecating-streams)
+- [Developer communications](/resources/developer-communications)

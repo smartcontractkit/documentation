@@ -3,53 +3,29 @@ import BaseLayout from "~/layouts/BaseLayout.astro"
 import * as CONFIG from "../config"
 import { Typography } from "@chainlink/blocks"
 import { ChangelogFilters } from "~/components/ChangelogFilters/ChangelogFilters.tsx"
-import { getSecret } from "astro:env/server"
-import { searchClient, SearchClient } from "@algolia/client-search"
-import { ChangelogItem } from "~/components/ChangelogSnippet/types"
+import type { ChangelogItem } from "~/components/ChangelogSnippet/types"
+import { getChangelogItems } from "~/components/ChangelogSnippet/changelogJson"
 import ChangelogCard from "~/components/ChangelogSnippet/ChangelogCard.astro"
 import { getUniqueNetworks, getUniqueTopics, getUniqueTypes } from "~/utils/changelogFilters"
+
+export const prerender = false
+
 const formattedContentTitle = `${CONFIG.PAGE.titleFallback} | ${CONFIG.SITE.title}`
 
-const appId = getSecret("ALGOLIA_APP_ID")
-const apiKey = getSecret("PUBLIC_ALGOLIA_SEARCH_PUBLIC_API_KEY")
+let logs: ChangelogItem[] | undefined
+let loadError = false
 
-let client: SearchClient
-let logs: ChangelogItem[] | undefined = undefined
+try {
+  logs = await getChangelogItems()
+  Astro.response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300")
+} catch (error) {
+  console.error("Failed to load the changelog data", error)
+  loadError = true
+}
 
-if (appId && apiKey) {
-  client = searchClient(appId, apiKey)
-
-  const firstReq = await client.search({
-    requests: [
-      {
-        indexName: "Changelog",
-        page: 0,
-        hitsPerPage: 1000,
-      },
-    ],
-  })
-
-  const firstResult = firstReq.results[0]
-  let allHits = "hits" in firstResult ? (firstResult.hits as ChangelogItem[]) : []
-  const nbPages = "nbPages" in firstResult ? firstResult.nbPages : 1
-
-  if (nbPages && nbPages > 1) {
-    const remainingRequests = Array.from({ length: nbPages - 1 }, (_, i) => ({
-      indexName: "Changelog",
-      page: i + 1,
-      hitsPerPage: 1000,
-    }))
-
-    const remainingResults = await client.search({ requests: remainingRequests })
-
-    remainingResults.results.forEach((result) => {
-      if ("hits" in result) {
-        allHits = [...allHits, ...(result.hits as ChangelogItem[])]
-      }
-    })
-  }
-
-  logs = allHits
+if (loadError) {
+  Astro.response.status = 503
+  Astro.response.headers.set("Cache-Control", "no-store")
 }
 
 // Extract unique filter values
@@ -63,7 +39,25 @@ const types = logs ? getUniqueTypes(logs) : []
     <header class="header">
       <Typography className="tag">Changelog</Typography>
       <Typography variant="h1" className="title">Never miss an update</Typography>
+      <p class="rss-subscribe">
+        Subscribe in your feed reader: <a href="/changelog/rss.xml">Chainlink Documentation Changelog RSS</a>. See{" "}
+        <a href="/resources/changelog-rss">Changelog RSS and automation</a> for the category schema, filters, and polling
+        examples.
+      </p>
     </header>
+
+    {
+      loadError && (
+        <section class="empty-state">
+          <Typography variant="h3" className="empty-state-title">
+            Changelog temporarily unavailable
+          </Typography>
+          <Typography variant="body-l" color="muted" className="empty-state-text">
+            We couldn't load the changelog right now. Please try again in a few minutes.
+          </Typography>
+        </section>
+      )
+    }
 
     <section class="changelog-list">
       {
@@ -152,6 +146,17 @@ const types = logs ? getUniqueTypes(logs) : []
 
   .header {
     margin-bottom: var(--space-16x);
+  }
+
+  .rss-subscribe {
+    margin-top: var(--space-4x);
+    color: var(--grey-600);
+    font-size: 16px;
+  }
+
+  .rss-subscribe a {
+    color: var(--link);
+    text-decoration: underline;
   }
 
   .changelog-list {

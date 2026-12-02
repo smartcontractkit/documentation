@@ -1,43 +1,64 @@
 import rss from "@astrojs/rss"
 import type { APIContext } from "astro"
-import { getSecret } from "astro:env/server"
-import { searchClient } from "@algolia/client-search"
 import type { ChangelogItem } from "~/components/ChangelogSnippet/types.ts"
+import {
+  buildFeedCategories,
+  extractDeprecationDate,
+  extractListItems,
+  toFeedTitle,
+} from "~/components/ChangelogSnippet/feedMetadata.ts"
 import { toFeedDescription } from "~/components/ChangelogSnippet/feedDescription.ts"
+import { getChangelogItems } from "~/components/ChangelogSnippet/changelogJson.ts"
 
 const FEED_ITEM_LIMIT = 50
 
-export async function GET(context: APIContext) {
-  const appId = getSecret("ALGOLIA_APP_ID")
-  const apiKey = getSecret("PUBLIC_ALGOLIA_SEARCH_PUBLIC_API_KEY")
-  const logs: ChangelogItem[] = []
+// Build the feed at request time so new changelog entries appear without a full site rebuild.
+export const prerender = false
 
-  if (appId && apiKey) {
-    const client = searchClient(appId, apiKey)
-    for (let page = 0, nbPages = 1; page < nbPages; page++) {
-      const { results } = await client.search({ requests: [{ indexName: "Changelog", page, hitsPerPage: 1000 }] })
-      const result = results[0]
-      if ("hits" in result) logs.push(...(result.hits as ChangelogItem[]))
-      if ("nbPages" in result) nbPages = result.nbPages ?? 1
-    }
+export async function GET(context: APIContext) {
+  let logs: ChangelogItem[] = []
+
+  try {
+    logs = await getChangelogItems()
+  } catch (error) {
+    console.error("Failed to load the changelog data for the RSS feed", error)
+    return new Response("Changelog feed temporarily unavailable", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "300" },
+    })
   }
 
-  // Algolia's ranking doesn't guarantee date order, so sort newest first before limiting
-  const latest = logs
-    .sort((a, b) => Date.parse(b["date-of-release"]) - Date.parse(a["date-of-release"]))
-    .slice(0, FEED_ITEM_LIMIT)
+  const latest = logs.slice(0, FEED_ITEM_LIMIT)
 
-  return rss({
-    title: "Chainlink Documentation Changelog",
-    description: "Updates and releases across Chainlink products and networks.",
-    site: context.site ?? "https://docs.chain.link",
-    trailingSlash: false,
-    items: latest.map((log) => ({
-      title: log.name,
+  const items = latest.map((log) => {
+    const description = toFeedDescription(log["text-description"] ?? "")
+    const listItems = extractListItems(description)
+    const deprecationDate = extractDeprecationDate(log["text-description"] ?? "")
+    const categories = buildFeedCategories(log, listItems, deprecationDate)
+
+    return {
+      title: toFeedTitle(log.name, listItems),
       link: `/changelog/${log.slug}`,
       pubDate: new Date(log["date-of-release"]),
-      description: toFeedDescription(log["text-description"] ?? ""),
-      categories: [log.type, log.topic].filter(Boolean),
-    })),
+      description,
+      categories,
+    }
   })
+
+  const lastBuildDate = latest[0]?.["date-of-release"]
+    ? new Date(latest[0]["date-of-release"]).toUTCString()
+    : new Date().toUTCString()
+
+  const response = await rss({
+    title: "Chainlink Documentation Changelog",
+    description: "Updates, releases, and deprecations across Chainlink products and networks.",
+    site: context.site ?? "https://docs.chain.link",
+    trailingSlash: false,
+    customData: `<language>en-us</language><lastBuildDate>${lastBuildDate}</lastBuildDate><ttl>60</ttl>`,
+    items,
+  })
+
+  response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300")
+  response.headers.set("Access-Control-Allow-Origin", "*")
+  return response
 }
