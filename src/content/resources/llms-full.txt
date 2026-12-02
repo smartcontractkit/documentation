@@ -423,11 +423,11 @@ https://docs.chain.link/changelog/rss.xml
 
 Use the feed to stay aware of releases, deprecations, and new products without checking the changelog page manually. Humans can subscribe in a feed reader; services and agents can poll the feed and filter by category.
 
-The changelog uses [`public/changelog.json`](https://github.com/smartcontractkit/documentation/blob/main/public/changelog.json) in the docs repository as its source of truth. The changelog list is generated with the docs build, while individual changelog pages and the main RSS feed are rendered on demand from the latest merged JSON. The full archive feed is rebuilt with the docs. A merged changelog update appears on the list after the docs build completes; detail pages and the main feed can reflect it sooner.
+The main feed is best for ongoing notifications. If you need the complete history, use the full archive feed or the structured changelog data.
 
 ## Subscribe in a feed reader
 
-Add `https://docs.chain.link/changelog/rss.xml` to your feed reader for the latest 50 entries. Most readers also discover the feed automatically from the `<link rel="alternate" type="application/rss+xml">` tag on documentation pages. For the full history, use the [full archive feed](https://docs.chain.link/changelog/rss-full.xml) or the [structured JSON](https://docs.chain.link/changelog.json).
+Add `https://docs.chain.link/changelog/rss.xml` to your feed reader for the latest 50 entries. Most feed readers can also discover it from the changelog page. For the full history, use the [full archive feed](https://docs.chain.link/changelog/rss-full.xml) or the [structured JSON](https://docs.chain.link/changelog.json).
 
 To follow only deprecations, filter for entries with the `change:deprecation` category. Most readers let you filter by category, tag, or keyword.
 
@@ -436,10 +436,10 @@ To follow only deprecations, filter for entries with the `change:deprecation` ca
 | Field             | Description                                                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`           | A short description of the change. For additions and deprecations, the title includes the first affected items.                          |
-| `link` and `guid` | The canonical changelog entry URL. Use the `guid` to deduplicate alerts.                                                                 |
+| `link` and `guid` | The changelog entry URL. Use the `guid` to deduplicate alerts.                                                                           |
 | `pubDate`         | The date the change was announced.                                                                                                       |
 | `description`     | The changelog entry body as HTML. Data Feeds and Data Streams items are normalized with network names, session labels, and sorted lists. |
-| `category`        | The raw `type` and `topic` values plus the machine-readable categories below.                                                            |
+| `category`        | The `type` and `topic` values plus the filterable categories below.                                                                      |
 
 ### Categories
 
@@ -483,10 +483,10 @@ The `pubDate` is the announcement date. The `date:` category is the date the cha
 
 ## Full archive access
 
-The main feed is intentionally limited to the latest 50 entries so feed readers can poll it cheaply. If you need the entire changelog:
+The main feed includes the latest 50 entries. For the complete history:
 
-- **Full archive RSS:** `https://docs.chain.link/changelog/rss-full.xml` includes every changelog entry and is rebuilt with the docs.
-- **Structured JSON:** `https://docs.chain.link/changelog.json` is the source of truth and is best for bulk imports, spreadsheets, reconciliation, or agents that need the complete dataset.
+- **Full archive RSS:** `https://docs.chain.link/changelog/rss-full.xml` includes every changelog entry.
+- **Structured JSON:** `https://docs.chain.link/changelog.json` provides the full dataset for bulk imports, spreadsheets, reconciliation, or agents that need the complete history.
 
 ## Recommended filters
 
@@ -562,11 +562,11 @@ if "change:addition" in categories and "topic:Data Feeds" in categories:
 
 ### Recommended polling pattern
 
-1. Fetch the feed at most once per hour. The feed is refreshed from the latest merged changelog JSON within about a minute at the edge and advertises a 60-minute `ttl`.
+1. Fetch the feed at most once per hour. The feed is updated frequently and advertises a 60-minute `ttl`.
 2. Deduplicate with the item's `guid` (or `link`). Store the GUIDs you have already processed.
 3. Apply the category filters above.
 4. Notify your team through Slack, Discord, email, or a webhook.
-5. Handle `503` responses with exponential backoff. The feed returns `503` with `Retry-After` when the changelog index is temporarily unavailable.
+5. Handle `503` responses with exponential backoff. The feed returns `503` with `Retry-After` when the changelog is temporarily unavailable.
 
 ```text
 seen = load_seen_guids()
@@ -591,9 +591,9 @@ save_seen_guids(seen)
 ## Limitations
 
 - The main feed contains the latest 50 entries. Use the [full archive feed](https://docs.chain.link/changelog/rss-full.xml) or [changelog.json](https://docs.chain.link/changelog.json) for the full history.
-- The feed is cached at the edge for up to a minute; feed readers may cache it based on the advertised 60-minute `ttl`. It is not a real-time stream.
-- New or updated entries appear after the change to `public/changelog.json` is merged to `main`. The changelog list and full archive wait for the next docs build; detail pages and the main feed can reflect the merged JSON sooner. The edge cache can add up to about a minute of delay.
-- The canonical deprecation lists are on the [Data Feeds](/data-feeds/deprecating-feeds) and [Data Streams](/data-streams/deprecating-streams) pages.
+- The feed is cached for a short period; feed readers may cache it based on the advertised 60-minute `ttl`. It is not a real-time stream.
+- New entries normally appear shortly after they are published. The latest feed and individual entry pages can update before the full archive. Caching may add a short delay.
+- For the current deprecation lists, see the [Data Feeds](/data-feeds/deprecating-feeds) and [Data Streams](/data-streams/deprecating-streams) pages.
 - `date:` is only present when the changelog entry states a date. If it is missing, read the `description`.
 
 ## Related links
