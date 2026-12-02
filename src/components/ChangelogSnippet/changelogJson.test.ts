@@ -251,6 +251,21 @@ describe("mapProductChangelogData", () => {
     expect(item["text-description"]).not.toContain("github.com")
   })
 
+  it("cleans changeset tags and keeps a card for an internal-only release", () => {
+    const [tagged, internalOnly] = map([
+      entry({
+        version: "1.2.0",
+        description: "### Patch Changes\n\n- #bugfix Fix a thing\n\n- #internal Test cleanup",
+      }),
+      entry({ version: "1.1.0", description: "### Patch Changes\n\n- #internal Test cleanup" }),
+    ])
+
+    expect(tagged["text-description"]).toContain("<li>Fix a thing</li>")
+    expect(tagged["text-description"]).not.toMatch(/#bugfix|#internal|Test cleanup/)
+    expect(internalOnly["text-description"]).toContain("This release contains internal changes only.")
+    expect(internalOnly["text-description"]).not.toContain("<h3>")
+  })
+
   it("rejects an invalid cutover date", () => {
     expect(() =>
       mapProductChangelogData({ products: [{ ...product, since: "soon" }], entries: [], releases: [] })

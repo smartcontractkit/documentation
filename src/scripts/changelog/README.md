@@ -44,6 +44,8 @@ For each product in the manifest, a `CHANGELOG.md` version section is shown when
 - It has a date. Undated sections, which are common with Changesets, take the publish date of the matching GitHub Release (`v1.2.3` or `1.2.3`). Sections with neither are skipped.
 - The date is on or after the product's `since`.
 
+Section bodies are shown as written, except for the hashtags Chainlink Node changesets add (`#added`, `#bugfix`, `#internal`, ...). Items tagged `#internal` and "Minor bump to start next version" items are dropped, along with any heading they leave empty. `#breaking_change` becomes a **Breaking change:** label, and the other tags are removed. A release with only internal items shows "This release contains internal changes only." The tag vocabulary is in `src/components/ChangelogSnippet/changesetTags.ts`, and changelogs without those tags are not changed.
+
 Entries are titled `<name> v<version>`, plus the section's release title when it has one. Their URL is `/changelog/<id>-v<version>`. Public products get a link to the section on GitHub. Topic and name come from the manifest, so editing either needs no re-aggregation.
 
 Documentation notices are validated strictly. Exact duplicate entries are dropped, and distinct entries that share a title and date each get their own slug.

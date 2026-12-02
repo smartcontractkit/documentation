@@ -8,6 +8,7 @@ import bundledReleaseNotes from "../../../public/release-notes.json" with { type
 import bundledProductManifest from "../../data/changelog-products.json" with { type: "json" }
 // Slugs captured from the previous changelog so existing URLs keep working.
 import legacySlugs from "../../data/legacyChangelogSlugs.json" with { type: "json" }
+import { cleanChangesetTags } from "./changesetTags.ts"
 import type { ChangelogItem } from "./types.ts"
 
 interface NetworkInfo {
@@ -420,6 +421,8 @@ export function validateProductChangelogData(data: ProductChangelogData): string
 
 const releaseDateKey = (product: string, tag: string) => `${product}|${tag}`
 
+const NO_PUBLIC_CHANGES = "This release contains internal changes only."
+
 /**
  * Converts generated product changelog sections into changelog items, applying the publication policy:
  *
@@ -430,6 +433,7 @@ const releaseDateKey = (product: string, tag: string) => `${product}|${tag}`
  * - Sections dated before the product's `since` cutover are skipped. Hand-written notices remain the record
  *   for that period.
  * - Topic and display name come from the manifest, so editing them needs no re-aggregation.
+ * - Changeset hashtags are cleaned up and `#internal` items dropped (see `cleanChangesetTags`).
  */
 export function mapProductChangelogData(data: ProductChangelogData): ChangelogItem[] {
   const errors = validateProductChangelogData(data)
@@ -462,13 +466,16 @@ export function mapProductChangelogData(data: ProductChangelogData): ChangelogIt
     const sourceLink =
       product.visibility === "internal" ? "" : `\n\n[View the ${product.name} changelog on GitHub](${entry.sourceUrl})`
     const slug = `${entry.product}-v${slugify(version)}`
+    // A release whose items were all internal still gets a card, so the version sequence has no gaps.
+    const cleaned = cleanChangesetTags(entry.description)
+    const body = cleaned || (entry.description.trim() ? NO_PUBLIC_CHANGES : "")
 
     items.push({
       ...toChangelogItem(
         {
           category: "release",
           date,
-          description: `${entry.description.trim()}${sourceLink}`,
+          description: `${body}${sourceLink}`,
           title,
           topic: product.topic,
         },
