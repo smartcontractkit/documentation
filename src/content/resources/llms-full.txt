@@ -423,7 +423,7 @@ https://docs.chain.link/changelog/rss.xml
 
 Use the feed to stay aware of releases, deprecations, and new products without checking the changelog page manually. Humans can subscribe in a feed reader; services and agents can poll the feed and filter by category.
 
-The main feed is best for ongoing notifications. If you need the complete history, use the full archive feed or the structured changelog data.
+The main feed is best for ongoing notifications. If you need the complete history, use the full archive feed or the structured changelog data. The changelog and feeds update with the documentation site.
 
 ## Subscribe in a feed reader
 
@@ -562,11 +562,11 @@ if "change:addition" in categories and "topic:Data Feeds" in categories:
 
 ### Recommended polling pattern
 
-1. Fetch the feed at most once per hour. The feed is updated frequently and advertises a 60-minute `ttl`.
+1. Fetch the feed at most once per hour. The feeds are updated with the documentation site and advertise a 60-minute `ttl`.
 2. Deduplicate with the item's `guid` (or `link`). Store the GUIDs you have already processed.
 3. Apply the category filters above.
 4. Notify your team through Slack, Discord, email, or a webhook.
-5. Handle `503` responses with exponential backoff. The feed returns `503` with `Retry-After` when the changelog is temporarily unavailable.
+5. Handle transient HTTP errors with exponential backoff.
 
 ```text
 seen = load_seen_guids()
@@ -592,7 +592,7 @@ save_seen_guids(seen)
 
 - The main feed contains the latest 50 entries. Use the [full archive feed](https://docs.chain.link/changelog/rss-full.xml) or [changelog.json](https://docs.chain.link/changelog.json) for the full history.
 - The feed is cached for a short period; feed readers may cache it based on the advertised 60-minute `ttl`. It is not a real-time stream.
-- New entries normally appear shortly after they are published. The latest feed and individual entry pages can update before the full archive. Caching may add a short delay.
+- New entries appear when the documentation site updates. Caching may add a short delay.
 - For the current deprecation lists, see the [Data Feeds](/data-feeds/deprecating-feeds) and [Data Streams](/data-streams/deprecating-streams) pages.
 - `date:` is only present when the changelog entry states a date. If it is missing, read the `description`.
 

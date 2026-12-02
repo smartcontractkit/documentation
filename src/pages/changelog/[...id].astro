@@ -2,38 +2,23 @@
 import BaseLayout from "~/layouts/BaseLayout.astro"
 import * as CONFIG from "../../config"
 import type { ChangelogItem } from "~/components/ChangelogSnippet/types"
-import { getChangelogItemBySlug } from "~/components/ChangelogSnippet/changelogJson"
+import { getBundledChangelogItems } from "~/components/ChangelogSnippet/changelogJson"
 import ChangelogCard from "~/components/ChangelogSnippet/ChangelogCard.astro"
 import { SvgArrowLeft2, Typography } from "@chainlink/blocks"
 
-// Render on demand so a new or updated changelog entry is available without a redeploy.
-export const prerender = false
-
-const slug = Astro.params.id
-
-let log: ChangelogItem | undefined
-let loadError = false
-
-if (slug) {
-  try {
-    log = await getChangelogItemBySlug(slug)
-    Astro.response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300")
-  } catch (error) {
-    console.error(`Failed to load changelog entry ${slug}`, error)
-    loadError = true
-  }
+export function getStaticPaths() {
+  return getBundledChangelogItems().map((log) => ({
+    params: { id: log.slug },
+    props: { log },
+  }))
 }
 
-if (loadError) {
-  Astro.response.status = 503
-  Astro.response.headers.set("Cache-Control", "no-store")
-} else if (!log) {
-  Astro.response.status = 404
-  Astro.response.headers.set("Cache-Control", "no-store")
+interface Props {
+  log: ChangelogItem
 }
 
-const pageTitle = log ? `${log.name} | Changelog | ${CONFIG.SITE.title}` : `Changelog | ${CONFIG.SITE.title}`
-const heading = loadError ? "Changelog temporarily unavailable" : log ? log.type : "Changelog entry not found"
+const { log } = Astro.props
+const pageTitle = `${log.name} | Changelog | ${CONFIG.SITE.title}`
 ---
 
 <BaseLayout title={pageTitle}>
@@ -44,31 +29,19 @@ const heading = loadError ? "Changelog temporarily unavailable" : log ? log.type
         <span>Back to Changelog</span>
       </a>
 
-      <Typography variant="h1" className="header-title">{heading}</Typography>
+      <Typography variant="h1" className="header-title">{log.type}</Typography>
     </div>
 
-    {
-      log ? (
-        <div class="changelog-content">
-          <ChangelogCard
-            showNetworksAndTopic
-            item={log}
-            showBorder={false}
-            autoExpand={true}
-            showCopyButton={false}
-            disableHover={true}
-          />
-        </div>
-      ) : (
-        <div class="changelog-content">
-          <p>
-            {loadError
-              ? "We couldn't load this changelog entry right now. Please try again in a few minutes."
-              : "We couldn't find that changelog entry. It may have been removed or the URL may be incorrect."}
-          </p>
-        </div>
-      )
-    }
+    <div class="changelog-content">
+      <ChangelogCard
+        showNetworksAndTopic
+        item={log}
+        showBorder={false}
+        autoExpand={true}
+        showCopyButton={false}
+        disableHover={true}
+      />
+    </div>
   </main>
 </BaseLayout>
 

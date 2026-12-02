@@ -3,9 +3,6 @@ import bundledChangelog from "../../../public/changelog.json" with { type: "json
 import slugMap from "../../data/changelogSlugs.json" with { type: "json" }
 import type { ChangelogItem } from "./types.ts"
 
-const CHANGELOG_JSON_URL = "https://raw.githubusercontent.com/smartcontractkit/documentation/main/public/changelog.json"
-const CACHE_TTL_MS = 60_000
-
 interface NetworkInfo {
   displayName: string
   iconUrl: string
@@ -326,49 +323,9 @@ export function mapChangelogData(data: ChangelogJsonData): ChangelogItem[] {
   return dedupeEntries(data).map((entry) => toChangelogItem(entry, data.networks))
 }
 
+let bundledItems: ChangelogItem[] | null = null
+
 export function getBundledChangelogItems(): ChangelogItem[] {
-  return mapChangelogData(bundledChangelog as ChangelogJsonData)
-}
-
-let dataCache: { expiresAt: number; data: ChangelogJsonData } | null = null
-
-async function fetchLatestChangelogData(): Promise<ChangelogJsonData> {
-  const response = await fetch(CHANGELOG_JSON_URL, {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(3000),
-  })
-  if (!response.ok) throw new Error(`GitHub returned ${response.status}`)
-  return (await response.json()) as ChangelogJsonData
-}
-
-async function getChangelogData(): Promise<ChangelogJsonData> {
-  const now = Date.now()
-  if (dataCache && dataCache.expiresAt > now) return dataCache.data
-
-  let data: ChangelogJsonData
-  try {
-    data = await fetchLatestChangelogData()
-  } catch (error) {
-    console.error("Failed to fetch the latest changelog JSON; using the bundled copy", error)
-    data = bundledChangelog as ChangelogJsonData
-  }
-
-  assertValidChangelogData(data)
-  dataCache = { expiresAt: now + CACHE_TTL_MS, data }
-  return data
-}
-
-/** Maps only the latest entries, keeping on-demand routes small and fast. */
-export async function getLatestChangelogItems(limit: number): Promise<ChangelogItem[]> {
-  const data = await getChangelogData()
-  return dedupeEntries(data)
-    .slice(0, limit)
-    .map((entry) => toChangelogItem(entry, data.networks))
-}
-
-/** Maps only the matching entry, so detail pages do not process the full archive. */
-export async function getChangelogItemBySlug(slug: string): Promise<ChangelogItem | undefined> {
-  const data = await getChangelogData()
-  const entry = dedupeEntries(data).find((candidate) => slugForEntry(candidate) === slug)
-  return entry ? toChangelogItem(entry, data.networks) : undefined
+  if (!bundledItems) bundledItems = mapChangelogData(bundledChangelog as ChangelogJsonData)
+  return bundledItems
 }
