@@ -206,7 +206,7 @@ export function toChangelogItem(entry: ChangelogJsonEntry, networks: Record<stri
   }
 }
 
-export function mapChangelogData(data: ChangelogJsonData): ChangelogItem[] {
+function dedupeEntries(data: ChangelogJsonData): ChangelogJsonEntry[] {
   const seen = new Set<string>()
 
   return data.data
@@ -216,15 +216,18 @@ export function mapChangelogData(data: ChangelogJsonData): ChangelogItem[] {
       seen.add(key)
       return true
     })
-    .map((entry) => toChangelogItem(entry, data.networks))
-    .sort((a, b) => Date.parse(b["date-of-release"]) - Date.parse(a["date-of-release"]))
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+}
+
+export function mapChangelogData(data: ChangelogJsonData): ChangelogItem[] {
+  return dedupeEntries(data).map((entry) => toChangelogItem(entry, data.networks))
 }
 
 export function getBundledChangelogItems(): ChangelogItem[] {
   return mapChangelogData(bundledChangelog as ChangelogJsonData)
 }
 
-let cache: { expiresAt: number; items: ChangelogItem[] } | null = null
+let dataCache: { expiresAt: number; data: ChangelogJsonData } | null = null
 
 async function fetchLatestChangelogData(): Promise<ChangelogJsonData> {
   const response = await fetch(CHANGELOG_JSON_URL, { headers: { Accept: "application/json" } })
@@ -232,13 +235,9 @@ async function fetchLatestChangelogData(): Promise<ChangelogJsonData> {
   return (await response.json()) as ChangelogJsonData
 }
 
-/**
- * Reads the latest merged changelog JSON, falling back to the copy bundled with this deployment.
- * The short in-process cache is backed by the routes' edge cache headers.
- */
-export async function getChangelogItems(): Promise<ChangelogItem[]> {
+async function getChangelogData(): Promise<ChangelogJsonData> {
   const now = Date.now()
-  if (cache && cache.expiresAt > now) return cache.items
+  if (dataCache && dataCache.expiresAt > now) return dataCache.data
 
   let data: ChangelogJsonData
   try {
@@ -248,12 +247,21 @@ export async function getChangelogItems(): Promise<ChangelogItem[]> {
     data = bundledChangelog as ChangelogJsonData
   }
 
-  const items = mapChangelogData(data)
-  cache = { expiresAt: now + CACHE_TTL_MS, items }
-  return items
+  dataCache = { expiresAt: now + CACHE_TTL_MS, data }
+  return data
 }
 
+/** Maps only the latest entries, keeping on-demand routes small and fast. */
+export async function getLatestChangelogItems(limit: number): Promise<ChangelogItem[]> {
+  const data = await getChangelogData()
+  return dedupeEntries(data)
+    .slice(0, limit)
+    .map((entry) => toChangelogItem(entry, data.networks))
+}
+
+/** Maps only the matching entry, so detail pages do not process the full archive. */
 export async function getChangelogItemBySlug(slug: string): Promise<ChangelogItem | undefined> {
-  const items = await getChangelogItems()
-  return items.find((item) => item.slug === slug)
+  const data = await getChangelogData()
+  const entry = dedupeEntries(data).find((candidate) => slugForEntry(candidate) === slug)
+  return entry ? toChangelogItem(entry, data.networks) : undefined
 }

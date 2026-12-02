@@ -1,7 +1,7 @@
 import rss from "@astrojs/rss"
 import type { APIContext } from "astro"
 import type { ChangelogItem } from "~/components/ChangelogSnippet/types.ts"
-import { getChangelogItems } from "~/components/ChangelogSnippet/changelogJson.ts"
+import { getLatestChangelogItems } from "~/components/ChangelogSnippet/changelogJson.ts"
 import { buildChangelogFeedItems } from "~/components/ChangelogSnippet/feedBuilder.ts"
 
 const FEED_ITEM_LIMIT = 50
@@ -13,7 +13,7 @@ export async function GET(context: APIContext) {
   let logs: ChangelogItem[] = []
 
   try {
-    logs = await getChangelogItems()
+    logs = await getLatestChangelogItems(FEED_ITEM_LIMIT)
   } catch (error) {
     console.error("Failed to load the changelog data for the RSS feed", error)
     return new Response("Changelog feed temporarily unavailable", {
@@ -22,11 +22,10 @@ export async function GET(context: APIContext) {
     })
   }
 
-  const latest = logs.slice(0, FEED_ITEM_LIMIT)
-  const items = buildChangelogFeedItems(latest)
+  const items = buildChangelogFeedItems(logs)
 
-  const lastBuildDate = latest[0]?.["date-of-release"]
-    ? new Date(latest[0]["date-of-release"]).toUTCString()
+  const lastBuildDate = logs[0]?.["date-of-release"]
+    ? new Date(logs[0]["date-of-release"]).toUTCString()
     : new Date().toUTCString()
 
   const response = await rss({
