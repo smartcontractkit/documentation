@@ -42,10 +42,21 @@ const MONTHS: Record<string, number> = {
   dec: 12,
 }
 
+const DATE_EXPR = "([A-Za-z]+\\.? \\d{1,2}(?:st|nd|rd|th)?,? \\d{4})"
+
 const DATE_PATTERNS = [
-  /\bscheduled for deprecation on ([A-Za-z]+\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4})/i,
-  /\bdeactivating support for the following blockchains on ([A-Za-z]+\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4})/i,
-  /\bfully shut down on or shortly after ([A-Za-z]+\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4})/i,
+  // Prefer explicit shutdown, sunset, termination, and end-of-support dates.
+  new RegExp(
+    `\\b(?:shut ?down|sunset|terminat(?:e|es|ing|ion)|end of support|support ends)[^.]*?\\b(?:on|by)(?:\\s+or\\s+shortly\\s+after)?\\s+${DATE_EXPR}`,
+    "i"
+  ),
+  new RegExp(`\\bremove[^.]*?\\bby\\s+${DATE_EXPR}`, "i"),
+  new RegExp(`\\b(?:stop(?:ped|ping)?|cease(?:d)?)[^.]*?\\bon\\s+${DATE_EXPR}`, "i"),
+  new RegExp(`\\bscheduled for deprecation on\\s+${DATE_EXPR}`, "i"),
+  new RegExp(`\\bdeactivating support[^.]*?\\bon\\s+${DATE_EXPR}`, "i"),
+  new RegExp(`\\b(?:will be |is |are )?deprecated on\\s+${DATE_EXPR}`, "i"),
+  new RegExp(`\\bno longer supported[^.]*?\\bon\\s+${DATE_EXPR}`, "i"),
+  new RegExp(`\\bdeprecated as of\\s+${DATE_EXPR}`, "i"),
 ]
 
 const NAMED_ENTITIES: Record<string, string> = {

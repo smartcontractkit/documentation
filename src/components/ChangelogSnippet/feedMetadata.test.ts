@@ -85,6 +85,11 @@ describe("extractDeprecationDate", () => {
     ["<p>... scheduled for deprecation on November 5th, 2026. See ...</p>", "2026-11-05"],
     ["<p>Chainlink CCIP is deactivating support for the following blockchains on Nov 30, 2026: ...</p>", "2026-11-30"],
     ["<p>... will be fully shut down on or shortly after <strong>September 30, 2026</strong>.</p>", "2026-09-30"],
+    ["<p>... scheduled for shutdown on May 6th, 2026.</p>", "2026-05-06"],
+    ["<p>... remove production dependencies by October 12, 2026.</p>", "2026-10-12"],
+    ["<p>... access terminating on September 1st, 2026.</p>", "2026-09-01"],
+    ["<p>... will be deprecated on February 16th, 2026.</p>", "2026-02-16"],
+    ["<p>... will stop being performed on August 29, 2024.</p>", "2024-08-29"],
   ])("parses %s", (html, expected) => {
     expect(extractDeprecationDate(html)).toBe(expected)
   })
