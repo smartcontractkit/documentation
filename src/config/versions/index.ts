@@ -97,8 +97,10 @@ export const VERSIONS = {
   },
   // CRE CLI Versions — update LATEST here for each new release
   "cre-cli": {
-    LATEST: "v1.40.0",
+    LATEST: "v1.42.0",
     ALL: [
+      "v1.42.0",
+      "v1.41.0",
       "v1.40.0",
       "v1.39.0",
       "v1.38.0",
@@ -134,6 +136,8 @@ export const VERSIONS = {
       "v1.8.0",
     ] as const,
     RELEASE_DATES: {
+      "v1.42.0": "2026-11-27T00:00:00Z",
+      "v1.41.0": "2026-11-19T00:00:00Z",
       "v1.40.0": "2026-11-12T00:00:00Z",
       "v1.39.0": "2026-10-21T00:00:00Z",
       "v1.38.0": "2026-10-08T00:00:00Z",

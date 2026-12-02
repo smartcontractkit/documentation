@@ -5,7 +5,7 @@ title: "Simulating Workflows"
 metadata:
   description: "Simulate your workflows: learn to simulate CRE workflows with real API and testnet calls before deploying them."
   datePublished: "2025-11-04"
-  lastModified: "2026-10-30"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, CopyText } from "@components"
@@ -118,6 +118,7 @@ The `--listen` flag keeps the simulator alive and re-runs it for each incoming t
 
 - **HTTP triggers**: starts a local HTTP server on port `2000` (change it with `--http-trigger-port`). Each POST request to `/trigger` attempts a simulation run.
 - **EVM log triggers**: watches the configured chain and re-runs on each matching log event.
+- **Cron triggers**: runs once immediately when the simulator starts, then re-runs on the configured schedule. Each scheduled execution starts a new simulation run, so you can watch the schedule without restarting the simulator.
 
 ```bash
 cre workflow simulate my-workflow --listen --target staging-settings
@@ -444,7 +445,7 @@ The transaction is actually sent to the blockchain. You'll see a real transactio
 While simulation provides high confidence in your workflow's behavior, it has some limitations:
 
 - **Single-node execution**: Simulation runs on a single node (your local machine) rather than across a DON. There is no actual consensus or quorum, it is simulated.
-- **Manual trigger execution**: Time-based triggers (cron) execute immediately when selected, not on a schedule. You must manually initiate each simulation run.
+- **Manual trigger execution**: In a single simulation run, time-based triggers (cron) execute immediately when selected rather than waiting for the schedule. Run the simulation again, or use [listen mode](#listen-mode) to have cron triggers fire on their configured schedule.
 - **Simplified environment**: The simulation environment mimics production but is not identical. Some edge cases or network conditions may only appear in a deployed environment.
 
 Despite these limitations, simulation is an essential tool for catching bugs, validating logic, and testing integrations before deploying to production.
