@@ -17921,14 +17921,14 @@ The core of sending CCIP messages from SVM is the `ccip_send` instruction in the
 
 When sending data from SVM to EVM chains, proper encoding is crucial:
 
-### Encoding Data for EVM Chains
+#### Encoding Data for EVM Chains
 
 When sending messages across chains:
 
 - **Ensure** the data payload uses an encoding format that's compatible with the receiver contract on the destination chain.
 - **For EVM-based destinations**, implement Ethereum ABI encoding to guarantee proper data interpretation upon receipt.
 
-### Example: String Encoding for EVM Receivers
+#### Example: String Encoding for EVM Receivers
 
 ```typescript
 // Example: Encoding a string message for an EVM receiver
@@ -17950,7 +17950,7 @@ const messageData = messageDataToBuffer(encodedHex);
 
 Unlike EVM chains which use a simple mapping storage model, SVM account model requires explicit specification of all accounts needed for an operation. When sending CCIP messages, several account types are needed. For complete account specifications, see the [CCIP Router API Reference](/ccip/v1/svm/api-reference/v1.6.0/router#context-accounts):
 
-### Core Accounts
+#### Core Accounts
 
 1. **Core Accounts**
    1. **Config PDA (index 0)**: The CCIP Router configuration account - Stores router configuration settings.
@@ -17982,7 +17982,7 @@ These accounts must be provided in exactly this order in the `remaining_accounts
 
 **Note**: The [`tokenIndexes` parameter](/ccip/v1/svm/api-reference/v1.6.0/router#how-remaining_accounts-and-token_indexes-work) must be provided in the `ccip_send` instruction parameter, containing the starting indices in the remaining accounts array where each token's accounts begin. See [examples](/ccip/v1/svm/api-reference/v1.6.0/router#examples) of single and multi-token transfers in the API reference.
 
-### Token Transfer Accounts
+#### Token Transfer Accounts
 
 For each token being transferred, the following accounts must be provided:
 
@@ -18802,7 +18802,7 @@ An array of 32-byte Solana public keys representing additional accounts required
 
 A 64-bit bitmap indicating which accounts in the `accounts` array should be marked as writable.
 
-### Understanding Writability
+##### Understanding Writability
 
 - **What does "writable" mean?**
 
@@ -18819,7 +18819,7 @@ A 64-bit bitmap indicating which accounts in the `accounts` array should be mark
   - Setting bit at position N to 1 makes the Nth account writable
   - When represented as a decimal value, the binary bits are read right-to-left (e.g., binary `0000110` = decimal `6`)
 
-### Calculation Example
+##### Calculation Example
 
 Suppose your accounts array has 7 accounts and accounts at positions 1 and 2 need to be writable:
 
@@ -18847,21 +18847,21 @@ const accountIsWritableBitmap = 6n; // or BigInt(6) in JavaScript/TypeScript
 
 The Solana account that will initially receive tokens, represented as a 32-byte hex-encoded Solana public key.
 
-### Transfer to Wallet
+#### Transfer to Wallet
 
 For transfers to wallets or multi-sig wallets:
 
 - **Use**: The user's wallet address **converted to 32-byte hex format**.
 - **Note**: Do not use an Associated Token Account (ATA) as the `tokenReceiver`. Instead, **use the user's wallet address directly**. The ATA will be automatically derived by the CCIP nodes.
 
-### Transfer to Program
+#### Transfer to Program
 
 For transfers to programs:
 
 - **Use**: A Program Derived Address (PDA) that the program has authority over, **converted to 32-byte hex format**.
 - **Note**: If the receiver program does not have authority over the provided `tokenReceiver`, the tokens will be inaccessible.
 
-### Arbitrary Messaging
+#### Arbitrary Messaging
 
 For data-only messaging (no tokens):
 
@@ -18903,7 +18903,7 @@ When implementing CCIP from EVM to SVM, proper encoding of various elements is c
 
 Use this configuration when sending only tokens from EVM to Solana:
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -18922,7 +18922,7 @@ Use this configuration when sending only tokens from EVM to Solana:
 }
 ```
 
-### Example
+#### Example
 
 ```javascript
 const message = {
@@ -18957,7 +18957,7 @@ const message = {
 
 Use this configuration when sending only data messages to SVM:
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -18976,7 +18976,7 @@ Use this configuration when sending only data messages to SVM:
 }
 ```
 
-### Example
+#### Example
 
 ```javascript
 // Identify which accounts need to be writable
@@ -19025,7 +19025,7 @@ const message = {
 
 Use this configuration when sending both tokens and data in a single message:
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -19044,7 +19044,7 @@ Use this configuration when sending both tokens and data in a single message:
 }
 ```
 
-### Example
+#### Example
 
 ```javascript
 // Identify all required accounts
@@ -19557,7 +19557,7 @@ For more details on the CCIP message structure, `extraArgs`, and how the SVM acc
 
 ### Key Differences from Token Transfers
 
-### Purpose
+#### Purpose
 
 **Token Transfers**:
 
@@ -19570,7 +19570,7 @@ For more details on the CCIP message structure, `extraArgs`, and how the SVM acc
 - Triggers program execution on destination
 - Can update program state or perform complex logic
 
-### Configuration
+#### Configuration
 
 **Token Transfers**:
 
@@ -19586,7 +19586,7 @@ For more details on the CCIP message structure, `extraArgs`, and how the SVM acc
 - `tokenReceiver` is typically default PublicKey
 - Requires specific accounts and proper bitmap
 
-### Destination
+#### Destination
 
 **Token Transfers**:
 
@@ -19599,7 +19599,7 @@ For more details on the CCIP message structure, `extraArgs`, and how the SVM acc
 - Program executes to process the data
 - Program can update its state accounts
 
-### Verification
+#### Verification
 
 **Token Transfers**:
 
@@ -20160,7 +20160,7 @@ In this phase, you'll deploy and configure your ERC20 token with CCIP BurnMint p
 
 Deploy a burnable and mintable ERC20 token that will serve as your cross-chain asset:
 
-### Deploy Command
+#### Deploy Command
 
 ```bash
 # Deploy BurnMint ERC20 token with verification
@@ -20173,7 +20173,7 @@ npx hardhat deployToken \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-14T15:47:26.136Z info: 🚀 Deploying BurnMintERC20 to ethereumSepolia...
@@ -20194,7 +20194,7 @@ Explorer: https://sepolia.etherscan.io/address/0xc06d7a73ba115b592961290c8c49760
 2026-06-14T15:48:44.420Z info: ✅ Token contract verified successfully
 ```
 
-### What This Does
+#### What This Does
 
 This command:
 
@@ -20205,7 +20205,7 @@ This command:
 
 Set the token address variable:
 
-### Set Token Address
+#### Set Token Address
 
 ```bash
 # REPLACE with your actual deployed token address
@@ -20218,7 +20218,7 @@ Verify it's set correctly:
 echo "Ethereum Token: $ETH_TOKEN_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Ethereum Token: 0xc06d7a73ba115b592961290c8c49760b97247676
@@ -20228,7 +20228,7 @@ Ethereum Token: 0xc06d7a73ba115b592961290c8c49760b97247676
 
 Deploy a CCIP token pool that will manage burning and minting operations:
 
-### Deploy Command
+#### Deploy Command
 
 ```bash
 # Deploy BurnMint pool for your token
@@ -20240,7 +20240,7 @@ npx hardhat deployTokenPool \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-14T15:55:33.429Z info: 🚀 Deploying burnMint pool on ethereumSepolia
@@ -20263,7 +20263,7 @@ Explorer: https://sepolia.etherscan.io/address/0x835f9b923858aa5aca7ac1c73893614
 2026-06-14T15:56:56.451Z info: ✅ Token pool contract verified successfully
 ```
 
-### What This Does
+#### What This Does
 
 This command:
 
@@ -20274,7 +20274,7 @@ This command:
 
 Set the pool address variable:
 
-### Set Pool Address
+#### Set Pool Address
 
 ```bash
 # REPLACE with your actual deployed pool address
@@ -20288,7 +20288,7 @@ echo "Ethereum Token: $ETH_TOKEN_ADDRESS"
 echo "Ethereum Pool: $ETH_POOL_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Ethereum Token: 0xc06d7a73ba115b592961290c8c49760b97247676
@@ -20299,7 +20299,7 @@ Ethereum Pool: 0x835f9b923858aa5aca7ac1c7389361482fc32c45
 
 Mint tokens to your wallet for testing cross-chain transfers:
 
-### Mint Command
+#### Mint Command
 
 ```bash
 # Mint 1000 tokens (with 18 decimals)
@@ -20309,7 +20309,7 @@ npx hardhat mintTokens \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-14T15:58:32.181Z info: 🪙 Minting 1000000000000000000000 BnMAEM to 0x8c244f0b2164e6a3bed74ab429b0ebd661bb14ca...
@@ -20325,7 +20325,7 @@ Register yourself as the CCIP administrator for your token. This two-step proces
 
 #### Claim Admin Role
 
-### Claim Command
+##### Claim Command
 
 ```bash
 # Claim admin role for your token
@@ -20334,7 +20334,7 @@ npx hardhat claimAdmin \
   --network ethereumSepolia
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 2026-06-14T16:00:40.602Z info: 🎯 Claiming admin for 0xc06d7a73ba115b592961290c8c49760b97247676 using getCCIPAdmin mode
@@ -20343,7 +20343,7 @@ npx hardhat claimAdmin \
 2026-06-14T16:01:26.639Z info: ✅ Admin claimed for 0xc06d7a73ba115b592961290c8c49760b97247676 on ethereumSepolia (3 confirmations)
 ```
 
-### What This Does
+##### What This Does
 
 This command:
 
@@ -20354,7 +20354,7 @@ This command:
 
 #### Accept Admin Role
 
-### Accept Command
+##### Accept Command
 
 ```bash
 # Accept the admin role to finalize
@@ -20363,7 +20363,7 @@ npx hardhat acceptAdminRole \
   --network ethereumSepolia
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 2026-06-14T16:03:19.318Z info: 🔄 Accepting admin role for 0xc06d7a73ba115b592961290c8c49760b97247676 on ethereumSepolia...
@@ -20378,7 +20378,7 @@ npx hardhat acceptAdminRole \
 
 Save your EVM configuration for use in later phases:
 
-### Save Variables
+#### Save Variables
 
 ```bash
 # Save Phase 1 variables for cross-terminal use
@@ -20393,7 +20393,7 @@ echo "✅ ETH Pool: $ETH_POOL_ADDRESS"
 echo "✅ Variables saved to ~/.phase1_vars"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Phase 1 Complete - EVM Setup ===
@@ -20419,7 +20419,7 @@ Now we'll create and configure the Solana side of your cross-chain token system.
 
 Load EVM variables from Phase 1 and set Solana CCIP constants:
 
-### Setup Command
+#### Setup Command
 
 ```bash
 # Load Phase 1 EVM variables
@@ -20441,7 +20441,7 @@ echo "✅ Pool Program: $SOL_CCIP_POOL_PROGRAM"
 echo "✅ Router Program: $SOL_CCIP_ROUTER"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 ✅ Wallet: GY3V5RAtSxoJf2dZGqAbzaSxDyXWb8RPMWQdv1mC5PXN
@@ -20453,7 +20453,7 @@ echo "✅ Router Program: $SOL_CCIP_ROUTER"
 
 Create an SPL token with metadata and initial supply using direct EOA execution:
 
-### Create Command
+#### Create Command
 
 ```bash
 # Create SPL token with Metaplex metadata and initial supply
@@ -20473,7 +20473,7 @@ pnpm bs58 --env devnet --execute spl-token \
 >
 > You can customize the token name, symbol, and URI. Upload your metadata to IPFS or Arweave, then update the `--name`, `--symbol`, and `--uri` flags above.
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-14 21:38:11.724 +0530]: 🔍 Validating create mint parameters...
@@ -20528,7 +20528,7 @@ INFO [2026-06-14 21:38:13.352 +0530]: ✅ Transaction simulation completed
 
 Set the token mint variable:
 
-### Set Token Mint
+#### Set Token Mint
 
 ```bash
 # Copy the mint address from the command output above
@@ -20542,7 +20542,7 @@ echo "Solana Token Mint: $SOL_TOKEN_MINT"
 echo "Solana pool program: $SOL_CCIP_POOL_PROGRAM"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Solana Token Mint: 6bqTkW43Xchd638N4EKymyVecSLVmVhwULHFw5R4hkz
@@ -20553,7 +20553,7 @@ CCIP Pool Program: 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB
 
 Initialize the token pool configuration on Solana:
 
-### Initialize Command
+#### Initialize Command
 
 ```bash
 # Initialize CCIP pool for your token
@@ -20564,7 +20564,7 @@ pnpm bs58 --env devnet --execute burnmint-token-pool \
   --authority $SOL_WALLET_ADDRESS
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating initialize (pool) transaction...
@@ -20599,7 +20599,7 @@ INFO [2026-06-14 21:43:34.352 +0530]:    Explorer:    https://explorer.solana.co
 INFO [2026-06-14 21:43:34.352 +0530]:
 ```
 
-### What This Does
+#### What This Does
 
 This command:
 
@@ -20613,7 +20613,7 @@ Learn more about [Token Pool Architecture](/ccip/v1/svm/concepts/cross-chain-tok
 
 Save the Pool Signer PDA and Pool Config PDA. Derive them from the onchain pool configuration:
 
-### Derive Pool Accounts
+#### Derive Pool Accounts
 
 ```bash
 # Derive Pool Signer PDA and Pool State PDA
@@ -20624,7 +20624,7 @@ pnpm bs58 --env devnet utils \
   --mint $SOL_TOKEN_MINT
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Deriving burnmint-token-pool accounts...
@@ -20676,7 +20676,7 @@ INFO [2026-06-14 21:45:02.296 +0530]: ✅ Account derivation completed successfu
 
 Copy the **Pool Signer PDA** and **Pool State PDA** addresses from the output, then export them:
 
-### Set Pool Variables
+#### Set Pool Variables
 
 ```bash
 export SOL_POOL_SIGNER_PDA="<INSERT_YOUR_POOL_SIGNER_PDA_HERE>"
@@ -20690,7 +20690,7 @@ echo "Pool Signer PDA: $SOL_POOL_SIGNER_PDA"
 echo "Pool Config PDA: $SOL_POOL_CONFIG_PDA"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Pool Signer PDA: F8QX4ZZqjV1gMwaC3erYjVXrcm9QBsSDLNiPLbFEVwH1
@@ -20701,7 +20701,7 @@ Pool Config PDA: HLRSx9TYk6Gaz9ZuWR9usmih5MyTpnKLjZg7aDCEk6nJ
 
 In this step, you will create an Associated Token Account (ATA) for the Pool Signer PDA. This ATA is required for the pool to hold and manage tokens during cross-chain transfer operations.
 
-### Create ATA Command
+#### Create ATA Command
 
 ```bash
 # Create token account owned by the Pool Signer PDA
@@ -20711,7 +20711,7 @@ spl-token create-account $SOL_TOKEN_MINT \
   --fee-payer $HOME/.config/solana/id.json
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Creating account EP2Yhkc3yvRrxBK5dTNrcWivowYvaxGcrwi3dE1aPaYy
@@ -20725,7 +20725,7 @@ Signature: 2Zt8FHAhYe9N4JLfY8jJMBwQduSdxokt6W2AfUQYb4fABTjrqpE2caWXUttDENGkqxFzY
 
 In this step, you will propose yourself as the CCIP administrator for the Solana token.
 
-### Propose Admin
+##### Propose Admin
 
 ```bash
 # Propose yourself as administrator
@@ -20737,7 +20737,7 @@ pnpm bs58 --env devnet --execute router \
   --token-admin-registry-admin $SOL_WALLET_ADDRESS
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating owner_propose_administrator transaction...
@@ -20776,7 +20776,7 @@ INFO [2026-06-14 21:58:50.639 +0530]:
 
 In this step, you will accept the administrator role for the Solana token. This process establishes your control over the token's CCIP configuration on Solana.
 
-### Accept Admin
+##### Accept Admin
 
 ```bash
 # Accept the administrator role
@@ -20787,7 +20787,7 @@ pnpm bs58 --env devnet --execute router \
   --authority $SOL_WALLET_ADDRESS
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating accept_admin_role_token_admin_registry transaction...
@@ -20834,14 +20834,14 @@ INFO [2026-06-14 21:59:52.533 +0530]:
 >
 > **Important**: Ensure you have sufficient tokens for testing before proceeding. The SPL token creation in Step 1 already minted tokens to your wallet, so you're ready to continue.
 
-### Transfer Command
+#### Transfer Command
 
 ```bash
 # Transfer mint authority to Pool Signer PDA
 spl-token authorize $SOL_TOKEN_MINT mint $SOL_POOL_SIGNER_PDA
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Updating 6bqTkW43Xchd638N4EKymyVecSLVmVhwULHFw5R4hkz
@@ -20851,7 +20851,7 @@ Updating 6bqTkW43Xchd638N4EKymyVecSLVmVhwULHFw5R4hkz
 Signature: 5zD2r6aMiijkQTuanvPQw9QSeJbqdTcT48ueafDEK1YcoNiQMrnbbdb5gZ8rZ6zGay12y6jyYmhMgRCABLtajyT7
 ```
 
-### Implications
+#### Implications
 
 **What the Pool Signer PDA Can Do:**
 
@@ -20869,13 +20869,13 @@ Signature: 5zD2r6aMiijkQTuanvPQw9QSeJbqdTcT48ueafDEK1YcoNiQMrnbbdb5gZ8rZ6zGay12y
 
 Verify the authority transfer:
 
-### Verify Mint Authority
+#### Verify Mint Authority
 
 ```bash
 spl-token display $SOL_TOKEN_MINT
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SPL Token Mint
@@ -20891,7 +20891,7 @@ SPL Token Mint
 
 Save your Solana configuration for use in cross-chain setup:
 
-### Save Variables
+#### Save Variables
 
 ```bash
 # Save Phase 2 variables for cross-terminal use
@@ -20913,7 +20913,7 @@ echo "✅ Pool Config PDA: $SOL_POOL_CONFIG_PDA"
 echo "✅ Variables saved to ~/.phase2_vars"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Phase 2 Complete - Solana Setup ===
@@ -20933,7 +20933,7 @@ Configure bidirectional connectivity between your token pools on both chains.
 
 Load the Ethereum addresses from Phase 1:
 
-### Load Phase 1 Variables
+#### Load Phase 1 Variables
 
 ```bash
 # Load Phase 1 variables
@@ -20946,7 +20946,7 @@ echo "✅ SOL Token: $SOL_TOKEN_MINT"
 echo "✅ SOL Pool Program: $SOL_CCIP_POOL_PROGRAM"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 ✅ ETH Token: 0xc06d7a73ba115b592961290c8c49760b97247676
@@ -20959,7 +20959,7 @@ echo "✅ SOL Pool Program: $SOL_CCIP_POOL_PROGRAM"
 
 In this step, you will initialize the configuration for Ethereum Sepolia as a remote chain. This creates the basic chain configuration with token information but without pool addresses (those will be added in the next step).
 
-### Initialize Config
+##### Initialize Config
 
 ```bash
 # Initialize remote chain configuration
@@ -20974,7 +20974,7 @@ pnpm bs58 --env devnet --execute burnmint-token-pool \
   --decimals 9
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating initChainRemoteConfig transaction...
@@ -21064,7 +21064,7 @@ INFO [2026-06-14 22:51:57.322 +0530]: initChainRemoteConfig command completed su
 
 In this step, you will use update the previously created chain configuration with the Ethereum pool address. This completes the configuration by telling the Solana pool which Ethereum pool it should interact with for cross-chain transfers.
 
-### Add Pool Address
+##### Add Pool Address
 
 ```bash
 # Add Ethereum pool address to configuration
@@ -21079,7 +21079,7 @@ pnpm bs58 --env devnet --execute burnmint-token-pool \
   --decimals 9
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating editChainRemoteConfig transaction...
@@ -21178,7 +21178,7 @@ pwd
 
 Load all variables needed for EVM cross-chain configuration:
 
-### Load Variables
+##### Load Variables
 
 ```bash
 # Load Phase 1 and Phase 2 variables
@@ -21193,7 +21193,7 @@ echo "✅ SOL Pool Config PDA: $SOL_POOL_CONFIG_PDA"
 echo "✅ Pool Program: $SOL_CCIP_POOL_PROGRAM"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 ✅ ETH Token: 0xc06d7a73ba115b592961290c8c49760b97247676
@@ -21207,7 +21207,7 @@ echo "✅ Pool Program: $SOL_CCIP_POOL_PROGRAM"
 
 In this step, you will configure the Ethereum pool to recognize the Solana token and pool. This tells the Ethereum pool which Solana pool (via its Pool Config PDA) and token it should interact with for cross-chain transfers.
 
-### Apply Updates
+##### Apply Updates
 
 ```bash
 # Configure Ethereum pool to recognize Solana chain
@@ -21219,7 +21219,7 @@ npx hardhat applyChainUpdates \
   --network ethereumSepolia
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 2026-06-14T17:28:07.355Z info: === Starting Chain Update Configuration ===
@@ -21256,7 +21256,7 @@ pwd
 
 Register the BurnMint token pool with your token in the TokenAdminRegistry:
 
-### Register Pool
+#### Register Pool
 
 ```bash
 # Register the pool with your token
@@ -21266,7 +21266,7 @@ npx hardhat setPool \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-14T17:29:49.025Z info: 🔗 Setting pool for token 0xc06d7a73ba115b592961290c8c49760b97247676 on ethereumSepolia...
@@ -21280,7 +21280,7 @@ npx hardhat setPool \
 2026-06-14T17:30:40.392Z info: ✅ Pool successfully set for token 0xc06d7a73ba115b592961290c8c49760b97247676 → 0x835f9b923858aa5aca7ac1c7389361482fc32c45 on ethereumSepolia (3 confirmations)
 ```
 
-### What This Does
+#### What This Does
 
 This command:
 
@@ -21310,7 +21310,7 @@ source ~/.phase2_vars
 
 Address Lookup Tables (ALT) optimize Solana transactions by compressing addresses. With EOA execution, create and populate the ALT in one step:
 
-### Create ALT
+##### Create ALT
 
 ```bash
 # Create and populate ALT for your token configuration
@@ -21327,7 +21327,7 @@ pnpm bs58 --env devnet --execute router \
 >
 > Because your wallet signs immediately with `--execute`, the one-step `create-lookup-table` command avoids the blockhash expiration constraint that applies to multisig workflows. For Squads-based deployments, use the two-step `pnpm create-alt` + `append-to-lookup-table` workflow instead.
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating create_lookup_table transaction...
@@ -21365,7 +21365,7 @@ INFO [2026-06-14 23:01:51.331 +0530]:    Explorer:    https://explorer.solana.co
 INFO [2026-06-14 23:01:51.331 +0530]:
 ```
 
-### What This Does
+##### What This Does
 
 ALTs compress transaction size by:
 
@@ -21377,7 +21377,7 @@ This is crucial for CCIP operations that involve multiple accounts.
 
 Save the ALT address:
 
-### Save ALT Address
+##### Save ALT Address
 
 Replace with your ALT address from the output:
 
@@ -21391,7 +21391,7 @@ Verify the ALT address is set correctly:
 echo "ALT Address: $SOL_ALT_ADDRESS"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 ALT Address: FpXnqRcBEFtZsRVud8R5pKuSmnGjLvRDdtSHvLx8wSSQ
@@ -21401,7 +21401,7 @@ ALT Address: FpXnqRcBEFtZsRVud8R5pKuSmnGjLvRDdtSHvLx8wSSQ
 
 In this step, you will register the token pool with Solana's Router TokenAdminRegistry. This instruction sets the Address Lookup Table as the pool definition for the token, enabling it for CCIP cross-chain transfers. The `writable_indices` parameter specifies which accounts in the ALT need write access during transactions.
 
-### Register Pool
+##### Register Pool
 
 ```bash
 # Register pool with token admin registry
@@ -21414,7 +21414,7 @@ pnpm bs58 --env devnet --execute router \
   --writable-indexes "[3,4,7]"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating set_pool transaction...
@@ -21453,7 +21453,7 @@ INFO [2026-06-14 23:04:27.967 +0530]:
 
 Save all variables for the testing phase:
 
-### Save All Variables
+#### Save All Variables
 
 ```bash
 # Save complete configuration for testing
@@ -21481,7 +21481,7 @@ echo "✅ All variables saved to ~/.ccip_complete_vars"
 echo "✅ Ready for cross-chain testing"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Complete Configuration Saved ===
@@ -21497,7 +21497,7 @@ Before validating your configuration, complete final setup steps.
 
 Confirm the Pool Signer PDA matches your saved configuration:
 
-### Verify PDA
+#### Verify PDA
 
 ```bash
 # Optional: read onchain pool state to verify addresses
@@ -21507,7 +21507,7 @@ pnpm bs58 --env devnet burnmint-token-pool \
   --mint $SOL_TOKEN_MINT
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Reading token pool state...
@@ -21555,13 +21555,13 @@ INFO [2026-06-14 23:08:57.352 +0530]: getState command completed successfully
 
 Compare the onchain **Pool Signer** with your saved variable:
 
-### Verify Saved PDA
+#### Verify Saved PDA
 
 ```bash
 echo "Saved Pool Signer PDA: $SOL_POOL_SIGNER_PDA"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Saved Pool Signer PDA: F8QX4ZZqjV1gMwaC3erYjVXrcm9QBsSDLNiPLbFEVwH1
@@ -21571,7 +21571,7 @@ Saved Pool Signer PDA: F8QX4ZZqjV1gMwaC3erYjVXrcm9QBsSDLNiPLbFEVwH1
 
 In this step, you will delegate token approval to the CCIP fee-billing signer PDA, which enables CCIP to transfer tokens on your behalf when sending cross-chain messages.
 
-### Derive Fee-Billing Signer
+#### Derive Fee-Billing Signer
 
 ```bash
 # Derive the CCIP fee-billing signer PDA
@@ -21580,7 +21580,7 @@ export SOL_CCIP_FEE_BILLING_SIGNER=$(solana find-program-derived-address $SOL_CC
 echo "SOL_CCIP_FEE_BILLING_SIGNER=$SOL_CCIP_FEE_BILLING_SIGNER"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
@@ -21588,7 +21588,7 @@ SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
 
 Approve the fee-billing signer to transfer tokens from your ATA:
 
-### Delegate Authority
+#### Delegate Authority
 
 ```bash
 # --amount is u64 max (2^64 - 1): max delegation for CCIP fee billing
@@ -21600,7 +21600,7 @@ pnpm bs58 --env devnet --execute spl-token \
   --amount 18446744073709551615
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-14 23:19:12.715 +0530]: Starting approve command
@@ -21692,7 +21692,7 @@ INFO [2026-06-14 23:19:14.083 +0530]: approve command completed successfully
 
 Check that your token account is delegated to the fee-billing signer:
 
-### Find Token Account
+#### Find Token Account
 
 ```bash
 # Find your Associated Token Account (ATA) address
@@ -21701,7 +21701,7 @@ export SOL_TOKEN_ACCOUNT=$(spl-token accounts $SOL_TOKEN_MINT --owner $SOL_WALLE
 echo "SOL_TOKEN_ACCOUNT=$SOL_TOKEN_ACCOUNT"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SOL_TOKEN_ACCOUNT=4PiwHZh1ZCcBCt6y1cDa7hvRWKmvzki4q9kQKYSvgHxK
@@ -21709,13 +21709,13 @@ SOL_TOKEN_ACCOUNT=4PiwHZh1ZCcBCt6y1cDa7hvRWKmvzki4q9kQKYSvgHxK
 
 Display token account and delegation status:
 
-### Check Delegation
+#### Check Delegation
 
 ```bash
 spl-token display $SOL_TOKEN_ACCOUNT
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SPL Token Account
@@ -21749,7 +21749,7 @@ pwd
 
 ### Step 1: Load Complete Configuration
 
-### Load All Variables
+#### Load All Variables
 
 ```bash
 # Load complete configuration
@@ -21766,7 +21766,7 @@ echo "✅ ALT Address: $SOL_ALT_ADDRESS"
 echo "✅ Wallet: $SOL_WALLET_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Configuration Validation ===
@@ -21780,7 +21780,7 @@ echo "✅ Wallet: $SOL_WALLET_ADDRESS"
 
 ### Step 2: Verify Solana Pool and Chain Config
 
-### Verification Commands
+#### Verification Commands
 
 ```bash
 # Verify pool state
@@ -21800,7 +21800,7 @@ pnpm bs58 --env devnet burnmint-token-pool \
 spl-token balance $SOL_TOKEN_MINT
 ```
 
-### What to Confirm
+#### What to Confirm
 
 Confirm the following:
 
@@ -21843,7 +21843,7 @@ Use the same `ETHEREUM_SEPOLIA_RPC_URL` from your env-enc setup in Terminal 2 (`
 
 **Terminal 1** (CCIP Solana BS58 Generator):
 
-### Send Command
+#### Send Command
 
 ```bash
 source ~/.ccip_complete_vars
@@ -21862,7 +21862,7 @@ ccip-cli send \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -21905,7 +21905,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0xd613aacc883f19ca115d1441861b564daf7
 
 The `-t` flag uses human-readable amounts (0.001 tokens with 9 decimals = 1,000,000 smallest units).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 # Replace with the transaction hash or message ID from the send output
@@ -21914,7 +21914,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -21983,7 +21983,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0xd613aacc883f19ca115d1441861b564daf7
 
 `ccip-cli` does not load Hardhat env-enc automatically. Run these commands from the Hardhat project directory. Prefer [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore) over exporting a private key in plain text.
 
-### Hardhat keystore (Recommended)
+#### Hardhat keystore (Recommended)
 
 ```bash
 source ~/.ccip_complete_vars
@@ -22001,7 +22001,7 @@ ccip-cli send \
 
 Use the keystore account name from your Hardhat project (see [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore)). This keeps the signing key encrypted instead of in shell history.
 
-### PRIVATE_KEY (Alternative)
+#### PRIVATE_KEY (Alternative)
 
 ```bash
 source ~/.ccip_complete_vars
@@ -22029,7 +22029,7 @@ For token-only transfers to Solana, `--to` is the destination wallet that receiv
 > Add `--fee-token LINK` to pay CCIP fees in LINK instead of ETH (Sepolia LINK:
 > `0x779877A7B0D9E8603169DdbD7836e478b4624789`).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
@@ -22037,7 +22037,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $SOLANA_DEVNET_RPC
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Lane:
@@ -22426,7 +22426,7 @@ pwd
 
 Using the `deployToken` task, deploy a burnable and mintable ERC20 token on Ethereum Sepolia:
 
-### Deploy Token
+#### Deploy Token
 
 ```bash
 # Deploy BurnMint ERC20 token
@@ -22438,7 +22438,7 @@ npx hardhat deployToken \
  --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T00:17:28.926Z info: 🚀 Deploying BurnMintERC20 to ethereumSepolia...
@@ -22462,7 +22462,7 @@ Explorer: https://sepolia.etherscan.io/address/0x45cfb05d6278715716023ebeec733c0
 
 Export your token address for later use:
 
-### Export Token Address
+#### Export Token Address
 
 ```bash
 # Set token address from deployment
@@ -22475,7 +22475,7 @@ Verify your token address:
 echo "Token Address: $ETH_TOKEN_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Token Address: 0x45cfb05d6278715716023ebeec733c081ce9f822
@@ -22485,7 +22485,7 @@ Token Address: 0x45cfb05d6278715716023ebeec733c081ce9f822
 
 In this step, you will use the `deployTokenPool` task to deploy a CCIP BurnMint token pool for the token on Ethereum Sepolia. This task interacts with the `BurnMintTokenPool` contract and grants the necessary mint and burn privileges to the pool.
 
-### Deploy Pool
+#### Deploy Pool
 
 ```bash
 # Deploy BurnMint pool
@@ -22497,7 +22497,7 @@ npx hardhat deployTokenPool \
  --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T00:20:36.040Z info: 🚀 Deploying burnMint pool on ethereumSepolia
@@ -22522,7 +22522,7 @@ Explorer: https://sepolia.etherscan.io/address/0x1df7ede88286c1ef95d024b311e12dc
 
 Export your pool address for later use:
 
-### Export Pool Address
+#### Export Pool Address
 
 ```bash
 # Set pool address from deployment
@@ -22535,7 +22535,7 @@ Verify your pool address:
 echo "Pool Address: $ETH_POOL_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Pool Address: 0x1df7ede88286c1ef95d024b311e12dc4b3106f1f
@@ -22545,7 +22545,7 @@ Pool Address: 0x1df7ede88286c1ef95d024b311e12dc4b3106f1f
 
 In this step, you will use the `mintTokens` task to mint tokens on Ethereum Sepolia for your Externally Owned Account (EOA). Since you assigned mint and burn privileges to your EOA when deploying the tokens, you can now mint tokens for testing purposes. This ensures that you have enough tokens in your EOA to perform cross-chain transfers later.
 
-### Mint Tokens
+#### Mint Tokens
 
 ```bash
 # Mint initial token supply for testing
@@ -22555,7 +22555,7 @@ npx hardhat mintTokens \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T00:23:17.116Z info: 🪙 Minting 1000000000000000000000 BnMAEM to 0x8c244f0b2164e6a3bed74ab429b0ebd661bb14ca...
@@ -22569,7 +22569,7 @@ npx hardhat mintTokens \
 
 In this step, you will use the `claimAdmin` task to register your EOA as the administrator for the deployed token on Ethereum Sepolia. This process involves calling the `RegistryModuleOwnerCustom` contract, which will fetch the CCIP admin of the token and set it up as the admin in the registry.
 
-### Claim Admin
+#### Claim Admin
 
 ```bash
 # Claim admin role
@@ -22578,7 +22578,7 @@ npx hardhat claimAdmin \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T00:24:51.426Z info: 🎯 Claiming admin for 0x45cfb05d6278715716023ebeec733c081ce9f822 using getCCIPAdmin mode
@@ -22591,7 +22591,7 @@ npx hardhat claimAdmin \
 
 In this step, you will use the `acceptAdminRole` task to accept the admin role for the deployed token on Ethereum Sepolia. Once you have claimed the role, accepting the role finalizes your control over the token administration.
 
-### Accept Admin Role
+#### Accept Admin Role
 
 ```bash
 # Accept admin role
@@ -22600,7 +22600,7 @@ npx hardhat acceptAdminRole \
  --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T00:26:00.427Z info: 🔄 Accepting admin role for 0x45cfb05d6278715716023ebeec733c081ce9f822 on ethereumSepolia...
@@ -22613,7 +22613,7 @@ npx hardhat acceptAdminRole \
 
 Save the Phase 1 variables for cross-terminal access:
 
-### Save Phase 1 Variables
+#### Save Phase 1 Variables
 
 ```bash
 # Save Phase 1 variables for cross-terminal use
@@ -22628,7 +22628,7 @@ echo "✅ ETH Pool: $ETH_POOL_ADDRESS"
 echo "✅ Variables saved to ~/.phase1_vars"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Phase 1 Complete - EVM Setup ===
@@ -22676,7 +22676,7 @@ Admin Wallet: GY3V5RAtSxoJf2dZGqAbzaSxDyXWb8RPMWQdv1mC5PXN
 
 Create an SPL token with Metaplex metadata and initial supply using direct EOA execution:
 
-### Create Token
+#### Create Token
 
 ```bash
 # Create SPL token with Metaplex metadata and initial supply
@@ -22697,7 +22697,7 @@ pnpm bs58 --env devnet --execute spl-token \
 > You can customize the token by updating `--name`, `--symbol`, and `--uri`. Upload your metadata to IPFS or another
 > decentralized storage solution.
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 06:00:21.843 +0530]: 🔍 Validating create mint parameters...
@@ -22752,7 +22752,7 @@ INFO [2026-06-15 06:00:23.574 +0530]: ✅ Transaction simulation completed
 
 Set the token mint variable:
 
-### Set Token Mint
+#### Set Token Mint
 
 ```bash
 # Copy the mint address from the command output above
@@ -22765,7 +22765,7 @@ Verify the variable:
 echo "Token Mint: $SOL_TOKEN_MINT"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Token Mint: AgHA2wyaRnjL5Jjnk1PirfXA2n3fF6w6t8RhRCG9pqp7
@@ -22775,7 +22775,7 @@ Token Mint: AgHA2wyaRnjL5Jjnk1PirfXA2n3fF6w6t8RhRCG9pqp7
 
 Initialize a CCIP token pool for your SPL token. This creates the on-chain state for cross-chain operations and establishes the Pool Signer PDA that will become a multisig member.
 
-### Initialize Pool
+#### Initialize Pool
 
 ```bash
 # Initialize pool for your token
@@ -22786,7 +22786,7 @@ pnpm bs58 --env devnet --execute burnmint-token-pool \
   --authority $SOL_ADMIN_WALLET
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating initialize (pool) transaction...
@@ -22825,7 +22825,7 @@ INFO [2026-06-15 06:05:06.299 +0530]:
 
 Derive pool accounts using the read-only `derive-accounts` command:
 
-### Derive Pool Accounts
+#### Derive Pool Accounts
 
 ```bash
 # Derive Pool Signer PDA and Pool State PDA
@@ -22836,7 +22836,7 @@ pnpm bs58 --env devnet utils \
   --mint $SOL_TOKEN_MINT
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Deriving burnmint-token-pool accounts...
@@ -22888,7 +22888,7 @@ INFO [2026-06-15 06:10:16.350 +0530]: ✅ Account derivation completed successfu
 
 Copy the **Pool Signer PDA** and **Pool State PDA** from the output, then export them:
 
-### Set Pool Variables
+#### Set Pool Variables
 
 ```bash
 export SOL_POOL_SIGNER_PDA="<REPLACE_WITH_YOUR_POOL_SIGNER_PDA>"
@@ -22902,7 +22902,7 @@ echo "Pool Signer PDA: $SOL_POOL_SIGNER_PDA"
 echo "Pool Config PDA: $SOL_POOL_CONFIG_PDA"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Pool Signer PDA: 5LZUPpzMudPAX6BNaDrzjPE28YuGbQArvJucM2f7JJMe
@@ -22913,7 +22913,7 @@ Pool Config PDA: Fuu3EwnQkV4WUrcLj1atwEq4xbfkpgvXF5tMRYPg3nCm
 
 Create an Associated Token Account (ATA) for the Pool Signer PDA. This ATA is required for the pool to hold and manage tokens during cross-chain transfer operations.
 
-### Create Token Account
+#### Create Token Account
 
 ```bash
 # Create ATA for Pool Signer PDA
@@ -22922,7 +22922,7 @@ spl-token create-account $SOL_TOKEN_MINT \
   --fee-payer $HOME/.config/solana/id.json
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Creating account 5FbZe44bPUK5HZHcZF84Jy6uutQS3PpWCDCr8yuKCpqv
@@ -22934,7 +22934,7 @@ Signature: 2TPHNUMP5bxHfMuJd1xUo2oNgg9wSmStivpKXXkjumQpfLok68uQ4CvN9NZm1bLzuXAUp
 
 Register yourself as the CCIP administrator for the Solana token. This must be completed while you still hold the mint authority.
 
-### Propose Admin
+#### Propose Admin
 
 ```bash
 # Propose yourself as CCIP administrator (requires mint authority)
@@ -22946,7 +22946,7 @@ pnpm bs58 --env devnet --execute router \
   --token-admin-registry-admin $SOL_ADMIN_WALLET
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating owner_propose_administrator transaction...
@@ -22985,7 +22985,7 @@ INFO [2026-06-15 06:21:06.039 +0530]:
 
 Accept the proposed administrator role to establish CCIP admin control:
 
-### Accept Admin Role
+#### Accept Admin Role
 
 ```bash
 # Accept the proposed administrator role
@@ -22996,7 +22996,7 @@ pnpm bs58 --env devnet --execute router \
   --authority $SOL_ADMIN_WALLET
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating accept_admin_role_token_admin_registry transaction...
@@ -23035,7 +23035,7 @@ INFO [2026-06-15 06:23:31.062 +0530]:
 
 Now that CCIP registration is complete, create the SPL token multisig that will serve as the mint authority:
 
-### Create Multisig
+#### Create Multisig
 
 ```bash
 # Create 1-of-2 multisig with Pool Signer PDA and admin wallet (tutorial setup)
@@ -23055,7 +23055,7 @@ pnpm bs58 --env devnet --execute spl-token \
 > - `--threshold 1`: One signature required (1-of-2 for this tutorial)
 > - `--signers`: Pool Signer PDA (autonomous CCIP operations) and Admin Wallet (governance)
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 06:28:57.267 +0530]: Detected SPL Token v1
@@ -23096,7 +23096,7 @@ INFO [2026-06-15 06:28:58.428 +0530]: ✅ Transaction simulation completed
 
 **Set the multisig address environment variable:**
 
-### Set Multisig Address
+#### Set Multisig Address
 
 ```bash
 # Set multisig address from the output above
@@ -23109,7 +23109,7 @@ Verify output:
 echo "Multisig Address: $SOL_MULTISIG_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Multisig Address: A4SnwAxQnfuMn5DcZbipwawAfDz3aAosw81ujdSq543C
@@ -23119,7 +23119,7 @@ Multisig Address: A4SnwAxQnfuMn5DcZbipwawAfDz3aAosw81ujdSq543C
 
 Now transfer the mint authority from your wallet to the multisig:
 
-### Transfer Authority
+#### Transfer Authority
 
 ```bash
 # Transfer mint authority to multisig
@@ -23130,7 +23130,7 @@ pnpm bs58 --env devnet --execute spl-token \
   --new-mint-authority $SOL_MULTISIG_ADDRESS
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 06:31:24.796 +0530]: Detected SPL Token v1
@@ -23171,7 +23171,7 @@ INFO [2026-06-15 06:31:25.879 +0530]: ✅ Transaction simulation completed
 
 Verify that the multisig has been properly configured and the mint authority has been transferred:
 
-### Verify Setup
+#### Verify Setup
 
 ```bash
 # Check token mint authority
@@ -23181,7 +23181,7 @@ spl-token display $SOL_TOKEN_MINT
 spl-token display $SOL_MULTISIG_ADDRESS
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SPL Token Mint
@@ -23204,7 +23204,7 @@ SPL Token Multisig
 
 Save the Phase 2 variables for cross-terminal access:
 
-### Save Variables
+#### Save Variables
 
 ```bash
 # Save all variables from Phases 1 and 2 to complete vars file
@@ -23229,7 +23229,7 @@ echo "✅ Multisig Address: $SOL_MULTISIG_ADDRESS"
 echo "✅ Variables saved to ~/.ccip_complete_vars"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Phase 2 Complete - Solana Setup ===
@@ -23249,7 +23249,7 @@ In this step, you will configure bidirectional connectivity between the token po
 
 In this step, you will initialize the configuration for Ethereum Sepolia as a remote chain. This creates the basic chain configuration with token information but without pool addresses (those will be added in the next step).
 
-### Initialize Config
+##### Initialize Config
 
 ```bash
 # Initialize remote chain configuration for Ethereum Sepolia
@@ -23264,7 +23264,7 @@ pnpm bs58 --env devnet --execute burnmint-token-pool \
   --decimals 9
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating initChainRemoteConfig transaction...
@@ -23354,7 +23354,7 @@ INFO [2026-06-15 06:34:40.042 +0530]: initChainRemoteConfig command completed su
 
 In this step, you will update the previously created chain configuration with the Ethereum pool address.
 
-### Add Pool Address
+##### Add Pool Address
 
 ```bash
 # Add Ethereum pool address to the configuration
@@ -23369,7 +23369,7 @@ pnpm bs58 --env devnet --execute burnmint-token-pool \
   --decimals 9
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating editChainRemoteConfig transaction...
@@ -23459,7 +23459,7 @@ INFO [2026-06-15 06:38:28.818 +0530]: editChainRemoteConfig command completed su
 
 In this step, you will verify that the Solana pool configuration for Ethereum Sepolia has been set up correctly.
 
-### Verify Config
+##### Verify Config
 
 ```bash
 # Verify the chain configuration is complete
@@ -23470,7 +23470,7 @@ pnpm bs58 --env devnet burnmint-token-pool \
   --remote-chain-selector $ETH_SEPOLIA_CHAIN_SELECTOR
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔍 Reading chain configuration...
@@ -23528,7 +23528,7 @@ pwd
 
 Load all variables from previous phases:
 
-### Load Variables
+#### Load Variables
 
 ```bash
 source ~/.ccip_complete_vars
@@ -23543,7 +23543,7 @@ echo "Admin Wallet: $SOL_ADMIN_WALLET"
 echo "Pool Program: $SOL_CCIP_POOL_PROGRAM"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Loaded variables:
@@ -23561,7 +23561,7 @@ Pool Program: 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB
 
 In this step, you will use the `applyChainUpdates` Hardhat task to configure the Ethereum pool to recognize the Solana token and pool. This tells the Ethereum pool which Solana pool (via its Pool Config PDA) and token it should interact with for cross-chain transfers.
 
-### Apply Updates
+##### Apply Updates
 
 ```bash
 # Configure Ethereum pool to recognize Solana chain
@@ -23573,7 +23573,7 @@ npx hardhat applyChainUpdates \
   --network ethereumSepolia
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 2026-06-15T01:14:32.717Z info: === Starting Chain Update Configuration ===
@@ -23599,7 +23599,7 @@ npx hardhat applyChainUpdates \
 
 Verify that the Ethereum pool is correctly configured to recognize the Solana chain:
 
-### Verify Configuration
+##### Verify Configuration
 
 ```bash
 # Verify Ethereum pool configuration
@@ -23608,7 +23608,7 @@ npx hardhat getPoolConfig \
   --network ethereumSepolia
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 2026-06-15T01:15:48.322Z info: 📊 Fetching pool configuration for 0x1df7ede88286c1ef95d024b311e12dc4b3106f1f on ethereumSepolia...
@@ -23659,7 +23659,7 @@ pwd
 
 In this step, you will use the `setPool` Hardhat task to register the BurnMint token pool with the token in Ethereum's TokenAdminRegistry contract. This function sets the pool contract address for the token, enabling it for CCIP cross-chain transfers. Only the token administrator can call this function.
 
-### Set Pool
+#### Set Pool
 
 ```bash
 # Register token pool with TokenAdminRegistry contract
@@ -23669,7 +23669,7 @@ npx hardhat setPool \
  --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T01:17:08.864Z info: 🔗 Setting pool for token 0x45cfb05d6278715716023ebeec733c081ce9f822 on ethereumSepolia...
@@ -23696,7 +23696,7 @@ pwd
 
 Create an Address Lookup Table (ALT) containing all required CCIP accounts plus your multisig address:
 
-### Create ALT
+##### Create ALT
 
 ```bash
 # Create ALT with 10 base CCIP addresses + multisig address
@@ -23714,7 +23714,7 @@ pnpm bs58 --env devnet --execute router \
 >
 > Because your wallet signs immediately with `--execute`, the one-step `create-lookup-table` command avoids the blockhash expiration constraint that applies to multisig workflows.
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating create_lookup_table transaction...
@@ -23754,7 +23754,7 @@ INFO [2026-06-15 06:48:39.728 +0530]:
 
 **Set ALT environment variable:**
 
-### Set ALT
+##### Set ALT
 
 ```bash
 export SOL_ALT_ADDRESS="<REPLACE_WITH_YOUR_ALT_ADDRESS>"
@@ -23766,7 +23766,7 @@ Verify output:
 echo "ALT Address: $SOL_ALT_ADDRESS"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 ALT Address: Ff9asmT33cvZ4y2Y82Dd7ig3M72w7usJ2iZmV7p6d2uR
@@ -23776,7 +23776,7 @@ ALT Address: Ff9asmT33cvZ4y2Y82Dd7ig3M72w7usJ2iZmV7p6d2uR
 
 Register your token pool with the CCIP Router using the Address Lookup Table:
 
-### Set Pool
+##### Set Pool
 
 ```bash
 # Register pool with CCIP Router using the ALT
@@ -23789,7 +23789,7 @@ pnpm bs58 --env devnet --execute router \
   --writable-indexes "[3,4,7]"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating set_pool transaction...
@@ -23826,7 +23826,7 @@ INFO [2026-06-15 06:50:14.103 +0530]:
 
 Save the complete configuration including the ALT address:
 
-### Save Complete Configuration
+##### Save Complete Configuration
 
 ```bash
 cat >> ~/.ccip_complete_vars << EOF
@@ -23839,7 +23839,7 @@ echo "✅ All variables saved to ~/.ccip_complete_vars"
 echo "✅ Ready for cross-chain testing"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 === Complete Configuration Saved ===
@@ -23863,7 +23863,7 @@ pwd
 
 Delegate token approval to the CCIP fee-billing signer PDA, which enables CCIP to transfer tokens on your behalf when sending cross-chain messages.
 
-### Derive Fee-Billing Signer
+#### Derive Fee-Billing Signer
 
 ```bash
 # Derive the CCIP fee-billing signer PDA
@@ -23872,7 +23872,7 @@ export SOL_CCIP_FEE_BILLING_SIGNER=$(solana find-program-derived-address $SOL_CC
 echo "SOL_CCIP_FEE_BILLING_SIGNER=$SOL_CCIP_FEE_BILLING_SIGNER"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
@@ -23880,7 +23880,7 @@ SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
 
 Approve the fee-billing signer to transfer tokens from your ATA:
 
-### Delegate Authority
+#### Delegate Authority
 
 ```bash
 # --amount is u64 max (2^64 - 1): max delegation for CCIP fee billing
@@ -23892,7 +23892,7 @@ pnpm bs58 --env devnet --execute spl-token \
   --amount 18446744073709551615
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Detecting token program...
@@ -23985,7 +23985,7 @@ INFO [2026-06-15 06:55:05.413 +0530]: approve command completed successfully
 
 Check that your token account is delegated to the fee-billing signer:
 
-### Find Token Account
+#### Find Token Account
 
 ```bash
 # Find your Associated Token Account (ATA) address
@@ -23994,7 +23994,7 @@ export SOL_TOKEN_ACCOUNT=$(spl-token accounts $SOL_TOKEN_MINT --owner $SOL_ADMIN
 echo "SOL_TOKEN_ACCOUNT=$SOL_TOKEN_ACCOUNT"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SOL_TOKEN_ACCOUNT=9Xv8WtoN9EpBfSjqWVoQfrf4qc5CMSvBmM5Hu9jApYhc
@@ -24002,13 +24002,13 @@ SOL_TOKEN_ACCOUNT=9Xv8WtoN9EpBfSjqWVoQfrf4qc5CMSvBmM5Hu9jApYhc
 
 Display token account and delegation status:
 
-### Check Delegation
+#### Check Delegation
 
 ```bash
 spl-token display $SOL_TOKEN_ACCOUNT
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 SPL Token Account
@@ -24035,7 +24035,7 @@ Validate your configuration, then execute bidirectional token transfers using th
 
 ### Step 1: Load Complete Configuration
 
-### Load All Variables
+#### Load All Variables
 
 ```bash
 source ~/.ccip_complete_vars
@@ -24050,7 +24050,7 @@ echo "✅ ALT Address: $SOL_ALT_ADDRESS"
 echo "✅ Admin Wallet: $SOL_ADMIN_WALLET"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 === Configuration Validation ===
@@ -24065,7 +24065,7 @@ echo "✅ Admin Wallet: $SOL_ADMIN_WALLET"
 
 ### Step 2: Verify Solana Pool and Chain Config
 
-### Verification Commands
+#### Verification Commands
 
 ```bash
 # Verify pool state
@@ -24088,7 +24088,7 @@ spl-token display $SOL_TOKEN_MINT
 spl-token balance $SOL_TOKEN_MINT
 ```
 
-### What to Confirm
+#### What to Confirm
 
 Confirm the following:
 
@@ -24131,7 +24131,7 @@ Use the same `ETHEREUM_SEPOLIA_RPC_URL` from your env-enc setup in Terminal 2 (`
 
 **Terminal 1** (CCIP Solana BS58 Generator):
 
-### Send Command
+#### Send Command
 
 ```bash
 source ~/.ccip_complete_vars
@@ -24150,7 +24150,7 @@ ccip-cli send \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Fee: 55271173n = 0.055271173 SOL
@@ -24192,7 +24192,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0xe4e131424902af9f4b72634372b088831cc
 
 The `-t` flag uses human-readable amounts (0.001 tokens with 9 decimals = 1,000,000 smallest units).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 # Replace with the transaction hash or message ID from the send output
@@ -24201,7 +24201,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -24284,7 +24284,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0xe4e131424902af9f4b72634372b088831cc
 
 `ccip-cli` does not load Hardhat env-enc automatically. Run these commands from the Hardhat project directory. Prefer [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore) over exporting a private key in plain text.
 
-### Hardhat keystore (Recommended)
+#### Hardhat keystore (Recommended)
 
 ```bash
 source ~/.ccip_complete_vars
@@ -24302,7 +24302,7 @@ ccip-cli send \
 
 Use the keystore account name from your Hardhat project (see [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore)). This keeps the signing key encrypted instead of in shell history.
 
-### PRIVATE_KEY (Alternative)
+#### PRIVATE_KEY (Alternative)
 
 ```bash
 source ~/.ccip_complete_vars
@@ -24330,7 +24330,7 @@ For token-only transfers to Solana, `--to` is the destination wallet that receiv
 > Add `--fee-token LINK` to pay CCIP fees in LINK instead of ETH (Sepolia LINK:
 > `0x779877A7B0D9E8603169DdbD7836e478b4624789`).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
@@ -24338,7 +24338,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $SOLANA_DEVNET_RPC
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Lane:
@@ -24411,7 +24411,7 @@ Using rate-limited fetch for public solana nodes, commands may be slow
 
 This optional section demonstrates that transferring mint authority to the multisig doesn't mean "losing control" - you can still mint tokens manually through the **Admin Wallet** (the non-PDA signer in your multisig). This proves the multisig setup is working correctly and that you retain administrative capabilities.
 
-### Admin Mint
+#### Admin Mint
 
 ```bash
 # Demonstrate manual minting through the multisig
@@ -24429,7 +24429,7 @@ spl-token mint $SOL_TOKEN_MINT 1 \
 > solana config get
 > ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Minting 1 tokens
@@ -24767,7 +24767,7 @@ In this phase, you will deploy ERC20 tokens and configure CCIP BurnMint pools on
 
 First, set up your terminal and verify your environment:
 
-### Terminal Setup
+#### Terminal Setup
 
 ```bash
 # Terminal 2: Navigate to EVM repository
@@ -24784,7 +24784,7 @@ npx env-enc view
 
 ```
 
-### Verification
+#### Verification
 
 ```bash
 # Expected verification output
@@ -24799,7 +24799,7 @@ ETHERSCAN_API_KEY = <your-api-key>
 
 Deploy your cross-chain token on Ethereum Sepolia:
 
-### Command
+#### Command
 
 ```bash
 # Deploy ERC20 token
@@ -24813,7 +24813,7 @@ npx hardhat deployToken \
 # Copy the token address from the output above
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T02:13:08.069Z info: 🚀 Deploying BurnMintERC20 to ethereumSepolia...
@@ -24836,7 +24836,7 @@ Explorer: https://sepolia.etherscan.io/address/0x8b7ce78b89f05eaec2e803e638ff5b0
 
 Set the token address variable:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 # REPLACE with actual address from deployment output
@@ -24849,7 +24849,7 @@ Verify the address is set correctly:
 echo "✅ Ethereum Token Address: $ETH_TOKEN_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 $ echo "✅ Ethereum Token Address: $ETH_TOKEN_ADDRESS"
@@ -24861,7 +24861,7 @@ $ echo "✅ Ethereum Token Address: $ETH_TOKEN_ADDRESS"
 
 Deploy the BurnMint token pool:
 
-### Command
+#### Command
 
 ```bash
 # Deploy BurnMint pool
@@ -24873,7 +24873,7 @@ npx hardhat deployTokenPool \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T02:15:20.985Z info: 🚀 Deploying burnMint pool on ethereumSepolia
@@ -24898,7 +24898,7 @@ Explorer: https://sepolia.etherscan.io/address/0x7115d906b67f9bc1a70ab16a8e38c60
 
 Set the pool address and configure:
 
-### Setup & Configure
+#### Setup & Configure
 
 ```bash
 # REPLACE with actual address from deployment output
@@ -24911,7 +24911,7 @@ Verify configuration
 echo "✅ Ethereum Pool Address: $ETH_POOL_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 $ echo "✅ Ethereum Pool Address: $ETH_POOL_ADDRESS"
@@ -24922,7 +24922,7 @@ $ echo "✅ Ethereum Pool Address: $ETH_POOL_ADDRESS"
 
 Mint tokens for testing:
 
-### Command
+#### Command
 
 ```bash
 # Mint 1000 tokens for testing
@@ -24936,7 +24936,7 @@ npx hardhat mintTokens \
 echo "✅ Tokens minted successfully"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T02:17:35.518Z info: 🪙 Minting 1000000000000000000000 BnmAEM to 0x8c244f0b2164e6a3bed74ab429b0ebd661bb14ca...
@@ -24951,7 +24951,7 @@ echo "✅ Tokens minted successfully"
 
 In this step, you will use the `claimAdmin` task to register your EOA as the administrator for the deployed token on Ethereum Sepolia. This process involves calling the `RegistryModuleOwnerCustom` contract, which will fetch the CCIP admin of the token and set it up as the admin in the registry.
 
-### Claim Admin
+#### Claim Admin
 
 ```bash
 # Claim admin role for CCIP token registry
@@ -24960,7 +24960,7 @@ npx hardhat claimAdmin \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T02:19:38.212Z info: 🎯 Claiming admin for 0x8b7ce78b89f05eaec2e803e638ff5b0f6f009184 using getCCIPAdmin mode
@@ -24973,7 +24973,7 @@ npx hardhat claimAdmin \
 
 In this step, you will use the `acceptAdminRole` task to accept the admin role for the deployed token on Ethereum Sepolia. Once you have claimed the role, accepting the role finalizes your control over the token administration.
 
-### Accept Admin Role
+#### Accept Admin Role
 
 ```bash
 # Accept admin role to complete CCIP registration
@@ -24982,7 +24982,7 @@ npx hardhat acceptAdminRole \
 --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T02:20:44.300Z info: 🔄 Accepting admin role for 0x8b7ce78b89f05eaec2e803e638ff5b0f6f009184 on ethereumSepolia...
@@ -24997,7 +24997,7 @@ npx hardhat acceptAdminRole \
 
 In this step, you will use the `setPool` task to register the BurnMint token pool with the token in Ethereum's TokenAdminRegistry contract. This function sets the pool contract address for the token, enabling it for CCIP cross-chain transfers. Only the token administrator can call this function.
 
-### Set Pool
+#### Set Pool
 
 ```bash
 # Register token pool with TokenAdminRegistry contract
@@ -25007,7 +25007,7 @@ npx hardhat setPool \
 --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T02:21:54.807Z info: 🔗 Setting pool for token 0x8b7ce78b89f05eaec2e803e638ff5b0f6f009184 on ethereumSepolia...
@@ -25023,7 +25023,7 @@ npx hardhat setPool \
 
 **Phase 1 Complete**: Save your variables:
 
-### Save Configuration
+#### Save Configuration
 
 ```bash
 # Save Phase 1 variables for later use
@@ -25035,7 +25035,7 @@ echo "✅ ETH Token: $ETH_TOKEN_ADDRESS"
 echo "✅ ETH Pool: $ETH_POOL_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 === Phase 1 Complete - EVM Setup ===
@@ -25059,7 +25059,7 @@ In this phase, you will implement the **production-grade dual-layer multisig gov
 
 ### Step 1: Prepare base58 Environment
 
-### Verify Location
+#### Verify Location
 
 ```bash
 # Terminal 1: Verify location
@@ -25067,7 +25067,7 @@ In this phase, you will implement the **production-grade dual-layer multisig gov
 pwd
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 /.../ccip-solana-bs58-generator
@@ -25075,7 +25075,7 @@ pwd
 
 Set up CCIP constants on Solana Devnet (DO NOT CHANGE THESE)
 
-### Setup Command
+#### Setup Command
 
 > **NOTE: CCIP BurnMint Pool Program**
 >
@@ -25108,7 +25108,7 @@ echo "✅ Squad Vault (from Prerequisites): $SOL_SQUAD_VAULT_MULTISIG"
 echo "✅ Recipient Wallet: $SOL_WALLET_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 ✅ Pool Program: 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB
@@ -25139,7 +25139,7 @@ This command generates a transaction that creates a new SPL token mint with the 
 
 Generate the SPL token creation transaction (customize parameters or reuse the example):
 
-### Command
+#### Command
 
 ```bash
 # Generate SPL token creation transaction with initial supply
@@ -25156,7 +25156,7 @@ pnpm bs58 spl-token \
   --recipient $SOL_WALLET_ADDRESS
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 08:03:01.523 +0530]: 🔍 Validating create mint parameters...
@@ -25248,7 +25248,7 @@ INFO [2026-06-15 08:03:02.153 +0530]: ✅ Transaction simulation completed
 
 After execution, set the token mint:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 # Copy the mint address from the base58 generator output above
@@ -25261,7 +25261,7 @@ Verify the token mint:
 echo "✅ Token Mint: $SOL_TOKEN_MINT"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 ✅ Token Mint: hdTyFD4Pv5vLRvGVAQqs1ZSedNvTM1iu5Y5Rwur5gub
@@ -25295,7 +25295,7 @@ The `initialize-pool` instruction creates only the Pool State account for your S
 
 Generate the pool initialization transaction:
 
-### Command
+#### Command
 
 ```bash
 # Generate pool initialization transaction
@@ -25305,7 +25305,7 @@ pnpm bs58 burnmint-token-pool --env devnet --instruction initialize-pool \
   --authority $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating initialize (pool) transaction...
@@ -25401,7 +25401,7 @@ INFO [2026-06-15 08:17:08.748 +0530]:
 
 After execution, set the pool state address from the transaction:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 # Set the pool state address from Account #1 in the transaction above
@@ -25414,7 +25414,7 @@ Verify the pool address:
 echo "✅ Pool Address: $SOL_POOL_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 ✅ Pool Address: 2wEj5e6gpdsEu6DxMQyGbvgRvTe8ZsQmfPbJWV8HUNEu
@@ -25424,7 +25424,7 @@ echo "✅ Pool Address: $SOL_POOL_ADDRESS"
 
 The Pool Signer PDA is the critical address that will serve as the autonomous signing authority for cross-chain mint and burn operations.
 
-### Derive Pool Signer
+#### Derive Pool Signer
 
 ```bash
 # Derive all pool-related accounts including the Pool Signer PDA
@@ -25436,7 +25436,7 @@ pnpm bs58 utils \
   --mint "$SOL_TOKEN_MINT"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Deriving burnmint-token-pool accounts...
@@ -25488,7 +25488,7 @@ INFO [2026-06-15 08:22:11.106 +0530]: ✅ Account derivation completed successfu
 
 Set the Pool Signer PDA address for use in subsequent steps:
 
-### Set Variables
+#### Set Variables
 
 ```bash
 # Set the Pool Signer PDA from the derivation output above
@@ -25502,7 +25502,7 @@ echo "Pool Address: $SOL_POOL_ADDRESS"
 echo "Pool Signer PDA: $SOL_POOL_SIGNER_PDA"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 Pool Address: 2wEj5e6gpdsEu6DxMQyGbvgRvTe8ZsQmfPbJWV8HUNEu
@@ -25519,7 +25519,7 @@ This two-step process establishes your Squad vault as the CCIP token administrat
 
 The [owner_propose_administrator](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow) instruction creates a TokenAdminRegistry PDA for your token and sets your Squad vault as the [pending administrator](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow):
 
-### Command
+##### Command
 
 ```bash
 # Generate administrator registration transaction
@@ -25530,7 +25530,7 @@ pnpm bs58 router --env devnet --instruction owner-propose-administrator \
   --token-admin-registry-admin $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating owner_propose_administrator transaction...
@@ -25622,7 +25622,7 @@ This transaction proposes your Squad vault as the administrator for your token i
 
 The [accept_admin_role](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow) instruction completes the [registration process](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow) by having the pending administrator (your Squad vault) explicitly accept the CCIP token administrator role:
 
-### Accept Admin Role
+##### Accept Admin Role
 
 ```bash
 # Generate administrator role acceptance transaction
@@ -25632,7 +25632,7 @@ pnpm bs58 router --env devnet --instruction accept-admin-role \
   --authority $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating accept_admin_role_token_admin_registry transaction...
@@ -25735,7 +25735,7 @@ This command creates the second layer of your dual-multisig architecture by esta
 
 **Token Program Detection**: The CLI automatically detects whether your mint uses SPL Token v1 or Token-2022 and creates the appropriate multisig type.
 
-### Command
+#### Command
 
 ```bash
 # Generate SPL token multisig creation transaction
@@ -25747,7 +25747,7 @@ pnpm bs58 spl-token --env devnet --instruction create-multisig \
   --threshold 1
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 📮 Derived SPL Token Multisig Address: 3cKsjnEtGtH47n5wzzA2GKGTTTFWby6n4nWSQDEJU1MX
@@ -25838,7 +25838,7 @@ This creates an **SPL Token Multisig** account that will control your token's mi
 
 **After execution, set the variable for the next step:**
 
-### Set Variable
+#### Set Variable
 
 ```bash
 export SOL_SPL_MULTISIG="<INSERT_ACTUAL_SPL_MULTISIG_ADDRESS>"
@@ -25850,7 +25850,7 @@ Verify the variable:
 echo "✅ SPL Multisig: $SOL_SPL_MULTISIG"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 ✅ SPL Multisig: 3cKsjnEtGtH47n5wzzA2GKGTTTFWby6n4nWSQDEJU1MX
@@ -25868,7 +25868,7 @@ Transfer mint authority from your Squad vault to the SPL Token Multisig, complet
 - **Dual Control Setup**: Enables both Pool Signer PDA (autonomous) and Squad vault (governance) control
 - **Irreversible Change**: Once executed, only the SPL Token Multisig can mint tokens
 
-### Command
+#### Command
 
 ```bash
 # Generate mint authority transfer transaction
@@ -25878,7 +25878,7 @@ pnpm bs58 spl-token --env devnet --instruction transfer-mint-authority \
   --new-mint-authority $SOL_SPL_MULTISIG
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🎯 COPY TRANSACTION DATA BELOW:
@@ -25980,7 +25980,7 @@ Verify that your Squad vault can still mint tokens after the authority transfer.
 > **Important**: Since mint authority now belongs to the SPL Token Multisig, you must use multisig mode. The Squad vault
 > acts as one of the multisig signers, proving it retains operational control through the new governance structure.
 
-### Command
+#### Command
 
 ```bash
 # Generate token minting transaction using SPL multisig
@@ -25994,7 +25994,7 @@ pnpm bs58 spl-token --env devnet --instruction mint \
   --multisig-signers "[\"$SOL_SQUAD_VAULT_MULTISIG\"]"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 08:52:03.242 +0530]: Detected SPL Token v1
@@ -26095,7 +26095,7 @@ This is an **SPL Token Multisig Mint** operation that proves your dual-layer gov
 
 **Phase 2 Complete**: Save your variables:
 
-### Save Configuration
+#### Save Configuration
 
 ```bash
 # Save all Solana variables
@@ -26120,7 +26120,7 @@ echo "✅ SPL Multisig: $SOL_SPL_MULTISIG"
 echo "✅ Wallet Address: $SOL_WALLET_ADDRESS"
 ```
 
-### Verification Summary
+#### Verification Summary
 
 ```bash
 === Phase 2 Complete - Dual Multisig Setup ===
@@ -26158,7 +26158,7 @@ Load Phase 1 variables and set the Ethereum Sepolia chain selector for cross-cha
 - **Variable Loading**: Imports EVM token and pool addresses from Phase 1
 - **Chain Selector Setup**: Establishes Ethereum Sepolia chain selector for cross-chain configuration
 
-### Load Variables
+#### Load Variables
 
 ```bash
 # Verify you are in the correct terminal (terminal 1)
@@ -26180,7 +26180,7 @@ echo "✅ ETH Pool: $ETH_POOL_ADDRESS"
 echo "✅ Chain Selector: $ETHEREUM_SEPOLIA_CHAIN_SELECTOR"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 $ pwd
@@ -26211,7 +26211,7 @@ Configure your token pool for cross-chain transfers to Ethereum Sepolia. This pr
 
 Initialize the basic remote chain configuration for Ethereum Sepolia. Pool addresses must be empty at initialization and rate limits are not configured at this stage.
 
-### Command
+##### Command
 
 ```bash
 # Initialize basic cross-chain configuration (no rate limits, no pool addresses)
@@ -26224,7 +26224,7 @@ pnpm bs58 burnmint-token-pool --env devnet --instruction init-chain-remote-confi
   --decimals "18"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating initChainRemoteConfig transaction...
@@ -26352,7 +26352,7 @@ This initializes the **cross-chain configuration** for your Solana token to enab
 
 After initializing the chain remote config, add the remote pool address to enable bidirectional cross-chain transfers. This uses [`edit_chain_remote_config`](/ccip/v1/svm/api-reference/v1.6.0/burn-mint-token-pool#edit_chain_remote_config) to specify the Ethereum pool address.
 
-### Command
+##### Command
 
 ```bash
 # Configure chain connection and remote pool address
@@ -26366,7 +26366,7 @@ pnpm bs58 burnmint-token-pool --env devnet --instruction edit-chain-remote-confi
   --decimals "18"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating editChainRemoteConfig transaction...
@@ -26501,7 +26501,7 @@ This command configures inbound and outbound rate limiting for token transfers b
 > - 18 tokens = `18000000000` (18 × 10^9)
 > - 0.1 tokens/sec = `100000000` (0.1 × 10^9)
 
-### Command
+#### Command
 
 ```bash
 # Configure rate limits for cross-chain token transfers
@@ -26520,7 +26520,7 @@ pnpm bs58 burnmint-token-pool \
   --outbound-rate "100000000"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating setChainRateLimit transaction...
@@ -26634,7 +26634,7 @@ Create an Address Lookup Table (ALT) containing all accounts needed for CCIP rou
 
 This command creates an **Address Lookup Table (ALT)** that stores frequently used accounts for CCIP operations. ALTs are a Solana optimization that reduces transaction size and costs by replacing full 32-byte addresses with small 1-byte indices.
 
-### Command
+#### Command
 
 ```bash
 # Generate address lookup table creation transaction
@@ -26647,7 +26647,7 @@ pnpm bs58 router --env devnet --instruction create-lookup-table \
   --additional-addresses "[\"$SOL_SPL_MULTISIG\"]"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating create_lookup_table transaction...
@@ -26786,7 +26786,7 @@ The created lookup table will contain indices for these accounts in this exact o
 
 Copy the ALT address from the transaction output and set the environment variable:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 export SOL_ADDRESS_LOOKUP_TABLE="<YOUR_ALT_ADDRESS>"
@@ -26798,7 +26798,7 @@ Verify the variable is set:
 echo "✅ Address Lookup Table: $SOL_ADDRESS_LOOKUP_TABLE"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 ✅ Address Lookup Table: DtbZ7Py3pmH5azq4HTqc4axfKwj8zLApkFzueouKg9Zv
@@ -26814,7 +26814,7 @@ Register your token pool with the CCIP Router using [set_pool](/ccip/v1/svm/api-
 - **Lookup Table Integration**: Uses the ALT created in the previous step for efficient account management
 - **Router Configuration**: Enables the router to call your pool's token operations
 
-### Command
+#### Command
 
 ```bash
 # Generate pool registration transaction
@@ -26826,7 +26826,7 @@ pnpm bs58 router --env devnet --instruction set-pool \
   --writable-indexes "[3,4,7]"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating set_pool transaction...
@@ -26935,7 +26935,7 @@ Based on the ALT order established earlier:
 
 **Phase 3 Complete**: Save all variables:
 
-### Save Configuration
+#### Save Configuration
 
 ```bash
 # Save all variables for testing phase
@@ -26967,7 +26967,7 @@ echo "✅ Cross-chain connection configured"
 echo "✅ All variables saved to ~/.all_vars"
 ```
 
-### Summary
+#### Summary
 
 ```bash
 === Phase 3 Complete - Cross-Chain Configuration ===
@@ -26988,7 +26988,7 @@ Configure the Ethereum pool to recognize the Solana chain and set production rat
 
 Ensure you're in Terminal 2 (Hardhat) and load all the variables from Phase 3.
 
-### Command
+#### Command
 
 ```bash
 # Verify you are in the Hardhat directory (Terminal 2)
@@ -27006,7 +27006,7 @@ echo "✅ SOL Pool: $SOL_POOL_ADDRESS"
 echo "✅ SOL ALT: $SOL_ADDRESS_LOOKUP_TABLE"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 /.../smart-contract-examples/ccip/cct/hardhat
@@ -27036,7 +27036,7 @@ Configure the Ethereum pool to recognize the Solana chain and set production rat
 >   - 18 tokens = `18000000000000000000` wei (18 × 10^18)
 >   - 0.1 tokens/sec = `100000000000000000` wei (0.1 × 10^18)
 
-### With Rate Limits
+#### With Rate Limits
 
 ```bash
 # Configure cross-chain settings WITH rate limits
@@ -27054,7 +27054,7 @@ npx hardhat applyChainUpdates \
  --network ethereumSepolia
 ```
 
-### Without Rate Limits
+#### Without Rate Limits
 
 ```bash
 # Configure cross-chain settings WITHOUT rate limits
@@ -27066,7 +27066,7 @@ npx hardhat applyChainUpdates \
   --network ethereumSepolia
 ```
 
-### Expected Output (With Limits)
+#### Expected Output (With Limits)
 
 ```bash
 2026-06-15T04:20:46.391Z info: === Starting Chain Update Configuration ===
@@ -27092,7 +27092,7 @@ npx hardhat applyChainUpdates \
 2026-06-15T04:21:24.518Z info: ✅ Chain update applied successfully on ethereumSepolia (3 confirmations)!
 ```
 
-### Expected Output (Without Limits)
+#### Expected Output (Without Limits)
 
 ```bash
 2026-06-15T04:23:15.391Z info: === Starting Chain Update Configuration ===
@@ -27127,7 +27127,7 @@ npx hardhat applyChainUpdates \
 
 ### Step 1: Load Configuration
 
-### Command
+#### Command
 
 ```bash
 # Check current directory (Terminal 1)
@@ -27146,7 +27146,7 @@ echo "SOL_ADDRESS_LOOKUP_TABLE: $SOL_ADDRESS_LOOKUP_TABLE"
 echo "SOL_WALLET_ADDRESS: $SOL_WALLET_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 /.../ccip-solana-bs58-generator
@@ -27164,13 +27164,13 @@ Before cross-chain transfers (when available), complete token delegation so CCIP
 
 #### Check Token Balance
 
-### Command
+##### Command
 
 ```bash
 spl-token balance $SOL_TOKEN_MINT
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 5001
@@ -27180,7 +27180,7 @@ spl-token balance $SOL_TOKEN_MINT
 
 If not created during pool setup, create the pool's ATA:
 
-### Command
+##### Command
 
 ```bash
 # Create ATA owned by the Pool Signer PDA
@@ -27189,7 +27189,7 @@ spl-token create-account $SOL_TOKEN_MINT \
   --fee-payer $HOME/.config/solana/id.json
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 Creating account 2Lzp4uRF6N2x65aMpKqFrajFukAbTCtQcG8thVgqcsEh
@@ -27199,7 +27199,7 @@ Signature: 2iH5vhcB2iNtez9HgtgqNCZFF1zdBiE8FdnhD5n9gbEdwL1ucLLc8os9ipCTKhVjLMYkP
 
 #### Delegate Token Authority
 
-### Derive Fee-Billing Signer
+##### Derive Fee-Billing Signer
 
 ```bash
 # Derive the CCIP fee-billing signer PDA
@@ -27208,7 +27208,7 @@ export SOL_CCIP_FEE_BILLING_SIGNER=$(solana find-program-derived-address $SOL_CC
 echo "SOL_CCIP_FEE_BILLING_SIGNER=$SOL_CCIP_FEE_BILLING_SIGNER"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
@@ -27216,7 +27216,7 @@ SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
 
 Approve the fee-billing signer to transfer tokens from your ATA:
 
-### Delegate Authority
+##### Delegate Authority
 
 ```bash
 # --amount is u64 max (2^64 - 1): max delegation for CCIP fee billing
@@ -27228,7 +27228,7 @@ pnpm bs58 --env devnet --execute spl-token \
   --amount 18446744073709551615
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔍 Detecting token program...
@@ -27321,7 +27321,7 @@ INFO [2026-06-15 09:58:36.528 +0530]: approve command completed successfully
 
 Check that your token account is delegated to the fee-billing signer:
 
-### Find Token Account
+##### Find Token Account
 
 ```bash
 # Find your Associated Token Account (ATA) address
@@ -27330,7 +27330,7 @@ export SOL_TOKEN_ACCOUNT=$(spl-token accounts $SOL_TOKEN_MINT --owner $SOL_WALLE
 echo "SOL_TOKEN_ACCOUNT=$SOL_TOKEN_ACCOUNT"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 SOL_TOKEN_ACCOUNT=gKhGBvVGw62EdjfdNQFvVvvbg8CqdepTrdmSdVsEDBS
@@ -27338,13 +27338,13 @@ SOL_TOKEN_ACCOUNT=gKhGBvVGw62EdjfdNQFvVvvbg8CqdepTrdmSdVsEDBS
 
 Display token account and delegation status:
 
-### Check Delegation
+##### Check Delegation
 
 ```bash
 spl-token display $SOL_TOKEN_ACCOUNT
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 SPL Token Account
@@ -27363,7 +27363,7 @@ SPL Token Account
 
 ### Step 3: Verify Solana Pool and Chain Config
 
-### Verification Commands
+#### Verification Commands
 
 ```bash
 # Verify pool state
@@ -27383,7 +27383,7 @@ pnpm bs58 --env devnet burnmint-token-pool \
 spl-token display $SOL_TOKEN_MINT
 ```
 
-### What to Confirm
+#### What to Confirm
 
 Confirm the following:
 
@@ -27426,7 +27426,7 @@ Use the same `ETHEREUM_SEPOLIA_RPC_URL` from your env-enc setup in Terminal 2 (`
 
 **Terminal 1** (CCIP Solana BS58 Generator):
 
-### Send Command
+#### Send Command
 
 ```bash
 source ~/.all_vars
@@ -27445,7 +27445,7 @@ ccip-cli send \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -27488,7 +27488,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0xe36a4b5d82dd8071cf132918b55ad59e53d
 
 The `-t` flag uses human-readable amounts (0.001 tokens with 9 decimals = 1,000,000 smallest units).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 # Replace with the transaction hash or message ID from the send output
@@ -27497,7 +27497,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -27580,7 +27580,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0xe36a4b5d82dd8071cf132918b55ad59e53d
 
 `ccip-cli` does not load Hardhat env-enc automatically. Run these commands from the Hardhat project directory. Prefer [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore) over exporting a private key in plain text.
 
-### Hardhat keystore (Recommended)
+#### Hardhat keystore (Recommended)
 
 ```bash
 source ~/.all_vars
@@ -27598,7 +27598,7 @@ ccip-cli send \
 
 Use the keystore account name from your Hardhat project (see [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore)). This keeps the signing key encrypted instead of in shell history.
 
-### PRIVATE_KEY (Alternative)
+#### PRIVATE_KEY (Alternative)
 
 ```bash
 source ~/.all_vars
@@ -27626,7 +27626,7 @@ For token-only transfers to Solana, `--to` is the destination wallet that receiv
 > Add `--fee-token LINK` to pay CCIP fees in LINK instead of ETH (Sepolia LINK:
 > `0x779877A7B0D9E8603169DdbD7836e478b4624789`).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
@@ -27634,7 +27634,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $SOLANA_DEVNET_RPC
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Lane:
@@ -27703,7 +27703,7 @@ Using rate-limited fetch for public solana nodes, commands may be slow
 
 If you configured rate limits in Phase 3, attempt a transfer that exceeds capacity (25 tokens vs 20-token limit):
 
-### Solana → EVM (expect failure)
+#### Solana → EVM (expect failure)
 
 ```bash
 # Terminal 1
@@ -27721,7 +27721,7 @@ ccip-cli send \
 
 Expect `RLMaxCapacityExceeded` (Error 6015) when limits are enabled.
 
-### EVM → Solana (expect failure)
+#### EVM → Solana (expect failure)
 
 ```bash
 # Terminal 2 — use the same wallet option as the E→S transfer above
@@ -28061,7 +28061,7 @@ In this phase, you will deploy ERC20 tokens and configure CCIP BurnMint pools on
 
 First, set up your terminal and verify your environment:
 
-### Terminal Setup
+#### Terminal Setup
 
 ```bash
 # Terminal 2: Navigate to EVM repository
@@ -28078,7 +28078,7 @@ npx env-enc view
 
 ```
 
-### Verification
+#### Verification
 
 ```bash
 # Expected verification output
@@ -28093,7 +28093,7 @@ ETHERSCAN_API_KEY = <your-api-key>
 
 Deploy your cross-chain token on Ethereum Sepolia:
 
-### Command
+#### Command
 
 ```bash
 # Deploy ERC20 token
@@ -28107,7 +28107,7 @@ npx hardhat deployToken \
 # Copy the token address from the output above
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T05:10:23.341Z info: 🚀 Deploying BurnMintERC20 to ethereumSepolia...
@@ -28130,7 +28130,7 @@ Explorer: https://sepolia.etherscan.io/address/0x44490fee906a4cfd5e71a46c3ca2147
 
 Set the token address variable:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 # REPLACE with actual address from deployment output
@@ -28143,7 +28143,7 @@ Verify the address is set correctly:
 echo "✅ Ethereum Token Address: $ETH_TOKEN_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 $ echo "✅ Ethereum Token Address: $ETH_TOKEN_ADDRESS"
@@ -28155,7 +28155,7 @@ $ echo "✅ Ethereum Token Address: $ETH_TOKEN_ADDRESS"
 
 Deploy the BurnMint token pool:
 
-### Command
+#### Command
 
 ```bash
 # Deploy BurnMint pool
@@ -28167,7 +28167,7 @@ npx hardhat deployTokenPool \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T05:13:32.519Z info: 🚀 Deploying burnMint pool on ethereumSepolia
@@ -28192,7 +28192,7 @@ Explorer: https://sepolia.etherscan.io/address/0x80cd26e9325342b9be1cc7cab3e785a
 
 Set the pool address and configure:
 
-### Setup & Configure
+#### Setup & Configure
 
 ```bash
 # REPLACE with actual address from deployment output
@@ -28205,7 +28205,7 @@ Verify configuration
 echo "✅ Ethereum Pool Address: $ETH_POOL_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 $ echo "✅ Ethereum Pool Address: $ETH_POOL_ADDRESS"
@@ -28216,7 +28216,7 @@ $ echo "✅ Ethereum Pool Address: $ETH_POOL_ADDRESS"
 
 Mint tokens for testing:
 
-### Command
+#### Command
 
 ```bash
 # Mint 1000 tokens for testing
@@ -28230,7 +28230,7 @@ npx hardhat mintTokens \
 echo "✅ Tokens minted successfully"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T05:17:15.582Z info: 🪙 Minting 1000000000000000000000 BnmAEM to 0x8c244f0b2164e6a3bed74ab429b0ebd661bb14ca...
@@ -28245,7 +28245,7 @@ echo "✅ Tokens minted successfully"
 
 In this step, you will use the `claimAdmin` task to register your EOA as the administrator for the deployed token on Ethereum Sepolia. This process involves calling the `RegistryModuleOwnerCustom` contract, which will fetch the CCIP admin of the token and set it up as the admin in the registry.
 
-### Claim Admin
+#### Claim Admin
 
 ```bash
 # Claim admin role for CCIP token registry
@@ -28254,7 +28254,7 @@ npx hardhat claimAdmin \
   --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T05:18:32.042Z info: 🎯 Claiming admin for 0x44490fee906a4cfd5e71a46c3ca2147287b018e7 using getCCIPAdmin mode
@@ -28267,7 +28267,7 @@ npx hardhat claimAdmin \
 
 In this step, you will use the `acceptAdminRole` task to accept the admin role for the deployed token on Ethereum Sepolia. Once you have claimed the role, accepting the role finalizes your control over the token administration.
 
-### Accept Admin Role
+#### Accept Admin Role
 
 ```bash
 # Accept admin role to complete CCIP registration
@@ -28276,7 +28276,7 @@ npx hardhat acceptAdminRole \
 --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T05:19:37.981Z info: 🔄 Accepting admin role for 0x44490fee906a4cfd5e71a46c3ca2147287b018e7 on ethereumSepolia...
@@ -28291,7 +28291,7 @@ npx hardhat acceptAdminRole \
 
 In this step, you will use the `setPool` task to register the BurnMint token pool with the token in Ethereum's TokenAdminRegistry contract. This function sets the pool contract address for the token, enabling it for CCIP cross-chain transfers. Only the token administrator can call this function.
 
-### Set Pool
+#### Set Pool
 
 ```bash
 # Register token pool with TokenAdminRegistry contract
@@ -28301,7 +28301,7 @@ npx hardhat setPool \
 --network ethereumSepolia
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 2026-06-15T05:20:35.410Z info: 🔗 Setting pool for token 0x44490fee906a4cfd5e71a46c3ca2147287b018e7 on ethereumSepolia...
@@ -28317,7 +28317,7 @@ npx hardhat setPool \
 
 **Phase 1 Complete**: Save your variables:
 
-### Save Configuration
+#### Save Configuration
 
 ```bash
 # Save Phase 1 variables for later use
@@ -28330,7 +28330,7 @@ echo "✅ ETH Pool: $ETH_POOL_ADDRESS"
 
 ```
 
-### Verification
+#### Verification
 
 ```bash
 === Phase 1 Complete - EVM Setup ===
@@ -28354,7 +28354,7 @@ In this phase, you will implement the **production-grade LockRelease pool** with
 
 ### Step 1: Prepare base58 Environment
 
-### Verify Location
+#### Verify Location
 
 ```bash
 # Terminal 1: Verify location
@@ -28362,7 +28362,7 @@ In this phase, you will implement the **production-grade LockRelease pool** with
 pwd
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 /.../ccip-solana-bs58-generator
@@ -28370,7 +28370,7 @@ pwd
 
 Set up CCIP constants on Solana Devnet (DO NOT CHANGE THESE)
 
-### Setup Command
+#### Setup Command
 
 > **NOTE: CCIP LockRelease Pool Program**
 >
@@ -28403,7 +28403,7 @@ echo "✅ Squad Vault (from Prerequisites): $SOL_SQUAD_VAULT_MULTISIG"
 echo "✅ Recipient Wallet: $SOL_WALLET_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 ✅ Pool Program: 8eqh8wppT9c5rw4ERqNCffvU6cNFJWff9WmkcYtmGiqC
@@ -28434,7 +28434,7 @@ This command generates a transaction that creates a new SPL token mint with the 
 
 Generate the SPL token creation transaction (customize parameters or reuse the example):
 
-### Command
+#### Command
 
 ```bash
 # Generate SPL token creation transaction with initial supply
@@ -28451,7 +28451,7 @@ pnpm bs58 spl-token \
   --recipient $SOL_WALLET_ADDRESS
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 10:55:29.488 +0530]: 🔍 Validating create mint parameters...
@@ -28543,7 +28543,7 @@ INFO [2026-06-15 10:55:30.102 +0530]: ✅ Transaction simulation completed
 
 After execution, set the token mint:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 # Copy the mint address from the base58 generator output above
@@ -28556,7 +28556,7 @@ Verify the token mint:
 echo "✅ Token Mint: $SOL_TOKEN_MINT"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 ✅ Token Mint: 3nLW4zA3xdZmKY5SyhP2RRr7BDMKLuh4SQ9kFTDsx1Li
@@ -28586,7 +28586,7 @@ The `initialize-pool` instruction creates only the Pool State account for your S
 
 Generate the pool initialization transaction:
 
-### Command
+#### Command
 
 ```bash
 # Generate pool initialization transaction
@@ -28597,7 +28597,7 @@ pnpm bs58 lockrelease-token-pool --env devnet \
   --authority $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating initialize (pool) transaction...
@@ -28693,7 +28693,7 @@ INFO [2026-06-15 11:00:56.710 +0530]:
 
 After execution, set the pool state address from the transaction:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 # Set the pool state address from Account #1 in the transaction above
@@ -28706,7 +28706,7 @@ Verify the pool address:
 echo "✅ Pool Address: $SOL_POOL_ADDRESS"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 ✅ Pool Address: 9n9UgFppJCanCjy6cd3tEudEemUf4bQRR8PgiXN7Rp4R
@@ -28716,7 +28716,7 @@ echo "✅ Pool Address: $SOL_POOL_ADDRESS"
 
 The Pool Signer PDA is the critical address that will serve as the autonomous signing authority for cross-chain mint and burn operations.
 
-### Derive Pool Signer
+#### Derive Pool Signer
 
 ```bash
 # Derive all pool-related accounts including the Pool Signer PDA
@@ -28728,7 +28728,7 @@ pnpm bs58 utils \
   --mint "$SOL_TOKEN_MINT"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Deriving lockrelease-token-pool accounts...
@@ -28780,7 +28780,7 @@ INFO [2026-06-15 11:05:01.975 +0530]: ✅ Account derivation completed successfu
 
 Set the Pool Signer PDA address for use in subsequent steps:
 
-### Set Variables
+#### Set Variables
 
 ```bash
 # Set the Pool Signer PDA from the derivation output above
@@ -28794,7 +28794,7 @@ echo "Pool Address: $SOL_POOL_ADDRESS"
 echo "Pool Signer PDA: $SOL_POOL_SIGNER_PDA"
 ```
 
-### Verification
+#### Verification
 
 ```bash
 Pool Address: 9n9UgFppJCanCjy6cd3tEudEemUf4bQRR8PgiXN7Rp4R
@@ -28811,7 +28811,7 @@ This two-step process establishes your Squad vault as the CCIP token administrat
 
 The [owner_propose_administrator](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow) instruction creates a TokenAdminRegistry PDA for your token and sets your Squad vault as the [pending administrator](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow):
 
-### Command
+##### Command
 
 ```bash
 # Generate administrator registration transaction
@@ -28822,7 +28822,7 @@ pnpm bs58 router --env devnet --instruction owner-propose-administrator \
   --token-admin-registry-admin $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating owner_propose_administrator transaction...
@@ -28914,7 +28914,7 @@ This transaction proposes your Squad vault as the administrator for your token i
 
 The [accept_admin_role](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow) instruction completes the [registration process](/ccip/v1/svm/concepts/cross-chain-token/registration-administration#self-service-registration-flow) by having the pending administrator (your Squad vault) explicitly accept the CCIP token administrator role:
 
-### Accept Admin Role
+##### Accept Admin Role
 
 ```bash
 # Generate administrator role acceptance transaction
@@ -28924,7 +28924,7 @@ pnpm bs58 router --env devnet --instruction accept-admin-role \
   --authority $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating accept_admin_role_token_admin_registry transaction...
@@ -29018,7 +29018,7 @@ After both transactions are executed, your Squad vault will be the CCIP token ad
 
 Create the Associated Token Account (ATA) for the Squad vault. This account will receive the minted tokens that will later be used for pool liquidity.
 
-### Command
+#### Command
 
 ```bash
 # Create Associated Token Account for Squad vault
@@ -29029,7 +29029,7 @@ spl-token create-account $SOL_TOKEN_MINT \
 
 **Note**: You can use a different fee payer if needed by changing the `--fee-payer` parameter.
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Creating account ApwnQFrEvC2Zo9PD6YigMNDzQQPQvFm4bNE1EUtFZzMV
@@ -29052,7 +29052,7 @@ Mint tokens to your Squad vault to prepare for LockRelease pool liquidity provis
 - **Rebalancer Setup**: Squad vault will serve as the rebalancer role for the LockRelease pool
 - **Pool Operations**: LockRelease pools need liquidity to fulfill cross-chain transfer requests
 
-### Command
+#### Command
 
 ```bash
 # Generate token minting transaction using SPL multisig
@@ -29064,7 +29064,7 @@ pnpm bs58 spl-token --env devnet --instruction mint \
   --recipient "$SOL_SQUAD_VAULT_MULTISIG"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 INFO [2026-06-15 11:21:30.200 +0530]: Detected SPL Token v1
@@ -29170,7 +29170,7 @@ Configure the Squad vault as the rebalancer for the LockRelease pool. The rebala
 - **Pool Configuration**: Updates the pool state to allow liquidity operations
 - **Governance Setup**: Establishes who can provide and withdraw pool liquidity
 
-### Command
+#### Command
 
 ```bash
 # Generate set rebalancer transaction
@@ -29183,7 +29183,7 @@ pnpm bs58 lockrelease-token-pool \
   --rebalancer $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating setRebalancer transaction...
@@ -29285,7 +29285,7 @@ INFO [2026-06-15 11:24:22.703 +0530]: setRebalancer command completed successful
 
 Create the Associated Token Account (ATA) for the Pool Signer PDA. This account will hold the pool's token reserves for cross-chain operations.
 
-### Command
+#### Command
 
 ```bash
 # Create Associated Token Account for Pool Signer PDA
@@ -29296,7 +29296,7 @@ spl-token create-account $SOL_TOKEN_MINT \
 
 **Note**: You can use a different fee payer if needed by changing the `--fee-payer` parameter.
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Creating account GQ4md7wUKmU35m4munp8giYg9osXCTaGVCPvNYzz8Wnu
@@ -29319,7 +29319,7 @@ Configure the LockRelease pool to accept liquidity from the rebalancer. This set
 - **Pool Setting**: Updates the `can_accept_liquidity` flag to `true`
 - **Required Setup**: Must be completed before providing liquidity to the pool
 
-### Command
+#### Command
 
 ```bash
 # Generate set can accept liquidity transaction
@@ -29332,7 +29332,7 @@ pnpm bs58 lockrelease-token-pool \
   --allow true
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating setCanAcceptLiquidity transaction...
@@ -29446,7 +29446,7 @@ Approve the Pool Signer PDA to spend tokens from the Squad vault's ATA. This del
 - **Liquidity Permission**: Enables the pool to access Squad vault's tokens for liquidity operations
 - **Required Setup**: Must be completed before the pool can provide liquidity
 
-### Command
+#### Command
 
 ```bash
 # Generate approve delegation transaction
@@ -29459,7 +29459,7 @@ pnpm bs58 spl-token \
   --amount "50000000000"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Detecting token program...
@@ -29581,7 +29581,7 @@ Provide initial liquidity to the LockRelease pool using the tokens minted in Ste
 - **Pool Funding**: Provides the pool with tokens needed for cross-chain operations
 - **Rebalancer Operation**: Uses the rebalancer role set in Step 7
 
-### Command
+#### Command
 
 ```bash
 # Generate provide liquidity transaction
@@ -29596,7 +29596,7 @@ pnpm bs58 lockrelease-token-pool \
 
 **Note**: This provides 50 tokens (50,000,000,000 smallest units) as initial pool liquidity.
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔍 Detecting token program...
@@ -29720,7 +29720,7 @@ INFO [2026-06-15 11:33:25.638 +0530]: provideLiquidity command completed success
 
 **Phase 2 Complete**: Save your variables:
 
-### Save Configuration
+#### Save Configuration
 
 ```bash
 # Save all Solana variables
@@ -29743,7 +29743,7 @@ echo "✅ Squads Multisig: $SOL_SQUAD_VAULT_MULTISIG"
 echo "✅ Wallet Address: $SOL_WALLET_ADDRESS"
 ```
 
-### Verification Summary
+#### Verification Summary
 
 ```bash
 === Phase 2 Complete - LockRelease Setup ===
@@ -29773,7 +29773,7 @@ Load Phase 1 variables and set the Ethereum Sepolia chain selector for cross-cha
 - **Variable Loading**: Imports EVM token and pool addresses from Phase 1
 - **Chain Selector Setup**: Establishes Ethereum Sepolia chain selector for cross-chain configuration
 
-### Load Variables
+#### Load Variables
 
 ```bash
 # Verify you are in the correct terminal (terminal 1)
@@ -29795,7 +29795,7 @@ echo "✅ ETH Pool: $ETH_POOL_ADDRESS"
 echo "✅ Chain Selector: $ETHEREUM_SEPOLIA_CHAIN_SELECTOR"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 $ pwd
@@ -29826,7 +29826,7 @@ Configure your token pool for cross-chain transfers to Ethereum Sepolia. This pr
 
 Initialize the basic remote chain configuration for Ethereum Sepolia. Pool addresses must be empty at initialization and rate limits are not configured at this stage.
 
-### Command
+##### Command
 
 ```bash
 # Initialize basic cross-chain configuration (no rate limits, no pool addresses)
@@ -29839,7 +29839,7 @@ pnpm bs58 lockrelease-token-pool --env devnet --instruction init-chain-remote-co
   --decimals "18"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating initChainRemoteConfig transaction...
@@ -29967,7 +29967,7 @@ This initializes the **cross-chain configuration** for your Solana token to enab
 
 After initializing the chain remote config, add the remote pool address to enable bidirectional cross-chain transfers. This uses [`edit_chain_remote_config`](/ccip/v1/svm/api-reference/v1.6.0/lock-release-token-pool#edit_chain_remote_config) to specify the Ethereum pool address.
 
-### Command
+##### Command
 
 ```bash
 # Configure chain connection and remote pool address
@@ -29981,7 +29981,7 @@ pnpm bs58 lockrelease-token-pool --env devnet --instruction edit-chain-remote-co
   --decimals "18"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔄 Generating editChainRemoteConfig transaction...
@@ -30116,7 +30116,7 @@ This command configures inbound and outbound rate limiting for token transfers b
 > - 18 tokens = `18000000000` (18 × 10^9)
 > - 0.1 tokens/sec = `100000000` (0.1 × 10^9)
 
-### Command
+#### Command
 
 ```bash
 # Configure rate limits for cross-chain token transfers
@@ -30135,7 +30135,7 @@ pnpm bs58 lockrelease-token-pool \
   --outbound-rate "100000000"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating setChainRateLimit transaction...
@@ -30249,7 +30249,7 @@ Create an Address Lookup Table (ALT) containing all accounts needed for CCIP rou
 
 This command creates an **Address Lookup Table (ALT)** that stores frequently used accounts for CCIP operations. ALTs are a Solana optimization that reduces transaction size and costs by replacing full 32-byte addresses with small 1-byte indices.
 
-### Command
+#### Command
 
 ```bash
 # Generate address lookup table creation transaction
@@ -30261,7 +30261,7 @@ pnpm bs58 router --env devnet --instruction create-lookup-table \
   --authority $SOL_SQUAD_VAULT_MULTISIG
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating create_lookup_table transaction...
@@ -30398,7 +30398,7 @@ The created lookup table will contain indices for these accounts in this exact o
 
 Copy the ALT address from the transaction output and set the environment variable:
 
-### Set Variable
+#### Set Variable
 
 ```bash
 export SOL_ADDRESS_LOOKUP_TABLE="<YOUR_ALT_ADDRESS>"
@@ -30410,7 +30410,7 @@ Verify the variable is set:
 echo "✅ Address Lookup Table: $SOL_ADDRESS_LOOKUP_TABLE"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 ✅ Address Lookup Table: 2xNjGFuymdCu2KMqDtNTTVuhyFUYvXhbWz29Q1kAnPVK
@@ -30426,7 +30426,7 @@ Register your token pool with the CCIP Router using [set_pool](/ccip/v1/svm/api-
 - **Lookup Table Integration**: Uses the ALT created in the previous step for efficient account management
 - **Router Configuration**: Enables the router to call your pool's token operations
 
-### Command
+#### Command
 
 ```bash
 # Generate pool registration transaction
@@ -30438,7 +30438,7 @@ pnpm bs58 router --env devnet --instruction set-pool \
   --writable-indexes "[3,4,7]"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 🔄 Generating set_pool transaction...
@@ -30547,7 +30547,7 @@ Based on the ALT order established earlier:
 
 **Phase 3 Complete**: Save all variables:
 
-### Save Configuration
+#### Save Configuration
 
 ```bash
 # Save all variables for testing phase
@@ -30578,7 +30578,7 @@ echo "✅ Cross-chain connection configured"
 echo "✅ All variables saved to ~/.all_vars"
 ```
 
-### Summary
+#### Summary
 
 ```bash
 === Phase 3 Complete - Cross-Chain Configuration ===
@@ -30599,7 +30599,7 @@ Configure the Ethereum pool to recognize the Solana chain and set production rat
 
 Ensure you're in Terminal 2 (Hardhat) and load all the variables from Phase 3.
 
-### Command
+#### Command
 
 ```bash
 # Verify you are in the Hardhat directory (Terminal 2)
@@ -30617,7 +30617,7 @@ echo "✅ SOL Pool: $SOL_POOL_ADDRESS"
 echo "✅ SOL ALT: $SOL_ADDRESS_LOOKUP_TABLE"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 /.../smart-contract-examples/ccip/cct/hardhat
@@ -30647,7 +30647,7 @@ Configure the Ethereum pool to recognize the Solana chain and set production rat
 >   - 18 tokens = `18000000000000000000` wei (18 × 10^18)
 >   - 0.1 tokens/sec = `100000000000000000` wei (0.1 × 10^18)
 
-### With Rate Limits
+#### With Rate Limits
 
 ```bash
 # Configure cross-chain settings WITH rate limits
@@ -30665,7 +30665,7 @@ npx hardhat applyChainUpdates \
  --network ethereumSepolia
 ```
 
-### Without Rate Limits
+#### Without Rate Limits
 
 ```bash
 # Configure cross-chain settings WITHOUT rate limits
@@ -30677,7 +30677,7 @@ npx hardhat applyChainUpdates \
   --network ethereumSepolia
 ```
 
-### Expected Output (With Limits)
+#### Expected Output (With Limits)
 
 ```bash
 2026-06-15T06:28:49.745Z info: === Starting Chain Update Configuration ===
@@ -30703,7 +30703,7 @@ npx hardhat applyChainUpdates \
 2026-06-15T06:29:40.771Z info: ✅ Chain update applied successfully on ethereumSepolia (3 confirmations)!
 ```
 
-### Expected Output (Without Limits)
+#### Expected Output (Without Limits)
 
 ```bash
 2026-06-15T06:31:10.745Z info: === Starting Chain Update Configuration ===
@@ -30738,7 +30738,7 @@ npx hardhat applyChainUpdates \
 
 ### Step 1: Load Configuration
 
-### Command
+#### Command
 
 ```bash
 # Check current directory (Terminal 1)
@@ -30756,7 +30756,7 @@ echo "SOL_ADDRESS_LOOKUP_TABLE: $SOL_ADDRESS_LOOKUP_TABLE"
 echo "SOL_WALLET_ADDRESS: $SOL_WALLET_ADDRESS"
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 /.../ccip-solana-bs58-generator
@@ -30773,13 +30773,13 @@ Before cross-chain transfers (when available), complete token delegation so CCIP
 
 #### Check Token Balance
 
-### Command
+##### Command
 
 ```bash
 spl-token balance $SOL_TOKEN_MINT
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 5000
@@ -30789,7 +30789,7 @@ spl-token balance $SOL_TOKEN_MINT
 
 If not created during pool setup, create the pool's ATA:
 
-### Command
+##### Command
 
 ```bash
 # Create ATA owned by the Pool Signer PDA
@@ -30798,7 +30798,7 @@ spl-token create-account $SOL_TOKEN_MINT \
   --fee-payer $HOME/.config/solana/id.json
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 Creating account GQ4md7wUKmU35m4munp8giYg9osXCTaGVCPvNYzz8Wnu
@@ -30808,7 +30808,7 @@ Signature: Civkv2vpxvNytAyPWkWjELa2FAqTH2zVTXgP6uvkPeKQ3B9K33tL83uzRxRFSbGgtJhwr
 
 #### Delegate Token Authority
 
-### Derive Fee-Billing Signer
+##### Derive Fee-Billing Signer
 
 ```bash
 # Derive the CCIP fee-billing signer PDA
@@ -30817,7 +30817,7 @@ export SOL_CCIP_FEE_BILLING_SIGNER=$(solana find-program-derived-address $SOL_CC
 echo "SOL_CCIP_FEE_BILLING_SIGNER=$SOL_CCIP_FEE_BILLING_SIGNER"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
@@ -30825,7 +30825,7 @@ SOL_CCIP_FEE_BILLING_SIGNER=2AjuzTy6z2webxEUu7eZ1DkAyLagZaqH2dgzhbBYjJiG
 
 Approve the fee-billing signer to transfer tokens from your ATA:
 
-### Delegate Authority
+##### Delegate Authority
 
 ```bash
 # --amount is u64 max (2^64 - 1): max delegation for CCIP fee billing
@@ -30837,7 +30837,7 @@ pnpm bs58 --env devnet --execute spl-token \
   --amount 18446744073709551615
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 🔍 Detecting token program...
@@ -30930,7 +30930,7 @@ INFO [2026-06-15 12:05:30.686 +0530]: approve command completed successfully
 
 Check that your token account is delegated to the fee-billing signer:
 
-### Find Token Account
+##### Find Token Account
 
 ```bash
 # Find your Associated Token Account (ATA) address
@@ -30939,7 +30939,7 @@ export SOL_TOKEN_ACCOUNT=$(spl-token accounts $SOL_TOKEN_MINT --owner $SOL_WALLE
 echo "SOL_TOKEN_ACCOUNT=$SOL_TOKEN_ACCOUNT"
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 SOL_TOKEN_ACCOUNT=EgRUZ866e59bu2chrPDvz8Gq4Z6CPJkS2t6jDcqp9S9m
@@ -30947,13 +30947,13 @@ SOL_TOKEN_ACCOUNT=EgRUZ866e59bu2chrPDvz8Gq4Z6CPJkS2t6jDcqp9S9m
 
 Display token account and delegation status:
 
-### Check Delegation
+##### Check Delegation
 
 ```bash
 spl-token display $SOL_TOKEN_ACCOUNT
 ```
 
-### Expected Output
+##### Expected Output
 
 ```bash
 SPL Token Account
@@ -30972,7 +30972,7 @@ SPL Token Account
 
 ### Step 3: Verify Solana Pool and Chain Config
 
-### Verification Commands
+#### Verification Commands
 
 ```bash
 # Verify pool state
@@ -30992,7 +30992,7 @@ pnpm bs58 --env devnet lockrelease-token-pool \
 spl-token display $SOL_TOKEN_MINT
 ```
 
-### What to Confirm
+#### What to Confirm
 
 Confirm the following:
 
@@ -31035,7 +31035,7 @@ Use the same `ETHEREUM_SEPOLIA_RPC_URL` from your env-enc setup in Terminal 2 (`
 
 **Terminal 1** (CCIP Solana BS58 Generator):
 
-### Send Command
+#### Send Command
 
 ```bash
 source ~/.all_vars
@@ -31054,7 +31054,7 @@ ccip-cli send \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -31097,7 +31097,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0x0a9df10ea209acd356112f15bcecca37188
 
 The `-t` flag uses human-readable amounts (0.001 tokens with 9 decimals = 1,000,000 smallest units).
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 # Replace with the transaction hash or message ID from the send output
@@ -31106,7 +31106,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $ETHEREUM_SEPOLIA_RPC_URL
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Using rate-limited fetch for public solana nodes, commands may be slow
@@ -31175,7 +31175,7 @@ CCIP Explorer: https://ccip.chain.link/msg/0x0a9df10ea209acd356112f15bcecca37188
 
 `ccip-cli` does not load Hardhat env-enc automatically. Run these commands from the Hardhat project directory. Prefer [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore) over exporting a private key in plain text.
 
-### Hardhat keystore (Recommended)
+#### Hardhat keystore (Recommended)
 
 ```bash
 source ~/.all_vars
@@ -31193,7 +31193,7 @@ ccip-cli send \
 
 Use the keystore account name from your Hardhat project (see [Hardhat keystore](https://hardhat.org/docs/plugins/hardhat-keystore)). This keeps the signing key encrypted instead of in shell history.
 
-### PRIVATE_KEY (Alternative)
+#### PRIVATE_KEY (Alternative)
 
 ```bash
 source ~/.all_vars
@@ -31225,7 +31225,7 @@ For token-only transfers to Solana, `--to` is the destination wallet that receiv
 >
 > Use the Sepolia transaction hash from your `ccip-cli send` command with `ccip-cli show <TX_HASH> --wait`. Message IDs, timestamps, and Solana receipt signatures are unique per transfer. The example below shows the expected **completed** output shape once the message executes on Solana Devnet.
 
-### Monitor Transfer
+#### Monitor Transfer
 
 ```bash
 ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
@@ -31233,7 +31233,7 @@ ccip-cli show <TX_HASH_OR_MESSAGE_ID> --wait \
   --rpc $SOLANA_DEVNET_RPC
 ```
 
-### Expected Output
+#### Expected Output
 
 ```bash
 Lane:
@@ -31302,7 +31302,7 @@ Using rate-limited fetch for public solana nodes, commands may be slow
 
 If you configured rate limits in Phase 3, attempt a transfer that exceeds capacity (25 tokens vs 20-token limit):
 
-### Solana → EVM (expect failure)
+#### Solana → EVM (expect failure)
 
 ```bash
 # Terminal 1
@@ -31320,7 +31320,7 @@ ccip-cli send \
 
 Expect `RLMaxCapacityExceeded` (Error 6015) when limits are enabled.
 
-### EVM → Solana (expect failure)
+#### EVM → Solana (expect failure)
 
 ```bash
 # Terminal 2 — use the same wallet option as the E→S transfer above
@@ -32561,7 +32561,7 @@ For Aptos-bound messages, the `extraArgs` parameter is a byte string composed of
 
 Use this configuration when sending only tokens from an EVM chain to a user's wallet on Aptos.
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -32577,7 +32577,7 @@ Use this configuration when sending only tokens from an EVM chain to a user's wa
 }
 ```
 
-### Example
+#### Example
 
 ```javascript
 const aptosRecipient = "0xabf820035b3b4104284b792e2a936c86ca843279e3427144cead5e4d5999a3d0";
@@ -32605,7 +32605,7 @@ const message = {
 
 Use this configuration when sending only a data payload to a custom module on Aptos.
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -32621,7 +32621,7 @@ Use this configuration when sending only a data payload to a custom module on Ap
 }
 ```
 
-### Example
+#### Example
 
 ```javascript
 const yourAptosModule = "0xca843279e3427144cead5e4d5999a3d0abf820035b3b4104284b792e2a936c86";
@@ -32646,7 +32646,7 @@ const message = {
 
 Use this configuration when sending both tokens and a data payload to a custom module on Aptos.
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -32662,7 +32662,7 @@ Use this configuration when sending both tokens and a data payload to a custom m
 }
 ```
 
-### Example
+#### Example
 
 ```javascript
 const yourAptosModule = "0xca843279e3427144cead5e4d5999a3d0abf820035b3b4104284b792e2a936c86";
@@ -33131,7 +33131,7 @@ This tutorial focuses on arbitrary messaging from EVM chains to Aptos Move modul
 
 ### Key Differences from Token Transfers
 
-### Purpose
+#### Purpose
 
 **Token Transfers**:
 
@@ -33144,7 +33144,7 @@ This tutorial focuses on arbitrary messaging from EVM chains to Aptos Move modul
 - Triggers module execution on the destination.
 - Can update the module's on-chain state or perform complex logic.
 
-### Configuration
+#### Configuration
 
 **Token Transfers**:
 
@@ -33157,7 +33157,7 @@ This tutorial focuses on arbitrary messaging from EVM chains to Aptos Move modul
 - `data` contains the encoded payload.
 - `tokenAmounts` is an empty array.
 
-### Destination
+#### Destination
 
 **Token Transfers**:
 
@@ -33168,7 +33168,7 @@ This tutorial focuses on arbitrary messaging from EVM chains to Aptos Move modul
 - Data arrives at a specific Move module.
 - The module executes logic to process the data.
 
-### Verification
+#### Verification
 
 **Token Transfers**:
 
@@ -34830,7 +34830,7 @@ For TON-bound messages, the `extraArgs` parameter is a byte string composed of t
 
 Use this configuration when sending a data payload to a custom smart contract on TON.
 
-### Configuration
+#### Configuration
 
 ```
 {
@@ -34846,7 +34846,7 @@ Use this configuration when sending a data payload to a custom smart contract on
 }
 ```
 
-### Pay with Native Token
+#### Pay with Native Token
 
 ```typescript filename="scripts/evm2ton/sendMessage.ts"
 import { ethers } from "ethers"
@@ -34873,7 +34873,7 @@ const tx = await router.ccipSend(TON_TESTNET_CHAIN_SELECTOR, message, {
 })
 ```
 
-### Pay with LINK
+#### Pay with LINK
 
 > Get test LINK from the [Chainlink Faucet](https://faucets.chain.link).
 
