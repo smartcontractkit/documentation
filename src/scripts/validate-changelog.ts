@@ -1,10 +1,17 @@
 import bundledChangelog from "../../public/changelog.json" with { type: "json" }
-import { mapChangelogData, validateChangelogData } from "../components/ChangelogSnippet/changelogJson.ts"
+import {
+  buildChangelogItems,
+  getBundledProductChangelogData,
+  mapProductChangelogData,
+  validateChangelogData,
+  validateProductChangelogData,
+} from "../components/ChangelogSnippet/changelogJson.ts"
 import type { ChangelogJsonData } from "../components/ChangelogSnippet/changelogJson.ts"
 import { buildChangelogFeedItems } from "../components/ChangelogSnippet/feedBuilder.ts"
 
 const data = bundledChangelog as ChangelogJsonData
-const errors = validateChangelogData(data)
+const productData = getBundledProductChangelogData()
+const errors = [...validateChangelogData(data), ...validateProductChangelogData(productData)]
 
 if (errors.length > 0) {
   console.error("Changelog validation failed:")
@@ -12,11 +19,12 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-const items = mapChangelogData(data)
-const slugs = new Set(items.map((item) => item.slug))
+const items = buildChangelogItems(data, productData)
+const seen = new Set<string>()
+const duplicateSlugs = new Set(items.map((item) => item.slug).filter((slug) => seen.has(slug) || !seen.add(slug)))
 
-if (slugs.size !== items.length) {
-  console.error(`Changelog validation failed: ${items.length} entries but ${slugs.size} unique slugs`)
+if (duplicateSlugs.size > 0) {
+  console.error(`Changelog validation failed: duplicate slugs ${[...duplicateSlugs].join(", ")}`)
   process.exit(1)
 }
 
@@ -24,4 +32,7 @@ if (slugs.size !== items.length) {
 buildChangelogFeedItems(items.slice(0, 50))
 buildChangelogFeedItems(items)
 
-console.log(`Changelog OK: ${items.length} entries, ${slugs.size} unique slugs, feeds rendered`)
+const productCount = mapProductChangelogData(productData).length
+console.log(
+  `Changelog OK: ${items.length} entries (${productCount} from product repositories), ${seen.size} unique slugs, feeds rendered`
+)
