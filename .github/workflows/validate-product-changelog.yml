@@ -39,6 +39,26 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate checkout inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REPO='${{ inputs.repository }}'
+          REF='${{ inputs.ref }}'
+
+          # Restrict repository to the expected owner namespace.
+          if [[ ! "$REPO" =~ ^smartcontractkit/[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid repository input: $REPO"
+            exit 1
+          fi
+
+          # Require immutable commit SHA refs (40 hex chars).
+          if [[ ! "$REF" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Invalid ref input. Expected a 40-character commit SHA."
+            exit 1
+          fi
+
       - name: Check out product repository
         uses: actions/checkout@v6
         with:
