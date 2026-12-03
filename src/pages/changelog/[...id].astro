@@ -1,67 +1,16 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro"
 import * as CONFIG from "../../config"
-import { getSecret } from "astro:env/server"
-import { searchClient } from "@algolia/client-search"
-import { ChangelogItem } from "~/components/ChangelogSnippet/types"
+import type { ChangelogItem } from "~/components/ChangelogSnippet/types"
+import { getBundledChangelogItems } from "~/components/ChangelogSnippet/changelogJson"
 import ChangelogCard from "~/components/ChangelogSnippet/ChangelogCard.astro"
 import { SvgArrowLeft2, Typography } from "@chainlink/blocks"
 
-export async function getStaticPaths() {
-  const appId = getSecret("ALGOLIA_APP_ID")
-  const apiKey = getSecret("PUBLIC_ALGOLIA_SEARCH_PUBLIC_API_KEY")
-
-  // Return empty array if credentials are not available (CI/CD environments)
-  if (!appId || !apiKey) {
-    console.warn("Algolia credentials not available, skipping changelog static generation")
-    return []
-  }
-
-  const client = searchClient(appId, apiKey)
-
-  try {
-    const records: ChangelogItem[] = []
-    let currentPage = 0
-    let nbPages = 1
-    const hitsPerPage = 1000 // Maximum allowed by Algolia
-
-    // Fetch all changelog items from Algolia with pagination
-    while (currentPage < nbPages) {
-      const req = await client.search({
-        requests: [
-          {
-            indexName: "Changelog",
-            hitsPerPage,
-            page: currentPage,
-          },
-        ],
-      })
-
-      const firstResult = req.results[0]
-
-      if ("hits" in firstResult) {
-        // Add hits from current page to records
-        const hits = firstResult.hits as ChangelogItem[]
-        records.push(...hits)
-
-        // Update nbPages from the response
-        if ("nbPages" in firstResult) {
-          nbPages = firstResult.nbPages as number
-        }
-      }
-
-      currentPage++
-    }
-
-    // Generate static paths for each changelog item
-    return records.map((log) => ({
-      params: { id: log.slug },
-      props: { log },
-    }))
-  } catch (error) {
-    console.error("Error fetching changelog items:", error)
-    return []
-  }
+export function getStaticPaths() {
+  return getBundledChangelogItems().map((log) => ({
+    params: { id: log.slug },
+    props: { log },
+  }))
 }
 
 interface Props {
@@ -69,8 +18,7 @@ interface Props {
 }
 
 const { log } = Astro.props
-
-const pageTitle = `Changelog and Releases | ${CONFIG.SITE.title}`
+const pageTitle = `${log.name} | Changelog | ${CONFIG.SITE.title}`
 ---
 
 <BaseLayout title={pageTitle}>
@@ -81,7 +29,7 @@ const pageTitle = `Changelog and Releases | ${CONFIG.SITE.title}`
         <span>Back to Changelog</span>
       </a>
 
-      <Typography variant="h1" className="header-title">Integration</Typography>
+      <Typography variant="h1" className="header-title">{log.type}</Typography>
     </div>
 
     <div class="changelog-content">

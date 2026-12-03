@@ -3,59 +3,20 @@ import BaseLayout from "~/layouts/BaseLayout.astro"
 import * as CONFIG from "../config"
 import { Typography } from "@chainlink/blocks"
 import { ChangelogFilters } from "~/components/ChangelogFilters/ChangelogFilters.tsx"
-import { getSecret } from "astro:env/server"
-import { searchClient, SearchClient } from "@algolia/client-search"
-import { ChangelogItem } from "~/components/ChangelogSnippet/types"
+import { getBundledChangelogItems } from "~/components/ChangelogSnippet/changelogJson"
 import ChangelogCard from "~/components/ChangelogSnippet/ChangelogCard.astro"
 import { getUniqueNetworks, getUniqueTopics, getUniqueTypes } from "~/utils/changelogFilters"
+
 const formattedContentTitle = `${CONFIG.PAGE.titleFallback} | ${CONFIG.SITE.title}`
 
-const appId = getSecret("ALGOLIA_APP_ID")
-const apiKey = getSecret("PUBLIC_ALGOLIA_SEARCH_PUBLIC_API_KEY")
-
-let client: SearchClient
-let logs: ChangelogItem[] | undefined = undefined
-
-if (appId && apiKey) {
-  client = searchClient(appId, apiKey)
-
-  const firstReq = await client.search({
-    requests: [
-      {
-        indexName: "Changelog",
-        page: 0,
-        hitsPerPage: 1000,
-      },
-    ],
-  })
-
-  const firstResult = firstReq.results[0]
-  let allHits = "hits" in firstResult ? (firstResult.hits as ChangelogItem[]) : []
-  const nbPages = "nbPages" in firstResult ? firstResult.nbPages : 1
-
-  if (nbPages && nbPages > 1) {
-    const remainingRequests = Array.from({ length: nbPages - 1 }, (_, i) => ({
-      indexName: "Changelog",
-      page: i + 1,
-      hitsPerPage: 1000,
-    }))
-
-    const remainingResults = await client.search({ requests: remainingRequests })
-
-    remainingResults.results.forEach((result) => {
-      if ("hits" in result) {
-        allHits = [...allHits, ...(result.hits as ChangelogItem[])]
-      }
-    })
-  }
-
-  logs = allHits
-}
+// The full list is build-time static; rendering 700+ cards through a serverless
+// function exceeds the response limit. Detail pages and RSS stay on-demand.
+const logs = getBundledChangelogItems()
 
 // Extract unique filter values
-const products = logs ? getUniqueTopics(logs) : []
-const networks = logs ? getUniqueNetworks(logs) : []
-const types = logs ? getUniqueTypes(logs) : []
+const products = getUniqueTopics(logs)
+const networks = getUniqueNetworks(logs)
+const types = getUniqueTypes(logs)
 ---
 
 <BaseLayout title={formattedContentTitle}>
@@ -63,6 +24,12 @@ const types = logs ? getUniqueTypes(logs) : []
     <header class="header">
       <Typography className="tag">Changelog</Typography>
       <Typography variant="h1" className="title">Never miss an update</Typography>
+      <div class="changelog-subscribe">
+        <span class="changelog-subscribe-label">Subscribe</span>
+        <a class="changelog-subscribe-link" href="/changelog/rss.xml">Latest RSS</a>
+        <a class="changelog-subscribe-link" href="/changelog/rss-full.xml">Full archive</a>
+        <a class="changelog-subscribe-guide" href="/resources/changelog-rss">Automation guide</a>
+      </div>
     </header>
 
     <section class="changelog-list">
@@ -152,6 +119,54 @@ const types = logs ? getUniqueTypes(logs) : []
 
   .header {
     margin-bottom: var(--space-16x);
+  }
+
+  .changelog-subscribe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2x) var(--space-3x);
+    margin-top: var(--space-4x);
+    font-size: 14px;
+  }
+
+  .changelog-subscribe-label {
+    color: var(--grey-600);
+    font-weight: 500;
+  }
+
+  .changelog-subscribe-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--link);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .changelog-subscribe-link:hover {
+    border-color: var(--link);
+  }
+
+  .changelog-subscribe-guide {
+    color: var(--grey-600);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .changelog-subscribe-guide:hover {
+    color: var(--link);
+  }
+
+  @media screen and (max-width: 640px) {
+    .changelog-subscribe-guide {
+      flex-basis: 100%;
+    }
   }
 
   .changelog-list {

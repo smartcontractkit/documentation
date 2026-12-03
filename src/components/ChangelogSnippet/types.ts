@@ -1,5 +1,15 @@
-export type AlgoliaQuery =
-  "ccip" | "data-streams" | "smart-data" | "nodes" | "data-feeds" | "functions" | "automation" | "vrf" | "general"
+/** A changelog topic in kebab case, matched against item topics ignoring case and punctuation. */
+export type ChangelogTopicQuery =
+  | "ccip"
+  | "cre"
+  | "data-streams"
+  | "smart-data"
+  | "nodes"
+  | "data-feeds"
+  | "functions"
+  | "automation"
+  | "vrf"
+  | "general"
 
 export interface ChangelogItem {
   createdOn: string
