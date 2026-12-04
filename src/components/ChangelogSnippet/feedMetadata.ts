@@ -42,7 +42,7 @@ const MONTHS: Record<string, number> = {
   dec: 12,
 }
 
-const DATE_EXPR = "([A-Za-z]+\\.? \\d{1,2}(?:st|nd|rd|th)?,? \\d{4})"
+const DATE_EXPR = "(\\d{4}-\\d{2}-\\d{2}|[A-Za-z]+\\.? \\d{1,2}(?:st|nd|rd|th)?,? \\d{4})"
 
 const DATE_PATTERNS = [
   // Prefer explicit shutdown, sunset, termination, and end-of-support dates.
@@ -93,13 +93,14 @@ const toText = (html: string) =>
     .trim()
 
 const toIsoDate = (value: string): string | null => {
-  const match = value.match(/^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/)
-  if (!match) return null
+  // Dates arrive as ISO from the data automation, or as prose from hand-written entries.
+  const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const proseMatch = value.match(/^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/)
 
-  const month = MONTHS[match[1].toLowerCase()]
-  const day = Number(match[2])
-  const year = Number(match[3])
-  if (!month) return null
+  const year = isoMatch ? Number(isoMatch[1]) : proseMatch ? Number(proseMatch[3]) : NaN
+  const month = isoMatch ? Number(isoMatch[2]) : proseMatch ? (MONTHS[proseMatch[1].toLowerCase()] ?? NaN) : NaN
+  const day = isoMatch ? Number(isoMatch[3]) : proseMatch ? Number(proseMatch[2]) : NaN
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return null
 
   const date = new Date(Date.UTC(year, month - 1, day))
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null
