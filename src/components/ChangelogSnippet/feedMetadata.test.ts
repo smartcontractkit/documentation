@@ -90,8 +90,14 @@ describe("extractDeprecationDate", () => {
     ["<p>... access terminating on September 1st, 2026.</p>", "2026-09-01"],
     ["<p>... will be deprecated on February 16th, 2026.</p>", "2026-02-16"],
     ["<p>... will stop being performed on August 29, 2024.</p>", "2024-08-29"],
+    ["<p>... scheduled for deprecation on 2026-12-11. See ...</p>", "2026-12-11"],
+    ["<p>... will be fully shut down on <strong>2026-12-11</strong>.</p>", "2026-12-11"],
   ])("parses %s", (html, expected) => {
     expect(extractDeprecationDate(html)).toBe(expected)
+  })
+
+  it("returns null for an impossible ISO date", () => {
+    expect(extractDeprecationDate("<p>... scheduled for deprecation on 2026-13-45.</p>")).toBeNull()
   })
 
   it("returns null when there is no deprecation date", () => {
@@ -155,8 +161,23 @@ describe("buildFeedCategories", () => {
       "topic:Data Feeds",
       "network:Base",
       "date:2026-11-05",
-      "feed:STG / USD",
+      "feed:STG / USD (Base)",
     ])
+  })
+
+  it("binds pair and network so the same pair on two chains stays distinct", () => {
+    const categories = buildFeedCategories(
+      { type: "Deprecation", topic: "Data Feeds", name: "Feeds scheduled for deprecation" },
+      [
+        { pair: "MIMATIC / USD", session: null, network: "Arbitrum" },
+        { pair: "MIMATIC / USD", session: null, network: "Avalanche" },
+      ],
+      null
+    )
+
+    expect(categories).toContain("feed:MIMATIC / USD (Arbitrum)")
+    expect(categories).toContain("feed:MIMATIC / USD (Avalanche)")
+    expect(categories).not.toContain("feed:MIMATIC / USD")
   })
 
   it("uses token categories for CCT updates", () => {

@@ -101,13 +101,24 @@ jobs:
       - name: Run data detection
         id: detect_data
         run: |
+          set +e
           .github/scripts/data/detect-data.sh check-data
-          
+          status=$?
+          set -e
+
+          # Report the failed run instead of continuing to the PR steps with no changes.
+          if [ "$status" -ne 0 ]; then
+            echo "::error::detect-data.sh exited $status. Baseline and changelog were not updated."
+            echo "detect_data_failed=true" >> "$GITHUB_OUTPUT"
+            echo "data_changes_found=false" >> "$GITHUB_OUTPUT"
+            exit "$status"
+          fi
+
           # If we see temp/NEW_DATA_FOUND.json afterwards, we know data changes were found:
           if [ -f temp/NEW_DATA_FOUND.json ]; then
-            echo "data_changes_found=true" >> $GITHUB_OUTPUT
+            echo "data_changes_found=true" >> "$GITHUB_OUTPUT"
           else
-            echo "data_changes_found=false" >> $GITHUB_OUTPUT
+            echo "data_changes_found=false" >> "$GITHUB_OUTPUT"
           fi
         continue-on-error: true
 
@@ -153,6 +164,13 @@ jobs:
           labels: |
             automation
           assignees: khadni
+
+      # Step 10b: Fail the run when data detection fails
+      - name: Fail if data detection errored
+        if: steps.detect_data.outputs.detect_data_failed == 'true'
+        run: |
+          echo "Data detection failed. See the 'Run data detection' step above." >&2
+          exit 1
 
       # Step 11: Upload artifacts for debugging and record-keeping
       - name: Capture output artifacts
