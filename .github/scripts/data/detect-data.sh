@@ -10,6 +10,17 @@ CHANGELOG_FILE="public/changelog.json"
 TEMP_DIR="temp"
 NEW_DATA_FILE="${TEMP_DIR}/NEW_DATA_FOUND.json"
 
+# jq reads these values from files with --slurpfile instead of --argjson. Linux limits
+# a single command-line argument to 128 KiB, and the arrays handled here can grow past
+# that, so keeping them out of argv avoids the limit entirely.
+JQ_TMP_DIR="${TEMP_DIR}/jq-inputs"
+
+# Writes stdin to a JSON file that is passed to jq with --slurpfile.
+write_jq_input() {
+  mkdir -p "$JQ_TMP_DIR"
+  cat > "${JQ_TMP_DIR}/$1.json"
+}
+
 log() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') - $*"
 }
@@ -97,16 +108,19 @@ check_data() {
   log "Found $newCount new items, $newDeprecationCount new feed deprecations, $resolvedDeprecationCount resolved feed deprecations, $changedDeprecationCount changed feed deprecations, $newStreamDeprecationCount new stream deprecations, $resolvedStreamDeprecationCount resolved stream deprecations, and $changedStreamDeprecationCount changed stream deprecations."
 
   # 4) Merge new IDs and deprecation markers into baseline
-  # Step A: read existing knownIds (as JSON array) from the baseline
+  # Step A: read existing knownIds and the newly found feedIDs
   existingArray=$(jq '.knownIds // []' "$BASELINE_FILE")
-
-  # Step B: read newly found feedIDs (as JSON array)
   newArray=$(jq '[.newlyFoundItems[]?.feedID] | unique' "$NEW_DATA_FILE")
 
-  # Step C: combine them in pure JSON
-  combinedArray=$(jq -n --argjson old "$existingArray" --argjson new "$newArray" '
-    ($old + $new) | unique
-  ')
+  # Step B: combine them in pure JSON. Arrays are passed as files so their size never
+  # reaches the command line.
+  write_jq_input baseline <<< "$existingArray"
+  write_jq_input new <<< "$newArray"
+  combinedArray=$(jq -n \
+    --slurpfile old "${JQ_TMP_DIR}/baseline.json" \
+    --slurpfile new "${JQ_TMP_DIR}/new.json" '
+      ($old[0] + $new[0]) | unique
+    ')
 
   if [ "$deprecationBaselineInitialized" = "true" ]; then
     combinedDeprecatingFeeds=$(jq '[.currentDeprecatedItems[]? | {feedID, shutdownDate}] | unique_by(.feedID) | sort_by(.feedID)' "$NEW_DATA_FILE")
@@ -115,11 +129,14 @@ check_data() {
     addedDeprecatingFeeds=$(jq '[((.newlyDeprecatedItems // []) + ((.changedDeprecatedItems // []) | map(.current)))[] | {feedID, shutdownDate}]' "$NEW_DATA_FILE")
     removedDeprecatingFeedIds=$(jq '[((.resolvedDeprecatedItems // []) + ((.changedDeprecatedItems // []) | map(.previous)))[] | .feedID]' "$NEW_DATA_FILE")
 
+    write_jq_input existing-feeds <<< "$existingDeprecatingFeeds"
+    write_jq_input added-feeds <<< "$addedDeprecatingFeeds"
+    write_jq_input removed-feeds <<< "$removedDeprecatingFeedIds"
     combinedDeprecatingFeeds=$(jq -n \
-      --argjson old "$existingDeprecatingFeeds" \
-      --argjson added "$addedDeprecatingFeeds" \
-      --argjson removed "$removedDeprecatingFeedIds" '
-        ($old | map(select(.feedID as $id | ($removed | index($id) | not)))) + $added
+      --slurpfile old "${JQ_TMP_DIR}/existing-feeds.json" \
+      --slurpfile added "${JQ_TMP_DIR}/added-feeds.json" \
+      --slurpfile removed "${JQ_TMP_DIR}/removed-feeds.json" '
+        ($old[0] | map(select(.feedID as $id | ($removed[0] | index($id) | not)))) + $added[0]
         | unique_by(.feedID)
         | sort_by(.feedID)
       ')
@@ -132,11 +149,14 @@ check_data() {
     addedDeprecatingStreams=$(jq '[((.newlyDeprecatedStreams // []) + ((.changedDeprecatedStreams // []) | map(.current)))[] | {feedID, shutdownDate}]' "$NEW_DATA_FILE")
     removedDeprecatingStreamIds=$(jq '[((.resolvedDeprecatedStreams // []) + ((.changedDeprecatedStreams // []) | map(.previous)))[] | .feedID]' "$NEW_DATA_FILE")
 
+    write_jq_input existing-streams <<< "$existingDeprecatingStreams"
+    write_jq_input added-streams <<< "$addedDeprecatingStreams"
+    write_jq_input removed-streams <<< "$removedDeprecatingStreamIds"
     combinedDeprecatingStreams=$(jq -n \
-      --argjson old "$existingDeprecatingStreams" \
-      --argjson added "$addedDeprecatingStreams" \
-      --argjson removed "$removedDeprecatingStreamIds" '
-        ($old | map(select(.feedID as $id | ($removed | index($id) | not)))) + $added
+      --slurpfile old "${JQ_TMP_DIR}/existing-streams.json" \
+      --slurpfile added "${JQ_TMP_DIR}/added-streams.json" \
+      --slurpfile removed "${JQ_TMP_DIR}/removed-streams.json" '
+        ($old[0] | map(select(.feedID as $id | ($removed[0] | index($id) | not)))) + $added[0]
         | unique_by(.feedID)
         | sort_by(.feedID)
       ')
@@ -437,6 +457,7 @@ EOF
   npx prettier --write "$CHANGELOG_FILE"
   log "changelog.json updated and formatted."
 
+  rm -rf "$JQ_TMP_DIR"
   log "Done."
 }
 
