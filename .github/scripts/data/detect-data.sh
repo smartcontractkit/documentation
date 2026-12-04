@@ -10,6 +10,17 @@ CHANGELOG_FILE="public/changelog.json"
 TEMP_DIR="temp"
 NEW_DATA_FILE="${TEMP_DIR}/NEW_DATA_FOUND.json"
 
+# jq reads these values from files with --slurpfile instead of --argjson. Linux limits
+# a single command-line argument to 128 KiB, and the arrays handled here can grow past
+# that, so keeping them out of argv avoids the limit entirely.
+JQ_TMP_DIR="${TEMP_DIR}/jq-inputs"
+
+# Writes stdin to a JSON file that is passed to jq with --slurpfile.
+write_jq_input() {
+  mkdir -p "$JQ_TMP_DIR"
+  cat > "${JQ_TMP_DIR}/$1.json"
+}
+
 log() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') - $*"
 }
@@ -97,16 +108,19 @@ check_data() {
   log "Found $newCount new items, $newDeprecationCount new feed deprecations, $resolvedDeprecationCount resolved feed deprecations, $changedDeprecationCount changed feed deprecations, $newStreamDeprecationCount new stream deprecations, $resolvedStreamDeprecationCount resolved stream deprecations, and $changedStreamDeprecationCount changed stream deprecations."
 
   # 4) Merge new IDs and deprecation markers into baseline
-  # Step A: read existing knownIds (as JSON array) from the baseline
+  # Step A: read existing knownIds and the newly found feedIDs
   existingArray=$(jq '.knownIds // []' "$BASELINE_FILE")
-
-  # Step B: read newly found feedIDs (as JSON array)
   newArray=$(jq '[.newlyFoundItems[]?.feedID] | unique' "$NEW_DATA_FILE")
 
-  # Step C: combine them in pure JSON
-  combinedArray=$(jq -n --argjson old "$existingArray" --argjson new "$newArray" '
-    ($old + $new) | unique
-  ')
+  # Step B: combine them in pure JSON. Arrays are passed as files so their size never
+  # reaches the command line.
+  write_jq_input baseline <<< "$existingArray"
+  write_jq_input new <<< "$newArray"
+  combinedArray=$(jq -n \
+    --slurpfile old "${JQ_TMP_DIR}/baseline.json" \
+    --slurpfile new "${JQ_TMP_DIR}/new.json" '
+      ($old[0] + $new[0]) | unique
+    ')
 
   if [ "$deprecationBaselineInitialized" = "true" ]; then
     combinedDeprecatingFeeds=$(jq '[.currentDeprecatedItems[]? | {feedID, shutdownDate}] | unique_by(.feedID) | sort_by(.feedID)' "$NEW_DATA_FILE")
@@ -115,11 +129,14 @@ check_data() {
     addedDeprecatingFeeds=$(jq '[((.newlyDeprecatedItems // []) + ((.changedDeprecatedItems // []) | map(.current)))[] | {feedID, shutdownDate}]' "$NEW_DATA_FILE")
     removedDeprecatingFeedIds=$(jq '[((.resolvedDeprecatedItems // []) + ((.changedDeprecatedItems // []) | map(.previous)))[] | .feedID]' "$NEW_DATA_FILE")
 
+    write_jq_input existing-feeds <<< "$existingDeprecatingFeeds"
+    write_jq_input added-feeds <<< "$addedDeprecatingFeeds"
+    write_jq_input removed-feeds <<< "$removedDeprecatingFeedIds"
     combinedDeprecatingFeeds=$(jq -n \
-      --argjson old "$existingDeprecatingFeeds" \
-      --argjson added "$addedDeprecatingFeeds" \
-      --argjson removed "$removedDeprecatingFeedIds" '
-        ($old | map(select(.feedID as $id | ($removed | index($id) | not)))) + $added
+      --slurpfile old "${JQ_TMP_DIR}/existing-feeds.json" \
+      --slurpfile added "${JQ_TMP_DIR}/added-feeds.json" \
+      --slurpfile removed "${JQ_TMP_DIR}/removed-feeds.json" '
+        ($old[0] | map(select(.feedID as $id | ($removed[0] | index($id) | not)))) + $added[0]
         | unique_by(.feedID)
         | sort_by(.feedID)
       ')
@@ -132,11 +149,14 @@ check_data() {
     addedDeprecatingStreams=$(jq '[((.newlyDeprecatedStreams // []) + ((.changedDeprecatedStreams // []) | map(.current)))[] | {feedID, shutdownDate}]' "$NEW_DATA_FILE")
     removedDeprecatingStreamIds=$(jq '[((.resolvedDeprecatedStreams // []) + ((.changedDeprecatedStreams // []) | map(.previous)))[] | .feedID]' "$NEW_DATA_FILE")
 
+    write_jq_input existing-streams <<< "$existingDeprecatingStreams"
+    write_jq_input added-streams <<< "$addedDeprecatingStreams"
+    write_jq_input removed-streams <<< "$removedDeprecatingStreamIds"
     combinedDeprecatingStreams=$(jq -n \
-      --argjson old "$existingDeprecatingStreams" \
-      --argjson added "$addedDeprecatingStreams" \
-      --argjson removed "$removedDeprecatingStreamIds" '
-        ($old | map(select(.feedID as $id | ($removed | index($id) | not)))) + $added
+      --slurpfile old "${JQ_TMP_DIR}/existing-streams.json" \
+      --slurpfile added "${JQ_TMP_DIR}/added-streams.json" \
+      --slurpfile removed "${JQ_TMP_DIR}/removed-streams.json" '
+        ($old[0] | map(select(.feedID as $id | ($removed[0] | index($id) | not)))) + $added[0]
         | unique_by(.feedID)
         | sort_by(.feedID)
       ')
@@ -292,16 +312,26 @@ node <<EOF
 
     // === Build relatedTokens for DATA FEED DEPRECATIONS
     function buildDeprecatingDataFeedTokens(deprecatingFeedItems) {
+      const seen = new Set();
       return deprecatingFeedItems.map(i => {
-        const baseLower = i.baseAsset.toLowerCase();
+        const baseLower = (i.baseAsset || "").toLowerCase();
         return {
           assetName: i.assetName,
           baseAsset: i.baseAsset,
           quoteAsset: i.quoteAsset || "",
           network: i.network,
+          feedID: i.feedID,
+          shutdownDate: i.shutdownDate || "",
           url: i.url,
           iconUrl: \`https://d2f70xi62kby8n.cloudfront.net/tokens/\${baseLower}.webp\`
         };
+      }).filter(t => {
+        // Collapse rows that would render identically (same pair, chain, and shutdown
+        // date). RDD can list several feedIDs that surface as one row in the docs.
+        const key = \`\${t.assetName}|\${t.network}|\${t.shutdownDate}\`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
       }).sort((a, b) => {
         return a.assetName.localeCompare(b.assetName);
       });
@@ -318,6 +348,8 @@ node <<EOF
           baseAsset,
           quoteAsset: i.quoteAsset || "",
           network: i.network,
+          feedID: i.feedID,
+          shutdownDate: i.shutdownDate || "",
           url: i.url,
           iconUrl: \`https://d2f70xi62kby8n.cloudfront.net/tokens/\${baseLower}.webp\`
         };
@@ -329,13 +361,10 @@ node <<EOF
         return (a.assetName || "").localeCompare(b.assetName || "");
       });
     }
-
     // === Now build each group
     const dataFeedsTokens = buildDataFeedTokens(dataFeeds);
     const dataStreamsTokens = buildDataStreamTokens(dataStreams);
     const smartDataTokens  = buildSmartDataTokens(smartData);
-    const deprecatingDataFeedTokens = buildDeprecatingDataFeedTokens(deprecatingItems);
-    const deprecatingDataStreamTokens = buildDeprecatingDataStreamTokens(deprecatingStreamItems);
 
     // === Create new changelog entries
     const newEntries = [];
@@ -383,10 +412,21 @@ node <<EOF
       );
     }
 
-    // If we have newly scheduled deprecations
-    if (deprecatingDataFeedTokens.length > 0) {
-      const networksSet = new Set(deprecatingDataFeedTokens.map(t => t.network));
-      const networksList = [...networksSet];
+    // New deprecations are grouped by shutdown date so each entry carries exactly one
+    // date, which keeps the RSS `date:` category and "on <date>" wording accurate.
+    function groupByShutdownDate(items) {
+      const groups = new Map();
+      for (const item of items) {
+        const key = item.shutdownDate || "";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, group]) => group);
+    }
+
+    for (const group of groupByShutdownDate(deprecatingItems)) {
+      const tokens = buildDeprecatingDataFeedTokens(group);
+      if (tokens.length === 0) continue;
       newEntries.push(
         createChangelogEntry(
           "Data Feeds",
@@ -395,19 +435,18 @@ node <<EOF
             "Data Feeds",
             "Feeds Scheduled For Deprecation",
             "https://docs.chain.link/data-feeds/deprecating-feeds",
-            deprecatingItems
+            group
           ),
-          networksList,
-          deprecatingDataFeedTokens,
+          [...new Set(tokens.map(t => t.network))],
+          tokens,
           DEPRECATION_CHANGELOG_CATEGORY
         )
       );
     }
 
-    // If we have newly scheduled stream deprecations
-    if (deprecatingDataStreamTokens.length > 0) {
-      const networksSet = new Set(deprecatingDataStreamTokens.map(t => t.network));
-      const networksList = [...networksSet];
+    for (const group of groupByShutdownDate(deprecatingStreamItems)) {
+      const tokens = buildDeprecatingDataStreamTokens(group);
+      if (tokens.length === 0) continue;
       newEntries.push(
         createChangelogEntry(
           "Data Streams",
@@ -416,10 +455,10 @@ node <<EOF
             "Data Streams",
             "Deprecating Data Streams",
             "https://docs.chain.link/data-streams/deprecating-streams",
-            deprecatingStreamItems
+            group
           ),
-          networksList,
-          deprecatingDataStreamTokens,
+          [...new Set(tokens.map(t => t.network))],
+          tokens,
           DEPRECATION_CHANGELOG_CATEGORY
         )
       );
@@ -437,6 +476,7 @@ EOF
   npx prettier --write "$CHANGELOG_FILE"
   log "changelog.json updated and formatted."
 
+  rm -rf "$JQ_TMP_DIR"
   log "Done."
 }
 
