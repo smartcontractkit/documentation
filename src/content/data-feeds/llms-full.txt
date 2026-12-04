@@ -936,6 +936,8 @@ SmartData Proof of Reserve and NAV feeds and Exchange Rate feeds typically rely 
 # Deprecation of Chainlink Data Feeds
 Source: https://docs.chain.link/data-feeds/deprecating-feeds
 
+> **Automate deprecation notifications:** Subscribe to the [changelog RSS feed](/changelog/rss.xml) and filter by `change:deprecation` and `topic:Data Feeds`. See [Changelog RSS and automation](/resources/changelog-rss) for filters and example code.
+
 ## Deprecated Feeds
 
 This page contains dynamically generated or component-heavy content.
@@ -5210,7 +5212,7 @@ SDK v2 uses direct account reads instead of Cross-Program Invocation (CPI), resu
 
 ### Complete example
 
-### v1 (Deprecated)
+#### v1 (Deprecated)
 
 ```rust
 use anchor_lang::prelude::*;
@@ -5236,7 +5238,7 @@ pub struct Execute<'info> {
 }
 ```
 
-### v2 (Recommended)
+#### v2 (Recommended)
 
 ```rust
 use anchor_lang::prelude::*;
@@ -7300,7 +7302,7 @@ Here's an example of a single transaction event:
 
 Below are code examples for setting up a listener that monitors the MEV-Share event stream for SVR feed updates. These examples show how to connect to the stream, filter for relevant transactions with the `6fadcf72` function selector, and process incoming events:
 
-### TS
+#### TS
 
 ```ts
 import MevShareClient, { IPendingBundle, IPendingTransaction } from "@flashbots/mev-share-client"
@@ -7318,7 +7320,7 @@ txHandler.close()
 bundleHandler.close()
 ```
 
-### Go
+#### Go
 
 ```go
 import "github.com/flashbots/mev-share-node/mevshare"
@@ -7439,7 +7441,7 @@ The following code samples demonstrate the complete decoding process, including 
 3. Parse the report bytes using the `Report` struct
 4. Access the median observation (the updated price)
 
-### TS
+#### TS
 
 ```ts
 const decodeInterface = new ethers.Interface(EXAMPLE_ABI)
@@ -7486,7 +7488,7 @@ async function processTransaction(pendingTx: IPendingTransaction) {
 }
 ```
 
-### Go
+#### Go
 
 ```go
 decoded, err := hex.DecodeString(strings.TrimPrefix(strings.ToLower(tx.CallData.String()), "0x"))
@@ -7585,7 +7587,7 @@ Once you've detected an SVR update and identified a profitable liquidation oppor
 
 Below are code examples demonstrating how to construct and submit bundles to the Flashbots relay:
 
-### TS
+#### TS
 
 ```ts
 async function sendBackrunBundle(pendingTx: IPendingTransaction) {
@@ -7610,7 +7612,7 @@ async function buildDummyBackrunTx(pendingTx: IPendingTransaction) {
 }
 ```
 
-### Go
+#### Go
 
 ```go
 import "github.com/flashbots/mev-share-node/mevshare"
@@ -7728,6 +7730,21 @@ The Oracle Price comes from the same source as the `lastTradedPrice` field on th
 | Overnight (8:00 PM–4:00 AM ET, Sun–Fri)               | An exponential moving average (EMA) of the overnight equity price                        |
 | Off-hours (8:00 PM Fri–8:00 PM Sun ET, plus holidays) | A smoothed price that follows a composite of perpetual futures venues                    |
 | Session transitions                                   | A short smoothed blend from one source to the next, except pre-market into regular hours |
+
+> **NOTE: NYSE extended trading hours — December 6, 2026**
+>
+> Starting Sunday, December 6, 2026, public US exchanges will trade from 9:00 p.m. ET Sunday through 8:00 p.m. ET
+> Friday, pausing from 8:00–9:00 p.m. ET Monday through Thursday.
+>
+> These feeds work as expected: the Oracle Price calculation continues to use the same regular, extended, and overnight
+> trading sessions, onchain updates continue on deviation and heartbeat as usual, and off-hours pricing derived from
+> perpetual futures markets is unchanged. Chainlink’s 24/7 Smoothed Tokenized Equity Feeds already provide pricing beyond
+> regular exchange hours, and the December 6 launch will not change their names, IDs, schemas, or Chainlink session
+> definitions.
+>
+> After launch, Chainlink will assess data from the newly participating exchanges and incorporate it into the session inputs
+> once it passes QA. Chainlink will give at least 10 days’ notice before changing its market hours definitions. See [Market
+> Hours](/data-streams/market-hours) for current session schedules and the [changelog](/changelog) for the latest updates.
 
 During off-hours, the Oracle Price is referenced to the Friday equity close and follows the perpetual futures price gradually. Short-lived dislocations in thin weekend markets have little effect on it, while sustained moves are followed in full over time.
 
@@ -8942,7 +8959,7 @@ These code examples demonstrate how to read data feeds directly off chain using 
 
 This example uses [web3.js](https://web3js.readthedocs.io/) to retrieve feed data from the [BTC / USD feed](https://sepolia.etherscan.io/address/0x1b44F3514812d835EB1BDB0acB33d3fA3351Ee43) on the Sepolia testnet.
 
-### web3.js
+#### web3.js
 
 ```js
 /**
@@ -9013,7 +9030,7 @@ priceFeed.methods
   })
 ```
 
-### ethers.js
+#### ethers.js
 
 ```js
 /**

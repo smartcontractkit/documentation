@@ -8,6 +8,7 @@ metadata:
 ---
 
 import { FeedList } from "@features/feeds"
+import { Aside } from "@components"
 
 Chainlink Data Streams offers two families for US single-name equities and ETFs: [24/5 streams](/data-streams/rwa-streams/24-5-us-equities-user-guide) and [24/7 streams](/data-streams/rwa-streams/24-7-us-equities). Both cover US equities, but they differ in how sessions are handled, which fields you consume, and what happens when the market is closed.
 
@@ -25,6 +26,24 @@ The table below compares the two families on the details that apply across both:
 | Price fields          | `mid`, `bid`, `ask` per session                                           | TWAP: single `price`<br />Perpetual Markets: `mid`, `bid`, `ask` |
 
 For field-level behavior by product, see the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities).
+
+<Aside type="note" title="NYSE extended trading hours — December 6, 2026">
+  Starting Sunday, December 6, 2026, public US exchanges will trade from 9:00 p.m. ET Sunday through 8:00 p.m. ET
+  Friday, pausing from 8:00–9:00 p.m. ET Monday through Thursday.
+
+Both stream families are unaffected: 24/5 stream hours, names, stream IDs, and schemas are unchanged, and 24/7 streams keep
+publishing continuously with unchanged off-hours pricing. Chainlink’s 24/5 and 24/7 US equity streams already provide
+pricing beyond regular exchange hours, and the December 6 launch will not change their names, IDs, schemas, or Chainlink
+session definitions. Data Streams users should continue using `marketStatus` to select the appropriate regular, extended,
+or overnight stream. Chainlink’s overnight designation will continue to begin at 8:00 p.m. ET, including during the new
+8:00–9:00 p.m. pause.
+
+After launch, Chainlink will assess data from the newly participating exchanges and incorporate it into US equity
+streams once it passes QA. Chainlink will give at least 10 days’ notice before changing its market hours definitions.
+See [Market Hours](/data-streams/market-hours) for current session schedules and the [changelog](/changelog) for the
+latest updates.
+
+</Aside>
 
 ## Which should I use?
 

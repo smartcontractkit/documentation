@@ -359,6 +359,7 @@ package main
 
     expect(result.transformMode).toBe("replacement")
     expect(result.markdown).toContain("## Deprecated Feeds")
+    expect(result.markdown).toContain("Automate deprecation notifications")
   })
 })
 

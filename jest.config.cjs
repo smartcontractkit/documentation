@@ -44,5 +44,7 @@ module.exports = {
     "/\\.vercel/",
     "src/tests/chain-api.test.ts",
     "src/tests/chain-identifier-service.test.ts",
+    // node:test contract tests, run with `npm run test:changelog-aggregate`
+    "src/scripts/changelog/aggregate.test.ts",
   ],
 }
