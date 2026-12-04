@@ -249,9 +249,12 @@ export function buildFeedCategories(
 
   const isCctTokenUpdate = log.topic === "CCIP" && log.name === CCT_TITLE
   for (const item of items) {
-    if (log.topic === "Data Feeds") categories.add(`feed:${item.pair}`)
-    else if (log.topic === "Data Streams") categories.add(`stream:${item.pair}`)
-    else if (log.topic === "SmartData") categories.add(`smartdata:${item.pair}`)
+    // Pair and network are joined in one category so consumers can tell which feed on
+    // which chain is affected when the same pair is deprecated across several networks.
+    const label = item.network ? `${item.pair} (${item.network})` : item.pair
+    if (log.topic === "Data Feeds") categories.add(`feed:${label}`)
+    else if (log.topic === "Data Streams") categories.add(`stream:${label}`)
+    else if (log.topic === "SmartData") categories.add(`smartdata:${label}`)
     else if (isCctTokenUpdate) categories.add(`token:${item.pair}`)
   }
 

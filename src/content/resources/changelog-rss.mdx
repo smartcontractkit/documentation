@@ -42,8 +42,8 @@ The feed keeps the raw `type` and `topic` values and adds prefixed categories th
 | `change:`    | `change:addition`, `change:deprecation`, `change:release`                                             | The stable, high-level change type.                                  |
 | `type:`      | `type:Integration`, `type:Deprecation`, `type:Release`, `type:Update`, `type:Feature`                 | The original changelog type.                                         |
 | `topic:`     | `topic:Data Feeds`, `topic:Data Streams`, `topic:CCIP`, `topic:CRE`, `topic:SmartData`, `topic:Nodes` | The product area.                                                    |
-| `feed:`      | `feed:STG / USD`                                                                                      | An affected Data Feed pair.                                          |
-| `stream:`    | `stream:CBRS / USD`                                                                                   | An affected Data Stream pair.                                        |
+| `feed:`      | `feed:STG / USD (Base)`                                                                               | An affected Data Feed and the network it runs on.                    |
+| `stream:`    | `stream:CBRS / USD (Base)`                                                                            | An affected Data Stream and the network it runs on.                  |
 | `token:`     | `token:XSGD`                                                                                          | A token added to the Cross-Chain Token (CCT) standard.               |
 | `smartdata:` | `smartdata:zTreasury+ NAV`                                                                            | An affected SmartData feed.                                          |
 | `network:`   | `network:Base`, `network:Ethereum`                                                                    | An affected network or chain.                                        |
@@ -67,8 +67,8 @@ The `pubDate` is the announcement date. The `date:` category is the date the cha
   <category>network:Base</category>
   <category>network:Polygon</category>
   <category>date:2026-11-05</category>
-  <category>feed:STG / USD</category>
-  <category>feed:XPT / USD</category>
+  <category>feed:STG / USD (Base)</category>
+  <category>feed:XPT / USD (Polygon)</category>
   <description>...</description>
 </item>
 ```
@@ -88,7 +88,7 @@ The main feed includes the latest 50 entries. For the complete history:
 change:addition AND topic:Data Feeds
 ```
 
-Each affected feed also has a `feed:<pair>` category. Use `network:<network>` to scope the alert to the networks you depend on.
+Each affected feed also has a `feed:<pair> (<network>)` category, so the pair and the network are bound in one value. Filter on `feed:MIMATIC / USD (Optimism)` to catch one pair on one chain instead of matching `feed:` and `network:` separately.
 
 ### New Data Streams
 
@@ -96,7 +96,7 @@ Each affected feed also has a `feed:<pair>` category. Use `network:<network>` to
 change:addition AND topic:Data Streams
 ```
 
-Each affected stream also has a `stream:<pair>` category.
+Each affected stream also has a `stream:<pair> (<network>)` category, using the same pair-and-network format.
 
 ### Deprecations
 
@@ -104,7 +104,9 @@ Each affected stream also has a `stream:<pair>` category.
 change:deprecation
 ```
 
-Narrow the alert with `topic:Data Feeds` or `topic:Data Streams`. Use `date:<YYYY-MM-DD>` to sort by deadline and `network:<network>` for chain-specific shutdowns.
+Narrow the alert with `topic:Data Feeds` or `topic:Data Streams`. Deprecation entries are grouped by shutdown date, so each entry covers a single date and carries a matching `date:<YYYY-MM-DD>` category. Use `network:<network>` for chain-specific shutdowns.
+
+Rows that resolve to the same pair, network, and shutdown date are collapsed, so a pair appears once per network even when several underlying feeds share the same listing.
 
 Some deprecations are written as prose instead of a list, such as a CCIP chain deactivation. Those entries still expose `network:` categories and, when the entry includes a date, a `date:` category.
 

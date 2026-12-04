@@ -312,16 +312,26 @@ node <<EOF
 
     // === Build relatedTokens for DATA FEED DEPRECATIONS
     function buildDeprecatingDataFeedTokens(deprecatingFeedItems) {
+      const seen = new Set();
       return deprecatingFeedItems.map(i => {
-        const baseLower = i.baseAsset.toLowerCase();
+        const baseLower = (i.baseAsset || "").toLowerCase();
         return {
           assetName: i.assetName,
           baseAsset: i.baseAsset,
           quoteAsset: i.quoteAsset || "",
           network: i.network,
+          feedID: i.feedID,
+          shutdownDate: i.shutdownDate || "",
           url: i.url,
           iconUrl: \`https://d2f70xi62kby8n.cloudfront.net/tokens/\${baseLower}.webp\`
         };
+      }).filter(t => {
+        // Collapse rows that would render identically (same pair, chain, and shutdown
+        // date). RDD can list several feedIDs that surface as one row in the docs.
+        const key = \`\${t.assetName}|\${t.network}|\${t.shutdownDate}\`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
       }).sort((a, b) => {
         return a.assetName.localeCompare(b.assetName);
       });
@@ -338,6 +348,8 @@ node <<EOF
           baseAsset,
           quoteAsset: i.quoteAsset || "",
           network: i.network,
+          feedID: i.feedID,
+          shutdownDate: i.shutdownDate || "",
           url: i.url,
           iconUrl: \`https://d2f70xi62kby8n.cloudfront.net/tokens/\${baseLower}.webp\`
         };
@@ -349,13 +361,10 @@ node <<EOF
         return (a.assetName || "").localeCompare(b.assetName || "");
       });
     }
-
     // === Now build each group
     const dataFeedsTokens = buildDataFeedTokens(dataFeeds);
     const dataStreamsTokens = buildDataStreamTokens(dataStreams);
     const smartDataTokens  = buildSmartDataTokens(smartData);
-    const deprecatingDataFeedTokens = buildDeprecatingDataFeedTokens(deprecatingItems);
-    const deprecatingDataStreamTokens = buildDeprecatingDataStreamTokens(deprecatingStreamItems);
 
     // === Create new changelog entries
     const newEntries = [];
@@ -403,10 +412,21 @@ node <<EOF
       );
     }
 
-    // If we have newly scheduled deprecations
-    if (deprecatingDataFeedTokens.length > 0) {
-      const networksSet = new Set(deprecatingDataFeedTokens.map(t => t.network));
-      const networksList = [...networksSet];
+    // New deprecations are grouped by shutdown date so each entry carries exactly one
+    // date, which keeps the RSS `date:` category and "on <date>" wording accurate.
+    function groupByShutdownDate(items) {
+      const groups = new Map();
+      for (const item of items) {
+        const key = item.shutdownDate || "";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, group]) => group);
+    }
+
+    for (const group of groupByShutdownDate(deprecatingItems)) {
+      const tokens = buildDeprecatingDataFeedTokens(group);
+      if (tokens.length === 0) continue;
       newEntries.push(
         createChangelogEntry(
           "Data Feeds",
@@ -415,19 +435,18 @@ node <<EOF
             "Data Feeds",
             "Feeds Scheduled For Deprecation",
             "https://docs.chain.link/data-feeds/deprecating-feeds",
-            deprecatingItems
+            group
           ),
-          networksList,
-          deprecatingDataFeedTokens,
+          [...new Set(tokens.map(t => t.network))],
+          tokens,
           DEPRECATION_CHANGELOG_CATEGORY
         )
       );
     }
 
-    // If we have newly scheduled stream deprecations
-    if (deprecatingDataStreamTokens.length > 0) {
-      const networksSet = new Set(deprecatingDataStreamTokens.map(t => t.network));
-      const networksList = [...networksSet];
+    for (const group of groupByShutdownDate(deprecatingStreamItems)) {
+      const tokens = buildDeprecatingDataStreamTokens(group);
+      if (tokens.length === 0) continue;
       newEntries.push(
         createChangelogEntry(
           "Data Streams",
@@ -436,10 +455,10 @@ node <<EOF
             "Data Streams",
             "Deprecating Data Streams",
             "https://docs.chain.link/data-streams/deprecating-streams",
-            deprecatingStreamItems
+            group
           ),
-          networksList,
-          deprecatingDataStreamTokens,
+          [...new Set(tokens.map(t => t.network))],
+          tokens,
           DEPRECATION_CHANGELOG_CATEGORY
         )
       );

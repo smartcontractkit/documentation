@@ -161,8 +161,23 @@ describe("buildFeedCategories", () => {
       "topic:Data Feeds",
       "network:Base",
       "date:2026-11-05",
-      "feed:STG / USD",
+      "feed:STG / USD (Base)",
     ])
+  })
+
+  it("binds pair and network so the same pair on two chains stays distinct", () => {
+    const categories = buildFeedCategories(
+      { type: "Deprecation", topic: "Data Feeds", name: "Feeds scheduled for deprecation" },
+      [
+        { pair: "MIMATIC / USD", session: null, network: "Arbitrum" },
+        { pair: "MIMATIC / USD", session: null, network: "Avalanche" },
+      ],
+      null
+    )
+
+    expect(categories).toContain("feed:MIMATIC / USD (Arbitrum)")
+    expect(categories).toContain("feed:MIMATIC / USD (Avalanche)")
+    expect(categories).not.toContain("feed:MIMATIC / USD")
   })
 
   it("uses token categories for CCT updates", () => {

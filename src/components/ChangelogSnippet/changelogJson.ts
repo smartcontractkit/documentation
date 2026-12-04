@@ -21,6 +21,8 @@ interface TokenInfo {
   baseAsset?: string
   quoteAsset?: string
   network?: string
+  feedID?: string
+  shutdownDate?: string
   url?: string
   iconUrl?: string
 }
