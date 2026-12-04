@@ -8,7 +8,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "@jest/globals"
 import { buildMarkdownArtifact } from "@lib/markdown/buildMarkdownArtifact.js"
-import { isSunsetDocsPath, SUNSET_PAGES_STAY_IN_SITEMAP } from "../../../config/sunset.js"
+import { getSunsetReplacement, isSunsetDocsPath, SUNSET_PAGES_STAY_IN_SITEMAP } from "../../../config/sunset.js"
 
 const CONTENT_ROOT = path.resolve("src/content")
 // Keep in sync with dynamicContentPaths in the docs agent score config.
@@ -112,12 +112,22 @@ describe("data page markdown visibility", () => {
     }
   })
 
-  // Sunset pages have no markdown by design, so they must not be listed where crawlers expect one.
-  it("keeps sunset data pages, which have no markdown, out of the sitemap", async () => {
+  // Sunset pages serve only a deprecation notice as markdown, never their old data.
+  it.each(sunsetDataPages)("%s serves a deprecation notice instead of its data", async (page) => {
+    const artifact = await buildMarkdownArtifact(page)
+    if (!artifact) throw new Error(`${page} has no markdown variant`)
+    const replacement = getSunsetReplacement(page)
+    if (!replacement) throw new Error(`${page} has no sunset replacement`)
+
+    expect(artifact.transformMode).toBe("replacement")
+    expect(artifact.markdown).toContain(`# ${replacement.name} — Deprecated`)
+    expect(artifact.markdown).toContain(`https://docs.chain.link/${replacement.docsPath}.md`)
+    expect(artifact.markdown).not.toMatch(ADDRESS)
+  })
+
+  // Sunset pages send noindex, so they stay out of the sitemap.
+  it("keeps sunset data pages out of the sitemap", () => {
     expect(sunsetDataPages.length).toBeGreaterThan(0)
-    for (const page of sunsetDataPages) {
-      expect(await buildMarkdownArtifact(page)).toBeNull()
-    }
     expect(SUNSET_PAGES_STAY_IN_SITEMAP).toBe(false)
   })
 })
