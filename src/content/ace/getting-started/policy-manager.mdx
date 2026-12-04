@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Get started as a Policy Manager with Chainlink ACE: create your account, get your PolicyEngine address, integrate your smart contract, configure compliance policies, and test your first policy-protected transaction."
   datePublished: "2026-04-15"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -254,7 +254,7 @@ curl -X POST https://ace.api.chain.link/v1/targets \
       "transferFrom(address,address,uint256)",
       #[any other methods you want to protect]
     ],
-    "desired_default_allow": true,
+    "desired_default_allow": false,
     "metadata": {"contract_type": "ERC-20"},
     "onchain_targets": [
       {
@@ -272,6 +272,12 @@ curl -X POST https://ace.api.chain.link/v1/targets \
 
 Include an entry in `onchain_targets` for every chain where you deployed the contract. Once registered, your target appears in the ACE Platform dashboard under your policy engine.
 
+<Aside type="note" title="Your contract starts closed">
+  Policy engines and targets default to `desired_default_allow: false`. Until you open the target in [step
+  8](#8-open-the-target), every call to a protected function reverts, even with no policy attached. This keeps the
+  contract protected while you configure it.
+</Aside>
+
 For a full description of all fields and options, see [Managing Targets](/ace/guides/policy-manager/manage-targets#register-a-target).
 
 ### 6. Post-setup checklist
@@ -284,11 +290,18 @@ Before creating policies, confirm that every component is in the expected state.
 | PolicyEngine deployed                       | `GET /policy-engines/<ID>` — every `onchain_policy_engines[].status` is `"created"`                      |
 | Extractors active                           | Same response — every `extractor_registrations[].onchain_extractor_registrations[].status` is `"active"` |
 | Contract visible in platform                | Your target contract appears in the ACE Platform dashboard                                               |
+| Target closed                               | `GET /targets/<ID>` — `desired_default_allow` is `false`                                                 |
 
 ### 7. Create and configure policies
 
 From the UI or API, create policy instances and attach them to your contract's protected functions. See [Managing Policies](/ace/guides/policy-manager/manage-policies) for creating and configuring policies, then [Protecting Target Functions](/ace/guides/policy-manager/manage-protections) for attaching them to specific functions on your contracts.
 
-### 8. Test it
+### 8. Open the target
+
+When your protections are in place, set the target's `desired_default_allow` to `true` to open the contract to traffic. Keep the policy engine's default at `false`, so any other contract attached to the engine stays closed. See [Recommended setup flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow) and [Change the default policy result](/ace/guides/policy-manager/manage-targets#change-the-default-policy-result).
+
+Wait until every entry in `onchain_targets` shows `"default_allow": true` and `"status": "created"` before you test.
+
+### 9. Test it
 
 Make a transaction against your protected contract, verify the policy enforces correctly, and check the results in the [Reporting Manager](/ace/concepts/reporting).

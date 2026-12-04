@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Detect, register, view, configure, and archive target contracts in Chainlink ACE using the Platform UI or the Coordinator API."
   datePublished: "2026-04-06"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -50,7 +50,7 @@ curl -X POST https://ace.api.chain.link/v1/targets \
       "transferFrom(address,address,uint256)"
       #[any other methods you want to protect]
     ],
-    "desired_default_allow": true,
+    "desired_default_allow": false,
     "metadata": {"contract_type": "ERC-20"},
     "onchain_targets": [
       {
@@ -73,18 +73,39 @@ curl -X POST https://ace.api.chain.link/v1/targets \
 | `policy_engine_id`      | Yes      | UUID of the policy engine to associate with                   |
 | `protected_methods`     | No       | Array of function signatures that can be protected            |
 | `contract_type_ids`     | No       | Array of contract type UUIDs the target implements            |
-| `desired_default_allow` | No       | Whether to allow transactions by default (default: `true`)    |
+| `desired_default_allow` | No       | Whether to allow transactions by default (default: `false`)   |
 | `onchain_targets`       | No       | Array of objects with `chain_selector` and contract `address` |
 | `metadata`              | No       | Arbitrary JSON metadata (e.g., `{"contract_type": "ERC-20"}`) |
 
 ## Default allow behavior
 
-The **default policy result** controls what happens when a transaction passes through the entire policy chain and no policy explicitly returns Allow or Reject (i.e., every policy returns Continue). This is configured per target contract via the `desired_default_allow` field:
+The **default policy result** decides what happens to a call on a protected function when no policy makes a final decision: either no policy is attached to the function, or every policy returns Continue. A policy that rejects always reverts the call, and a policy that returns Allow always lets it through, whatever the default.
 
-- **`true` (default)** — The transaction is allowed. This is appropriate when you want policies to act as blockers (reject specific cases), and everything else passes through.
-- **`false`** — The transaction is rejected. This is appropriate for allowlist-style enforcement where only explicitly approved transactions proceed.
+- **`false` (default)** — The call is rejected. The target is _closed_: only calls that a policy explicitly allows go through.
+- **`true`** — The call is allowed. The target is _open_: every call goes through unless a policy rejects it.
+
+A default exists at two levels:
+
+- **Policy engine** — The fallback for every target attached to the engine. Set it with `desired_default_allow` on the [policy engine](/ace/guides/policy-manager/manage-engines#default-allow-behavior).
+- **Target** — Overrides the engine default for this target once it is set onchain. Set it with `desired_default_allow` on the target.
+
+Both default to `false`, so a new target rejects every protected call until you open it. A target that ACE detects from its onchain attachment inherits the engine's default.
+
+<Aside type="caution" title="A target with no policies and a default of true is unprotected">
+  With `desired_default_allow` set to `true` and no policy attached to a function, every call to that function goes
+  through. Attach your protections before you open the target.
+</Aside>
 
 For more on how policy evaluation ordering works, see [Policy Ordering & Composition](/ace/concepts/policy-ordering#the-default-result).
+
+### Recommended setup flow
+
+1. **Attach the target to the engine.** Leave `desired_default_allow` at `false`. Every protected call is rejected, so the contract is protected from the start.
+1. **Configure policies and protections.** [Create policy instances](/ace/guides/policy-manager/manage-policies) and [attach them](/ace/guides/policy-manager/manage-protections) to the target's functions. Take as long as you need: calls keep failing closed while you work.
+1. **Go live.** [Set the target's default](#change-the-default-policy-result) to `true` to open the contract to traffic. Your policies keep rejecting the calls they are configured to block.
+1. **Keep the engine default at `false`.** Any other target attached to the engine stays closed until you open it explicitly.
+
+If you prefer allowlist-style enforcement, where only calls that a policy explicitly allows go through, keep the target default at `false` and use a policy that returns Allow, such as the [BypassPolicy](/ace/reference/policy-library/bypass-policy).
 
 ### Change the default policy result
 
@@ -108,12 +129,21 @@ For more on how policy evaluation ordering works, see [Policy Ordering & Composi
           "transfer(address,uint256)",
           "transferFrom(address,address,uint256)"
         ],
-        "desired_default_allow": false,
+        "desired_default_allow": true,
         "metadata": {"contract_type": "ERC-20"}
       }'
     ```
 
-    The Coordinator calls `SetTargetDefaultPolicyAllow` on the PolicyEngine contract for each chain where the target is deployed.
+    The Coordinator calls `setTargetDefaultPolicyAllow` on the PolicyEngine contract for each chain where the target is deployed.
+
+    To confirm the change, retrieve the target with `GET /targets/<TARGET_ID>` and check each entry in `onchain_targets`:
+
+    | Field | Description |
+    | --- | --- |
+    | `default_allow` | The default confirmed onchain. Absent until the first update confirms; until then, the engine's default applies. |
+    | `status` | `update_pending` while the onchain update is in flight, `created` once it confirms, `update_failed` if it failed. |
+
+    While a target has an update in flight (`update_pending`), changing `desired_default_allow` again, removing a chain, merging, or archiving the target returns `409 Conflict`. If the update fails (`update_failed`), `default_allow` keeps the last confirmed value and your next target update retries it.
 
   </Fragment>
 </MethodTabs>
@@ -161,8 +191,8 @@ You can update a target's name, description, contract type, protected methods, d
 
 <Aside type="caution" title="PUT is a full replacement">
   The `PUT /targets/{id}` endpoint **replaces the entire resource** — any field you omit is reset to its default (empty
-  string, empty array, or `true` for `desired_default_allow`). Always include every field you want to keep, not just the
-  ones you are changing.
+  string or empty array). Always include every field you want to keep, not just the ones you are changing. The exception
+  is `desired_default_allow`: if you omit it, the current value is kept.
 </Aside>
 
 <MethodTabs>

@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Create, view, update, and archive target protections to bind policy instances to specific contract functions in Chainlink ACE using the Platform UI or the Coordinator API."
   datePublished: "2026-04-06"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -93,7 +93,8 @@ The `desired_position` determines the order in which policies are evaluated when
 
 - **Position 0** is evaluated first.
 - Policies are evaluated sequentially. If a policy returns **Reject**, the transaction is reverted immediately and remaining policies are not evaluated.
-- If all policies return **Allow**, or if no policy explicitly rejects, the `desired_default_allow` setting on the [target](/ace/guides/policy-manager/manage-targets#default-allow-behavior) determines the outcome.
+- If a policy returns **Allow**, the transaction proceeds immediately and remaining policies are not evaluated.
+- If every policy returns **Continue**, the [default policy result](/ace/guides/policy-manager/manage-targets#default-allow-behavior) determines the outcome. It defaults to reject.
 
 For detailed information on composing effective rulesets, see [Policy Ordering & Composition](/ace/concepts/policy-ordering).
 

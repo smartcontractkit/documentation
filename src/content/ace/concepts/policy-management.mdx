@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Understand ACE Policy Management: how modular, composable onchain policies separate compliance logic from business logic, enabling dynamic rule updates without contract redeployment."
   datePublished: "2026-03-31"
-  lastModified: "2026-10-05"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -90,7 +90,7 @@ Use Allow sparingly — it acts as a bypass. A common pattern is a BypassPolicy 
 
 The policy's check passed, but the decision is deferred to the next policy. The policy's `postRun()` **is** called, and the engine moves to the next policy in the chain.
 
-If the last policy in the chain returns Continue and no policy has given a final verdict, the PolicyEngine applies its **default result**. The default can be configured to either allow or reject — this is set per target contract and can also be set globally for the engine.
+If the last policy in the chain returns Continue and no policy has given a final verdict, the PolicyEngine applies its **default result**. The default can be configured to either allow or reject. It is set on the engine and can be overridden per target contract. Both default to reject, so a new contract is closed until you open it. See [The default result](/ace/concepts/policy-ordering#the-default-result).
 
 Most policies return Continue. This is what makes composability work: each policy handles one concern and passes control forward.
 
