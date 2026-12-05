@@ -110,6 +110,43 @@ jobs:
           echo "Cache miss, installing dependencies..."
           npm ci --prefer-offline --no-audit
 
+  # Job: Validate changelog data before merge
+  validate-changelog:
+    name: Validate changelog
+    needs: [setup]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Restore node_modules
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Ensure Dependencies
+        run: |
+          if [ ! -d "node_modules" ]; then
+            echo "node_modules not found, installing dependencies..."
+            npm ci --prefer-offline --no-audit
+          fi
+
+      - name: Validate changelog data
+        run: npm run validate:changelog
+
+      # Mocked GitHub responses only; pull-request validation never receives a source token.
+      - name: Test product changelog aggregator
+        run: npm run test:changelog-aggregate
+
   # Job 1: Check Solidity Compilation and Solhint
   solidity:
     needs: [setup, changes]

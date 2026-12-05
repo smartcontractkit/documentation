@@ -112,8 +112,7 @@ export default defineConfig({
         const pathname = new URL(page).pathname
         const cleanPath = pathname.endsWith("/") && pathname !== "/" ? pathname.slice(0, -1) : pathname
 
-        // Sunset pages stay listed for now so a crawler can recrawl and read noindex.
-        // Flip SUNSET_PAGES_STAY_IN_SITEMAP to false after a few weeks.
+        // Sunset pages send noindex and have no Markdown variant, so they are not listed.
         if (!SUNSET_PAGES_STAY_IN_SITEMAP && isSunsetDocsPath(cleanPath)) {
           return false
         }

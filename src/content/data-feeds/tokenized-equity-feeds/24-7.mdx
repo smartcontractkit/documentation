@@ -57,6 +57,22 @@ The Oracle Price comes from the same source as the `lastTradedPrice` field on th
 | Off-hours (8:00 PM Fri–8:00 PM Sun ET, plus holidays) | A smoothed price that follows a composite of perpetual futures venues                    |
 | Session transitions                                   | A short smoothed blend from one source to the next, except pre-market into regular hours |
 
+<Aside type="note" title="NYSE extended trading hours — December 6, 2026">
+  Starting Sunday, December 6, 2026, public US exchanges will trade from 9:00 p.m. ET Sunday through 8:00 p.m. ET
+  Friday, pausing from 8:00–9:00 p.m. ET Monday through Thursday.
+
+These feeds work as expected: the Oracle Price calculation continues to use the same regular, extended, and overnight
+trading sessions, onchain updates continue on deviation and heartbeat as usual, and off-hours pricing derived from
+perpetual futures markets is unchanged. Chainlink’s 24/7 Smoothed Tokenized Equity Feeds already provide pricing beyond
+regular exchange hours, and the December 6 launch will not change their names, IDs, schemas, or Chainlink session
+definitions.
+
+After launch, Chainlink will assess data from the newly participating exchanges and incorporate it into the session inputs
+once it passes QA. Chainlink will give at least 10 days’ notice before changing its market hours definitions. See [Market
+Hours](/data-streams/market-hours) for current session schedules and the [changelog](/changelog) for the latest updates.
+
+</Aside>
+
 During off-hours, the Oracle Price is referenced to the Friday equity close and follows the perpetual futures price gradually. Short-lived dislocations in thin weekend markets have little effect on it, while sustained moves are followed in full over time.
 
 The off-hours price is built from perpetual futures, not from spot trading in the underlying shares or from secondary market prices of the tokens themselves.
