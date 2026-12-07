@@ -32,6 +32,10 @@ export interface Frontmatter {
   fmLastModified?: string
   /** SDK language */
   sdkLang?: string
+  /** Top-level frontmatter `description`, when it is a single-line quoted string */
+  fmDescription?: string
+  /** The "What's next" links from frontmatter `whatsnext`, as [label, url] pairs in source order */
+  whatsNext?: [string, string][]
 }
 
 /**
@@ -62,6 +66,8 @@ export interface ComponentContext {
   targetLanguage?: string
   /** Product docs context (for example, "cre"), used by product-scoped components */
   productContext?: string
+  /** Statically evaluable `export const` values of the page, by name */
+  staticScope?: ReadonlyMap<string, unknown>
   /** Unified processor instance */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   processor: any
@@ -125,7 +131,7 @@ export interface CodeBlock {
 export type MarkdownArtifact = {
   requestPath: string
   routeKind: "normal" | "special" | "selector" | "redirect"
-  transformMode: "normal" | "sanitized" | "fallback" | "replacement"
+  transformMode: "normal" | "sanitized" | "fallback"
   sourcePath?: string
   markdown: string
 }
