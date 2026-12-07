@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals"
-import { existsSync, readFileSync } from "fs"
-import { join } from "path"
+import { existsSync, readFileSync, readdirSync } from "fs"
+import { join, relative } from "path"
 import { toContentEntryId } from "~/lib/ccip/contentPathMapping.js"
 import { ccipRedirects } from "./ccip.js"
 
@@ -47,6 +47,43 @@ describe("CCIP redirects", () => {
   it("keeps CCIP sources out of redirects.json (meta-refresh pages)", () => {
     const leftovers = redirectsJsonSources.filter((source) => source === "/ccip" || source.startsWith("/ccip/"))
     expect(leftovers).toEqual([])
+  })
+
+  it("has no internal links to a redirect source (they have no static file, so linkcheck fails)", () => {
+    // Links only: href="/ccip/...", markdown ](/ccip/...), or absolute https://docs.chain.link/ccip/... URLs.
+    const linkPattern =
+      /(?:href=\{?["'`]|\]\(|https:\/\/docs\.chain\.link)(\/ccip(?:\/[A-Za-z0-9_.-]+)*)\/?(?=[#?"'`)\s\]]|$)/g
+    // Generated files, tests, redirect tables, and component READMEs (not served) are skipped.
+    const skip =
+      /(llms[^/]*\.txt$|\.test\.tsx?$|\.snap$|\/config\/redirects\/|\/generated\/|redirects\.json$|README\.md$)/
+    const exts = /\.(mdx?|astro|tsx?|json)$/
+
+    const files: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name)
+        if (entry.isDirectory()) walk(path)
+        else if (exts.test(entry.name) && !skip.test(path)) files.push(path)
+      }
+    }
+    walk(join(ROOT, "src"))
+    files.push(join(ROOT, "public/changelog.json"))
+
+    const offenders: string[] = []
+    for (const file of files) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          for (const match of line.matchAll(linkPattern)) {
+            if (sources.has(match[1])) {
+              offenders.push(
+                `${relative(ROOT, file)}:${index + 1} ${match[1]} -> ${ccipRedirects[match[1]].destination}`
+              )
+            }
+          }
+        })
+    }
+    expect(offenders).toEqual([])
   })
 
   it("sends CCIP Tools redirects to canonical landing pages", () => {
