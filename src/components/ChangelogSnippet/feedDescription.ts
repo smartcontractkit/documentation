@@ -2,12 +2,13 @@ import DOMPurify from "isomorphic-dompurify"
 
 // Equity streams share a pair name across trading sessions; the session is only in the URL
 const SESSIONS = [
-  { pattern: /regularhours/i, label: "Regular Hours" },
-  { pattern: /extendedhours/i, label: "Extended Hours" },
-  { pattern: /overnighthours/i, label: "Overnight Hours" },
+  { pattern: /regular[\s_-]?hours/i, label: "Regular Hours" },
+  { pattern: /extended[\s_-]?hours/i, label: "Extended Hours" },
+  { pattern: /overnight[\s_-]?hours/i, label: "Overnight Hours" },
 ]
 
 const TEXT_NODE = 3
+const LOCALE = "en"
 
 interface ListEntry {
   item: Element
@@ -17,7 +18,7 @@ interface ListEntry {
 }
 
 const compareEntries = (a: ListEntry, b: ListEntry) =>
-  a.pair.localeCompare(b.pair) || a.sessionRank - b.sessionRank || a.network.localeCompare(b.network)
+  a.pair.localeCompare(b.pair, LOCALE) || a.sessionRank - b.sessionRank || a.network.localeCompare(b.network, LOCALE)
 
 /**
  * Converts a changelog description into HTML that renders in RSS readers.
@@ -40,7 +41,8 @@ export function toFeedDescription(html: string): string {
     const network = entry.querySelector(".log-item__data-entry-info2")?.textContent?.trim() ?? ""
 
     const sessionRank = SESSIONS.findIndex(({ pattern }) => pattern.test(link?.getAttribute("href") ?? ""))
-    const label = sessionRank === -1 ? pair : `${pair} (${SESSIONS[sessionRank].label})`
+    const session = sessionRank === -1 ? null : SESSIONS[sessionRank].label
+    const label = session && !pair.endsWith(`(${session})`) ? `${pair} (${session})` : pair
 
     const item = doc.createElement("li")
     if (link) {
@@ -74,6 +76,15 @@ export function toFeedDescription(html: string): string {
 
   for (const [list, entries] of lists) {
     list.append(...entries.sort(compareEntries).map(({ item }) => item))
+  }
+
+  // "Newly supported tokens: XSGD, XUSD" repeats the list that follows. Keep the
+  // label, drop the inline names, and let the linked list carry the details.
+  for (const paragraph of fragment.querySelectorAll("p")) {
+    const text = paragraph.textContent?.trim() ?? ""
+    if (/^Newly supported tokens:\s*\S/i.test(text) && paragraph.nextElementSibling?.tagName === "UL") {
+      paragraph.textContent = "Newly supported tokens:"
+    }
   }
 
   const container = doc.createElement("div")

@@ -30,6 +30,8 @@ async function cleanup() {
     `${FUNCTION_DIR}/public/default-og-image.png`,
     // `${FUNCTION_DIR}/public/samples`, // Kept for API route access
     `${FUNCTION_DIR}/public/changelog.json`,
+    `${FUNCTION_DIR}/public/product-changelogs.json`,
+    `${FUNCTION_DIR}/public/release-notes.json`,
   ]
 
   for (const item of itemsToRemove) {

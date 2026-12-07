@@ -92,7 +92,7 @@ When the `Router` forwards `OnRamp_Send`, the `OnRamp`:
 
 The `OnRamp` also handles fee withdrawal (`OnRamp_WithdrawFeeTokens`, permissionless), dynamic config updates (owner-only), destination chain config updates (owner-only), and allowlist updates (allowlist admin or owner).
 
-## SendExecutor\{id\}
+## `SendExecutor{id}`
 
 The `SendExecutor{id}` is an ephemeral contract deployed by the `OnRamp` once per outgoing message. Its address is deterministically derived from the `OnRamp`'s address and a randomly generated `id`, so the `OnRamp` can authenticate replies without storing any state.
 
@@ -170,7 +170,7 @@ The `OffRamp` includes an `OffRamp_ManuallyExecute` handler that follows the sam
 
 The `OffRamp` accepts `OffRamp_UpdateCursedSubjects` exclusively from the address stored as `rmnRouter` in its `deployables` storage (which is the `Router` address). When received, it overwrites the local `CursedSubjects` replica. This is the only mechanism by which the curse state is updated in the `OffRamp`.
 
-## MerkleRoot\{id\}
+## `MerkleRoot{id}`
 
 The `MerkleRoot{id}` is an ephemeral contract deployed once per committed Merkle root by the `OffRamp`. Its address is deterministic, derived from the `OffRamp`'s address and the Merkle root value itself.
 
@@ -180,7 +180,7 @@ The `MerkleRoot{id}` is an ephemeral contract deployed once per committed Merkle
 - Accepts `MerkleRoot_MarkState` from the `OffRamp` to transition a message to `Success` or `Failure`. Increments a delivered count on `Success`. When delivered count equals the total expected messages, the `MerkleRoot{id}` freezes and returns its balance to the `OffRamp`.
 - Is never directly redeployed; if a root's `MerkleRoot{id}` was destroyed (all messages succeeded) and a retry attempt arrives, the address will not exist and the message will bounce.
 
-## ReceiveExecutor\{id\}
+## `ReceiveExecutor{id}`
 
 The `ReceiveExecutor{id}` is an ephemeral contract deployed (or reused on retry) by the `OffRamp` per incoming message. Its address is deterministic, derived from the `OffRamp`'s address, the `messageId`, and the `sourceChainSelector`.
 

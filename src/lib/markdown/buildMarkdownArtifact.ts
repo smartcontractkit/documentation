@@ -128,6 +128,8 @@ export async function transformPageBodyToMarkdown(
     return {
       transformMode: "replacement",
       markdown: `
+> **Automate deprecation notifications:** Subscribe to the [changelog RSS feed](/changelog/rss.xml) and filter by \`change:deprecation\` and \`topic:Data Feeds\`. See [Changelog RSS and automation](/resources/changelog-rss) for filters and example code.
+
 ## Deprecated Feeds
 
 This page contains dynamically generated or component-heavy content.
