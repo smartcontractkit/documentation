@@ -47,19 +47,28 @@ import {
   handleProductOnly,
   handleProductSection,
   handleRequiredRole,
+  handleLandingComponent,
+  handleMarketPricingRiskTiers,
+  handleStreamsPage,
+  handleReportSchemaTabs,
+  handleStaticMarkdownComponent,
+  isStaticMarkdownComponent,
+  isLandingComponent,
+  collectStaticScope,
   loadCcipCommonMapping,
   replaceNode,
   staticEstreeValue,
+  type StaticScope,
 } from "./componentHandlers.js"
 import fs from "fs"
 import path from "path"
 import { removeLeadingMdxFrontmatter } from "./sourceScanners.js"
 
-function staticMdxString(value: unknown): string | undefined {
+function staticMdxString(value: unknown, scope?: StaticScope): string | undefined {
   const expression = (
     value as { data?: { estree?: { body?: { expression?: Parameters<typeof staticEstreeValue>[0] }[] } } } | undefined
   )?.data?.estree?.body?.[0]?.expression
-  const staticValue = staticEstreeValue(expression)
+  const staticValue = staticEstreeValue(expression, scope)
   return typeof staticValue === "string" ? staticValue : undefined
 }
 
@@ -172,8 +181,10 @@ export async function transformMarkdown(
         markdown,
         targetLanguage,
         productContext,
+        staticScope: collectStaticScope(tree),
         processor,
       }
+      const scope = context.staticScope as StaticScope
 
       const projectNode = (node: Node, index: number | undefined, parent: Parent | undefined) => {
         if (!parent || typeof index !== "number") return
@@ -328,6 +339,26 @@ export async function transformMarkdown(
           return handleFragment(node as MdxJsxNode, parent, index)
         }
 
+        if (node.type === "mdxJsxFlowElement" && isStaticMarkdownComponent((node as MdxJsxNode).name)) {
+          return handleStaticMarkdownComponent(node as MdxJsxNode, parent, index, context)
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "ReportSchemaTabs") {
+          return handleReportSchemaTabs(node as MdxJsxNode, parent, index, context)
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "StreamsPage") {
+          return handleStreamsPage(node as MdxJsxNode, parent, index, context)
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "MarketPricingRiskTiers") {
+          return handleMarketPricingRiskTiers(node as MdxJsxNode, parent, index, context)
+        }
+
+        if (node.type === "mdxJsxFlowElement" && isLandingComponent((node as MdxJsxNode).name)) {
+          return handleLandingComponent(node as MdxJsxNode, parent, index, context)
+        }
+
         // Handle DocCards
         if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "DocCards") {
           return handleDocCards(node as MdxJsxNode, parent, index)
@@ -338,14 +369,16 @@ export async function transformMarkdown(
           return handleDocCard(node as MdxJsxNode, parent, index)
         }
 
+        if (
+          (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
+          (node as MdxJsxNode).name === "CopyText"
+        ) {
+          return handleCopyText(node as MdxJsxNode, parent, index)
+        }
+
         // Handle MDX JSX text elements
         if (node.type === "mdxJsxTextElement") {
           const nodeName = (node as MdxJsxNode).name
-
-          // Handle CopyText
-          if (nodeName === "CopyText") {
-            return handleCopyText(node as MdxJsxNode, parent, index)
-          }
 
           // Handle <div> tags (often used for styling in tables)
           if (nodeName === "div" && (node as Parent).children) {
@@ -365,7 +398,9 @@ export async function transformMarkdown(
           if (nodeName === "a") {
             const hrefAttribute = mdxNode.attributes?.find((attribute) => attribute.name === "href")
             const href =
-              typeof hrefAttribute?.value === "string" ? hrefAttribute.value : staticMdxString(hrefAttribute?.value)
+              typeof hrefAttribute?.value === "string"
+                ? hrefAttribute.value
+                : staticMdxString(hrefAttribute?.value, scope)
             if (href !== undefined) {
               return replaceNode(mdxNode, parent, index, [
                 { type: "link", url: href, children } as Parent & { url: string },
@@ -379,7 +414,7 @@ export async function transformMarkdown(
             for (const child of children) {
               if (child.type === "text") value += String((child as Literal).value)
               else if (child.type === "mdxTextExpression" || child.type === "mdxFlowExpression") {
-                value += staticMdxString(child) ?? ""
+                value += staticMdxString(child, scope) ?? ""
               }
             }
             return replaceNode(mdxNode, parent, index, [{ type: "inlineCode", value } as Literal])
@@ -387,6 +422,10 @@ export async function transformMarkdown(
 
           if (nodeName === "b" || nodeName === "strong") {
             return replaceNode(mdxNode, parent, index, [{ type: "strong", children } as Parent])
+          }
+
+          if (nodeName === "em" || nodeName === "i") {
+            return replaceNode(mdxNode, parent, index, [{ type: "emphasis", children } as Parent])
           }
 
           if (nodeName === "ul") {
@@ -414,6 +453,7 @@ export async function transformMarkdown(
             nodeName === "span" ||
             nodeName === "p" ||
             nodeName === "div" ||
+            nodeName === "center" ||
             nodeName === "table" ||
             nodeName === "thead" ||
             nodeName === "tbody" ||
@@ -432,7 +472,7 @@ export async function transformMarkdown(
         }
 
         if (node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
-          const value = staticMdxString(node)
+          const value = staticMdxString(node, scope)
           if (value === undefined) return replaceNode(node, parent, index, [])
           if (node.type === "mdxFlowExpression" && !value.trim()) return replaceNode(node, parent, index, [])
           if (node.type === "mdxTextExpression" && value === " ") return replaceInlineJsxSpace(parent, index)

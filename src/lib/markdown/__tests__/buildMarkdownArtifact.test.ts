@@ -354,12 +354,14 @@ package main
     })
   })
 
-  it("reports the deprecating feeds replacement branch", async () => {
-    const result = await transformPageBodyToMarkdown("ignored", "/virtual/data-feeds/deprecating-feeds.mdx")
+  it("renders the deprecating feeds page through the normal FeedPage projection", async () => {
+    const artifact = await buildMarkdownArtifact("data-feeds/deprecating-feeds")
 
-    expect(result.transformMode).toBe("replacement")
-    expect(result.markdown).toContain("## Deprecated Feeds")
-    expect(result.markdown).toContain("Automate deprecation notifications")
+    expect(artifact?.transformMode).toBe("normal")
+    expect(artifact?.markdown).toContain("Automate deprecation notifications")
+    expect(artifact?.markdown).toContain("The smart contract ecosystem is constantly evolving.")
+    expect(artifact?.markdown).toContain("[data-feeds-user-notifications channel](https://discord.gg/Dqy5N9UbsR)")
+    expect(artifact?.markdown).toContain("Live values such as feed contract addresses are not inlined here.")
   })
 })
 

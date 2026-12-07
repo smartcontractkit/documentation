@@ -5,6 +5,7 @@ import type { MarkdownArtifact, TransformConfig } from "./types.js"
 import { extractFrontmatter, getIsoStringOrUndefined, toCanonicalUrl, toContentRelative } from "./utils.js"
 import { isSunsetDocsPath } from "../../config/sunset.js"
 import { withSolutionLayoutContent } from "./solutionContent.js"
+import { apiVersionBannerLines } from "./versionBanner.js"
 
 const SITE_BASE = "https://docs.chain.link"
 const CONTENT_ROOT = path.resolve("src/content")
@@ -112,22 +113,6 @@ export async function transformPageBodyToMarkdown(
   mdxAbsPath: string,
   options: Pick<Partial<TransformConfig>, "siteBase" | "targetLanguage" | "productContext" | "onDropComponent"> = {}
 ): Promise<TransformOutcome> {
-  if (mdxAbsPath.includes("data-feeds/deprecating-feeds")) {
-    return {
-      transformMode: "replacement",
-      markdown: `
-> **Automate deprecation notifications:** Subscribe to the [changelog RSS feed](/changelog/rss.xml) and filter by \`change:deprecation\` and \`topic:Data Feeds\`. See [Changelog RSS and automation](/resources/changelog-rss) for filters and example code.
-
-## Deprecated Feeds
-
-This page contains dynamically generated or component-heavy content.
-
-For the full and most up-to-date information, see:
-https://docs.chain.link/data-feeds/deprecating-feeds
-`.trim(),
-    }
-  }
-
   const transformOptions = {
     siteBase: options.siteBase ?? SITE_BASE,
     targetLanguage: options.targetLanguage,
@@ -217,7 +202,7 @@ async function buildMarkdownArtifactFromPath(
   if (!sourcePath) return null
 
   const raw = await fs.readFile(sourcePath, "utf-8")
-  const { body, fmTitle, fmLastModified } = extractFrontmatter(raw)
+  const { body, fmTitle, fmLastModified, fmDescription, whatsNext } = extractFrontmatter(raw)
   const transformed = await transformPageBodyToMarkdown(body, sourcePath, {
     siteBase: SITE_BASE,
     targetLanguage: options.lang,
@@ -238,15 +223,58 @@ async function buildMarkdownArtifactFromPath(
     "",
     LLMS_DIRECTIVE,
     "",
+    ...apiVersionBannerLines(requestPath),
+    // CRE template pages show the template's description in their hero.
+    ...(isCreTemplateSource(relFromContent) && fmDescription ? [fmDescription, ""] : []),
   ]
+  // The /cre-templates hub lists every template; its markdown is the cre/templates guide plus that list.
+  const hubLines = requestPath === "cre-templates" ? await creTemplatesHubLines() : []
 
   return {
     requestPath,
     routeKind,
     transformMode: transformed.transformMode,
     sourcePath: relFromContent,
-    markdown: [...headerLines, transformed.markdown.trim()].join("\n"),
+    markdown: [...headerLines, transformed.markdown.trim(), ...hubLines, ...whatsNextLines(whatsNext)].join("\n"),
   }
+}
+
+function isCreTemplateSource(relFromContent: string): boolean {
+  return relFromContent.split(/[\\/]/)[0] === "cre-templates"
+}
+
+/** Every CRE template, newest first, as the /cre-templates hub lists them. */
+async function creTemplatesHubLines(): Promise<string[]> {
+  const dir = path.join(CONTENT_ROOT, "cre-templates")
+  let files: string[]
+  try {
+    files = (await fs.readdir(dir)).filter((file) => /\.mdx?$/.test(file))
+  } catch {
+    return []
+  }
+  const templates = await Promise.all(
+    files.map(async (file) => {
+      const raw = await fs.readFile(path.join(dir, file), "utf-8")
+      const { fmTitle, fmDescription } = extractFrontmatter(raw)
+      const published = raw.match(/^datePublished:\s*"?([^"\n]+)"?\s*$/m)?.[1] ?? ""
+      return { id: file.replace(/\.mdx?$/, ""), title: fmTitle, description: fmDescription, published }
+    })
+  )
+  const items = templates
+    .flatMap(({ title, ...rest }) => (title ? [{ ...rest, title }] : []))
+    .sort((a, b) => b.published.localeCompare(a.published))
+    .map(
+      ({ id, title, description }) =>
+        `- [${title.replace(/([\\[\]])/g, "\\$1")}](/cre-templates/${id})${description ? `: ${description}` : ""}`
+    )
+  return items.length > 0 ? ["", "## All templates", "", ...items, ""] : []
+}
+
+/** The "What's next" section that the page layouts render from frontmatter `whatsnext`. */
+function whatsNextLines(whatsNext: [string, string][] | undefined): string[] {
+  if (!whatsNext?.length) return []
+  const escapeLabel = (label: string) => label.replace(/([\\[\]])/g, "\\$1")
+  return ["", "## What's next", "", ...whatsNext.map(([label, url]) => `- [${escapeLabel(label)}](${url})`), ""]
 }
 
 async function findContentFile(cleanPath: string): Promise<string | null> {
