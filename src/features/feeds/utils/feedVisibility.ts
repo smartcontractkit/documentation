@@ -73,6 +73,22 @@ export function isCoinbaseTokenizedEquityFeed(feed: any): boolean {
 }
 
 /**
+ * Returns true for the 24/5 wrapped xStocks tokenized equity feeds, which the
+ * RDD publishes under the `primaryTokenizedPrice` product type as
+ * "Wrapped <Asset> xStock" on X Layer, Monad, and Ink.
+ *
+ * The product type check keeps out related xStocks products that also carry
+ * "xStock" in the asset name: the 24/7 feeds (`247`) on Optimism and the
+ * Datalink multiplier feeds (`TokenizedPrice`) on Arbitrum.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function isXstocksTokenizedEquityFeed(feed: any): boolean {
+  if (feed.docs?.productTypeCode !== "primaryTokenizedPrice") return false
+  const assetName = (feed.assetName || feed.docs?.assetName || "").toLowerCase()
+  return assetName.includes("xstock")
+}
+
+/**
  * Returns true when the feed's contract address should be hidden and replaced
  * with the data-feeds contact email in the UI.
  */
@@ -244,15 +260,16 @@ export function isFeedVisible(
   } else if (isRates) {
     isVisible = feed.docs?.productType === "Rates" || feed.docs?.productSubType === "Realized Volatility"
   } else if (isTokenizedEquity) {
-    // Tokenized equity feeds (Ondo and other providers)
+    // Tokenized equity feeds (Ondo, Robinhood, Coinbase, xStocks)
     // Only show true tokenized equity feeds (primaryTokenizedPrice) on this page.
     // Generic equity price feeds (e.g. RefPrice) are excluded — they are not
-    // tokenized equity instruments and should not appear here.
+    // tokenized equity instruments and should not appear here. xStocks feeds
+    // carry assetClass "TokenizedEquities" rather than "Equity"/"Equities".
     const assetClass = feed.docs?.assetClass
     const is247TokenizedEquity = options.show247TokenizedEquity === true && is247TokenizedEquityFeed(feed)
     isVisible =
       is247TokenizedEquity ||
-      ((assetClass === "Equity" || assetClass === "Equities") &&
+      ((assetClass === "Equity" || assetClass === "Equities" || assetClass === "TokenizedEquities") &&
         feed.contractType !== "verifier" &&
         feed.docs?.productTypeCode === "primaryTokenizedPrice")
   } else if (isExtendedHours) {
@@ -338,6 +355,10 @@ export function isFeedVisible(
 
     if (provider === "coinbase") {
       if (!isCoinbaseTokenizedEquityFeed(feed)) return false
+    }
+
+    if (provider === "xstocks") {
+      if (!isXstocksTokenizedEquityFeed(feed)) return false
     }
   }
 
