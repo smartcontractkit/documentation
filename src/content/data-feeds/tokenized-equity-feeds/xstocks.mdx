@@ -1,0 +1,83 @@
+---
+section: dataFeeds
+date: "Last Modified"
+title: "xStocks"
+metadata:
+  title: "xStocks Tokenized Equity Feeds | Chainlink Data Feeds"
+  description: "Learn about Chainlink tokenized equity feeds for wrapped xStocks tokens, including the price calculation, the multiplier read from the wrapped token contract, and how corporate actions affect the feed."
+  keywords:
+    [
+      "xStocks",
+      "Wrapped xStocks",
+      "Tokenized Equities",
+      "Multiplier",
+      "convertToAssets",
+      "ERC-4626",
+      "Corporate Actions",
+    ]
+whatsnext:
+  {
+    "View Provider Catalog": "/data-feeds/tokenized-equity-feeds/providers",
+    "Learn about tokenized equity feeds": "/data-feeds/tokenized-equity-feeds",
+    "Learn about 24/7 Smoothed feeds": "/data-feeds/tokenized-equity-feeds/24-7",
+    "Find Price Feed Addresses": "/data-feeds/price-feeds/addresses",
+  }
+---
+
+import { Aside } from "@components"
+import TokenizedEquityFeeds from "@features/tokenized-equity-feeds/common/TokenizedEquityFeeds.astro"
+import { FeedList } from "@features/feeds"
+
+<TokenizedEquityFeeds section="tokenizedEquityNote" />
+
+Chainlink provides tokenized equity feeds for wrapped xStocks tokens on X Layer, Monad, and Ink (for example, `wQQQx` and `wINTCx`). Each feed reports the value of one wrapped token by combining the underlying equity's market price with a multiplier read from the wrapped token contract.
+
+These feeds use the standard Chainlink V3 aggregator interface (`latestRoundData()`), so consumers read the published price through the proxy in the same way as a crypto price feed.
+
+## Available xStocks feeds
+
+The following table shows the available xStocks tokenized equity feeds. Use the network selector to view feeds on other chains.
+
+<FeedList client:idle initialNetwork="xlayer" dataFeedType="tokenizedEquity" tokenizedEquityProvider="xstocks" />
+
+## Price calculation
+
+xStocks feeds calculate the token price using the following formula:
+
+```
+Token Price = Underlying Equity Market Price × Multiplier
+```
+
+Where:
+
+- **Underlying Equity Market Price**: Sourced from Chainlink's 24/5 equity price feeds, which aggregate data across regular, pre-market, post-market, and overnight trading sessions.
+- **Multiplier**: Read from `convertToAssets()` on the wrapped xStocks token contract on Ethereum. The wrapped token follows an ERC-4626 style vault design, and `convertToAssets()` returns the amount of the underlying xStocks asset that one whole wrapped token converts to. The multiplier uses 18 decimals.
+
+The multiplier is read from Ethereum for every xStocks feed, regardless of the chain where the feed is deployed. The price and the multiplier are each read on every update cycle.
+
+## Corporate action handling
+
+xStocks feeds do not pause. The feed does not read a pause flag from the xStocks token contracts, so it continues to publish a price before, during, and after a corporate action.
+
+Corporate actions such as stock splits are coordinated by xStocks as the asset issuer. Chainlink does not provide corporate action calendar data. When a corporate action takes effect, the wrapped token's `convertToAssets()` value and the underlying equity market price can update at different times. For example, the multiplier may change at the issuer's activation time while the underlying market is closed, and the equity price only adjusts when the market reopens. Until both values reflect the event, the published token price can be incorrect.
+
+<Aside type="caution" title="Plan for corporate actions">
+  Because xStocks feeds keep publishing through corporate actions, integrators are responsible for guarding their
+  protocol around these events:
+
+- Track xStocks corporate action announcements for the assets you support.
+- Treat each corporate action as a maintenance window. Pause or limit borrowing, liquidations, and trading for the affected asset, then resume only after the published price is consistent with the post-event market.
+- Apply deviation and staleness checks that fit your use case.
+
+</Aside>
+
+## Off-hours and session behavior
+
+xStocks feeds follow the standard 24/5 tokenized equity behavior (regular, pre-market, post-market, and overnight sessions):
+
+- **Off-hours / closed sessions**: When underlying equity markets are closed (weekends, holidays, thin overnight windows), the feed holds the last close even though the contract remains callable via `latestRoundData()`. These feeds do not have heartbeats during off-hours.
+- **Staleness checks**: Integrators should read `updatedAt` and implement staleness bounds appropriate to their use case.
+
+Some xStocks assets also have [24/7 Smoothed](/data-feeds/tokenized-equity-feeds/24-7) feeds that publish during weekends and other off-hours periods.
+
+See [Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds) for the shared behavioral model across providers.
