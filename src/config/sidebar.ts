@@ -1351,6 +1351,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
                     { title: "Ondo Finance", url: "data-feeds/tokenized-equity-feeds/ondo" },
                     { title: "Robinhood", url: "data-feeds/tokenized-equity-feeds/robinhood" },
                     { title: "Coinbase", url: "data-feeds/tokenized-equity-feeds/coinbase" },
+                    { title: "xStocks", url: "data-feeds/tokenized-equity-feeds/xstocks" },
                   ],
                 },
               ],

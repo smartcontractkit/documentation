@@ -17,7 +17,8 @@ const {
   matchesIndexStreamFilter,
   is24x5StreamFeed,
 } = await import("./feedMetadata.ts")
-const { isFeedVisible, shouldHideAddress, shouldHideStreamFeedId } = await import("./feedVisibility.ts")
+const { isFeedVisible, isXstocksTokenizedEquityFeed, shouldHideAddress, shouldHideStreamFeedId } =
+  await import("./feedVisibility.ts")
 
 const verifierStream = (docs: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
   contractType: "verifier",
@@ -402,5 +403,75 @@ describe("matches247StreamFilter", () => {
 
     expect(matches247StreamFilter(perps, true, "perps")).toBe(true)
     expect(matches247StreamFilter(twap, true, "perps")).toBe(false)
+  })
+})
+
+describe("isXstocksTokenizedEquityFeed", () => {
+  it("matches 24/5 wrapped primary xStocks feeds from the RDD", () => {
+    expect(
+      isXstocksTokenizedEquityFeed({
+        assetName: "Wrapped QQQ xStock",
+        docs: { productTypeCode: "primaryTokenizedPrice", productSubType: "calculatedPrice" },
+      })
+    ).toBe(true)
+    expect(
+      isXstocksTokenizedEquityFeed({
+        assetName: "Wrapped Intel Corp xStock",
+        docs: { productTypeCode: "primaryTokenizedPrice" },
+      })
+    ).toBe(true)
+  })
+
+  it("falls back to docs.assetName", () => {
+    expect(
+      isXstocksTokenizedEquityFeed({
+        docs: { productTypeCode: "primaryTokenizedPrice", assetName: "Wrapped NVIDIA xStock" },
+      })
+    ).toBe(true)
+  })
+
+  it("excludes 24/7, Datalink, and other-issuer feeds", () => {
+    // 24/7 smoothed xStocks on Optimism use productTypeCode "247".
+    expect(isXstocksTokenizedEquityFeed({ assetName: "Wrapped QQQ xStock", docs: { productTypeCode: "247" } })).toBe(
+      false
+    )
+    // Datalink multiplier feeds on Arbitrum use productTypeCode "TokenizedPrice".
+    expect(
+      isXstocksTokenizedEquityFeed({ assetName: "NVIDIA xStock", docs: { productTypeCode: "TokenizedPrice" } })
+    ).toBe(false)
+    // Other issuers are excluded even when they share the primary product type.
+    expect(
+      isXstocksTokenizedEquityFeed({
+        assetName: "Coinbase Tokenized Equity",
+        docs: { productTypeCode: "primaryTokenizedPrice" },
+      })
+    ).toBe(false)
+  })
+})
+
+describe("isFeedVisible for 24/5 xStocks tokenized equity feeds", () => {
+  const xstocksFeed = {
+    contractType: "aggregator",
+    assetName: "Wrapped QQQ xStock",
+    docs: {
+      assetClass: "TokenizedEquities",
+      productTypeCode: "primaryTokenizedPrice",
+      productSubType: "calculatedPrice",
+      blockchainName: "XLayer",
+    },
+  }
+
+  it("shows xStocks feeds on the tokenized equity page", () => {
+    expect(isFeedVisible(xstocksFeed, "tokenizedEquity")).toBe(true)
+    expect(isFeedVisible(xstocksFeed, "tokenizedEquity", "", { tokenizedEquityProvider: "xstocks" })).toBe(true)
+  })
+
+  it("keeps other providers out when the xStocks filter is set", () => {
+    const coinbaseFeed = {
+      contractType: "aggregator",
+      assetName: "Coinbase Tokenized Equity",
+      docs: { assetClass: "Equity", productTypeCode: "primaryTokenizedPrice", blockchainName: "Base" },
+    }
+    expect(isFeedVisible(coinbaseFeed, "tokenizedEquity", "", { tokenizedEquityProvider: "xstocks" })).toBe(false)
   })
 })
