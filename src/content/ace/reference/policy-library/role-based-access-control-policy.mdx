@@ -8,6 +8,8 @@ metadata:
   lastModified: "2026-03-31"
 ---
 
+import { Aside } from "@components"
+
 The RoleBasedAccessControlPolicy provides fine-grained, role-based access control for protected functions. It maps named roles to specific function selectors (operations) and checks whether the transaction sender holds a role that is permitted to perform the requested operation. If the sender lacks the required role, the transaction is rejected.
 
 This policy is built on [OpenZeppelin's AccessControlUpgradeable](https://github.com/OpenZeppelin/openzeppelin-contracts-upgradeable/blob/master/contracts/access/AccessControlUpgradeable.sol), which handles role storage and administration.
@@ -15,6 +17,13 @@ This policy is built on [OpenZeppelin's AccessControlUpgradeable](https://github
 ## Configuration
 
 Both mappings described below are empty at deployment and must be populated afterward. The policy owner automatically receives the `DEFAULT_ADMIN_ROLE` at initialization, which grants the ability to manage other roles.
+
+<Aside type="caution" title="DEFAULT_ADMIN_ROLE does not follow policy ownership">
+  The policy grants `DEFAULT_ADMIN_ROLE` only once, to the owner at initialization. The owner can transfer ownership
+  directly, or the PolicyEngine can transfer it with `transferPolicyOwnership` (chainlink-ace v1.2.0 and later) when the
+  engine owns the policy. In both cases, the new owner is not granted `DEFAULT_ADMIN_ROLE`, and the previous owner keeps
+  it and can still grant and revoke roles. Revoke it from the previous owner manually.
+</Aside>
 
 ### Operation allowances
 
@@ -30,7 +39,7 @@ Roles are identified by `bytes32` values. You define your own role identifiers �
 
 ## Runtime behavior
 
-This policy checks `msg.sender` against role assignments for the current function selector. It does not use extracted parameters.
+This policy checks `msg.sender` against role assignments for the current function selector. It does not use extracted parameters: attach it with no parameters, or `run()` reverts with `InvalidParameters`.
 
 - **`run()`** — Reverts if the sender does not hold any role with an operation allowance for the current function selector. Returns `Continue` otherwise.
 - **`postRun()`** — No state changes.

@@ -1939,7 +1939,7 @@ Key points:
 - **One wallet per chain.** You need a CRE Connect Wallet on every network where you plan to use ACE. See [Supported Networks](/ace/supported-networks) for available chains.
 - **You own it.** The `owner_address` you provide when creating the wallet becomes the owner of the CRE Connect Wallet onchain.
 - **Chainlink operates through it.** Chainlink is registered as an authorized operator — allowed to execute operations on your behalf, but unable to change ownership or authorization settings.
-- **Self-signing organizations** must also provide the `address` of the ECDSA signer authorized to sign operations. See [Signing & Ownership Model](/ace/concepts/signing-ownership) for details on how each signing model works.
+- **Self-signing organizations** must also add an `address` array to each wallet entry, listing the ECDSA signer addresses authorized to sign operations. Other organizations must not send it. See [Signing & Ownership Model](/ace/concepts/signing-ownership) for details on how each signing model works.
 
 **Platform UI**
 
@@ -1974,7 +1974,7 @@ curl -X POST https://ace.api.chain.link/v1/wallets \
   }'
 ```
 
-The response includes the deployed wallet address and status for each chain:
+The response returns each wallet with its assigned `wallet_address` and the status `creation_pending`. The status changes to `created` once the onchain deployment confirms:
 
 ```json
 {
@@ -1985,7 +1985,7 @@ The response includes the deployed wallet address and status for each chain:
       "chain_selector": "16015286601757825753",
       "owner_address": "0x1234...5678",
       "wallet_address": "0xabcd...ef01",
-      "status": "created",
+      "status": "creation_pending",
       "created_at": 1775580000,
       "updated_at": 1775580000
     },
@@ -1995,7 +1995,7 @@ The response includes the deployed wallet address and status for each chain:
       "chain_selector": "3478487238524512106",
       "owner_address": "0x1234...5678",
       "wallet_address": "0x9876...5432",
-      "status": "created",
+      "status": "creation_pending",
       "created_at": 1775580000,
       "updated_at": 1775580000
     }
@@ -2003,7 +2003,7 @@ The response includes the deployed wallet address and status for each chain:
 }
 ```
 
-Verify your wallets at any time:
+Before you continue, check that each wallet's status is `created`:
 
 ```bash
 curl https://ace.api.chain.link/v1/wallets \
@@ -4231,13 +4231,11 @@ If you prefer allowlist-style enforcement, where only calls that a policy explic
 
 **Platform UI**
 
-> **NOTE**
->
-> Changing the default policy result is not yet available through the Platform UI. Use the **API** tab to update it via the Coordinator API.
+Open the target contract and click the **Edit** icon in the contract header. In the drawer, under **Default policy result**, select **Allow** or **Reject**, then click **Save changes**. See [Update a target](#update-a-target) for the full steps.
 
 **API**
 
-Update an existing target's default with a `PUT` request. Set `desired_default_allow` to `true` (allow by default) or `false` (reject by default). Because PUT is a full replacement, include all fields you want to keep:
+Update an existing target's default with a `PUT` request. Set `desired_default_allow` to `true` (allow by default) or `false` (reject by default). Because PUT is a full replacement, include all fields you want to keep, including `onchain_targets` and `contract_type_ids`: any onchain target or contract type you leave out is removed from the target.
 
 ```bash
 curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
@@ -4251,7 +4249,17 @@ curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
       "transferFrom(address,address,uint256)"
     ],
     "desired_default_allow": true,
-    "metadata": {"contract_type": "ERC-20"}
+    "metadata": {"contract_type": "ERC-20"},
+    "onchain_targets": [
+      {
+        "chain_selector": "16015286601757825753",
+        "address": "0xYourContractAddressOnSepolia"
+      },
+      {
+        "chain_selector": "3478487238524512106",
+        "address": "0xYourContractAddressOnArbitrumSepolia"
+      }
+    ]
   }'
 ```
 
@@ -4316,17 +4324,17 @@ You can update a target's name, description, contract type, protected methods, d
 1. In the [ACE Platform](https://app.chain.link), go to **Compliance > Policy Manager** and click on your policy engine.
 2. In the **Contracts** tab, click on the target contract you want to update.
 3. Click the **Edit** icon in the contract header. A drawer opens on the right.
-4. Update the **Name**, **Contract type**, or **Description** as needed.
+4. Update the **Name**, **Contract type**, **Description**, or **Default policy result** as needed.
 5. Click **Save changes**.
 
 > **NOTE**
 >
-> The UI supports editing the contract name, type, and description. To update `protected_methods`,
-> `desired_default_allow`, or other fields, use the **API** tab.
+> The UI supports editing the contract name, type, description, and default policy result. To update
+> `protected_methods` or other fields, use the **API** tab.
 
 **API**
 
-Update a target with a `PUT` request. Include all fields you want to preserve:
+Update a target with a `PUT` request. Include all fields you want to preserve, including `onchain_targets` (every chain deployment to keep) and `contract_type_ids` (if the target has contract types):
 
 ```bash
 curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
@@ -4341,7 +4349,17 @@ curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
       "mint(address,uint256)"
     ],
     "desired_default_allow": true,
-    "metadata": {"contract_type": "ERC-20"}
+    "metadata": {"contract_type": "ERC-20"},
+    "onchain_targets": [
+      {
+        "chain_selector": "16015286601757825753",
+        "address": "0xYourContractAddressOnSepolia"
+      },
+      {
+        "chain_selector": "3478487238524512106",
+        "address": "0xYourContractAddressOnArbitrumSepolia"
+      }
+    ]
   }'
 ```
 
@@ -4358,6 +4376,14 @@ A detected target can be merged (linked) into an existing target when:
 - A valid destination target exists in the same policy engine: it must be a different target, already named, and deployed on a **different chain** than the source (no shared chain selectors).
 
 If no valid destination exists, the detected target cannot be merged — you can only rename it via **Edit details**.
+
+The merge is also refused with `409 Conflict`, even when the UI offers the link, when:
+
+- The detected target's `desired_default_allow` differs from the destination's.
+- A source target still has protections that are not archived.
+- An onchain target of a source target has an update in flight.
+
+A detected target inherits the engine's default. If you opened the destination by setting its default to `true`, [set the detected target's default](#change-the-default-policy-result) to the same value and wait until the update confirms (`status` is `created`) before you link it.
 
 ### How it works
 
@@ -7455,13 +7481,14 @@ The Policy Management contracts handle on-chain policy enforcement for ACE-compa
 
 ## Core interfaces
 
-| Interface                                                                                                                                      | Description                                                                                                                                                                                                                     |
-| :--------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [IPolicyEngine](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IPolicyEngine.sol)       | Central orchestrator that manages policies, extractors, and mappers for protected contracts. Receives calls from `PolicyProtected` targets, runs the policy chain, and returns allow/reject decisions.                          |
-| [IPolicyProtected](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IPolicyProtected.sol) | Base interface for any contract that wants policy enforcement. Provides the `runPolicy` modifier, the connection to a `PolicyEngine`, and context handling for passing off-chain data to policies.                              |
-| [IPolicy](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IPolicy.sol)                   | Standard interface for all policy contracts. Each policy implements `run` (read-only evaluation that returns allow/continue/reject) and optionally `postRun` (state changes after execution, such as updating volume counters). |
-| [IExtractor](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IExtractor.sol)             | Parses transaction calldata into named parameters (e.g., `to` and `value` from an ERC-20 `transfer`) so policies can evaluate them. One extractor is registered per function signature.                                         |
-| [IMapper](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IMapper.sol)                   | Optional interface for transforming or combining extracted parameters before they reach a policy. Only needed for advanced scenarios where a policy expects a different parameter shape than the extractor provides.            |
+| Interface                                                                                                                                                        | Description                                                                                                                                                                                                                                                                                    |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [IPolicyEngine](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IPolicyEngine.sol)                         | Central orchestrator that manages policies, extractors, and mappers for protected contracts. Receives calls from `PolicyProtected` targets and runs the policy chain. `run` returns nothing: it reverts when a policy rejects the call, or when no policy allows it and the default is reject. |
+| [IPolicyProtected](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IPolicyProtected.sol)                   | Base interface for any contract that wants policy enforcement. Covers the connection to a `PolicyEngine` and context handling for passing off-chain data to policies. The `runPolicy` modifier comes from the `PolicyProtected` base contracts that implement this interface.                  |
+| [IPolicy](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IPolicy.sol)                                     | Standard interface for all policy contracts. Each policy implements `run` (read-only evaluation that returns `Allowed` or `Continue`, and reverts with `PolicyRejected` to reject) and optionally `postRun` (state changes after execution, such as updating volume counters).                 |
+| [IExtractor](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IExtractor.sol)                               | Parses transaction calldata into named parameters (e.g., `to` and `amount` from an ERC-20 `transfer`) so policies can evaluate them. One extractor is registered per function signature.                                                                                                       |
+| [IMapper](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/IMapper.sol)                                     | Optional interface for transforming or combining extracted parameters before they reach a policy. Only needed for advanced scenarios where a policy expects a different parameter shape than the extractor provides.                                                                           |
+| [ICertifiedActionValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/policy-management/src/interfaces/ICertifiedActionValidator.sol) | Permit-based validation of certified actions: `present`, `check`, `revoke`, and `getUsage` for permits, plus issuer allow-listing (`allowIssuer`, `disAllowIssuer`, `getIssuerAllowed`). Implemented by `CertifiedActionValidatorPolicy` and `CertifiedActionDONValidatorPolicy`.              |
 
 ## Pre-built policies
 
@@ -7739,7 +7766,7 @@ For each address, the validation process:
 5. Counts successful validations. If the count meets `minValidations`, the requirement passes.
 
 - **`run()`** — Reverts if any address fails any requirement. Returns `Continue` if all addresses pass all requirements.
-- **`postRun()`** — No state changes.
+- **`postRun()`** — No state changes. Emits an `IdentityValidated` event (`account`, `ccid`, `credentialTypeId`, credential registry, data validator, credential data hash) for each account and each satisfied requirement.
 
 ## API reference
 
@@ -7760,6 +7787,7 @@ For each address, the validation process:
 - **`getCredentialSources(bytes32 credentialTypeId)`** — Returns all sources for a credential type.
 - **`getCredentialRequirement(bytes32 requirementId)`** — Returns a requirement's configuration.
 - **`getCredentialRequirementIds()`** — Returns all requirement IDs.
+- **`validate(address account, bytes context)`** — Returns `true` if the account meets all configured requirements.
 
 ## Use cases
 
@@ -7993,7 +8021,7 @@ A transaction is permitted only if `currentSlot` falls within `[startSlot, endSl
 | ------------- | ----------------------- |
 | Slot duration | 86400 (1 day)           |
 | Cycle size    | 7                       |
-| Cycle offset  | 0                       |
+| Cycle offset  | 4                       |
 | Start slot    | 1 (Monday)              |
 | End slot      | 6 (Saturday, exclusive) |
 
@@ -8222,6 +8250,13 @@ This policy is built on [OpenZeppelin's AccessControlUpgradeable](https://github
 
 Both mappings described below are empty at deployment and must be populated afterward. The policy owner automatically receives the `DEFAULT_ADMIN_ROLE` at initialization, which grants the ability to manage other roles.
 
+> **CAUTION: DEFAULT_ADMIN_ROLE does not follow policy ownership**
+>
+> The policy grants `DEFAULT_ADMIN_ROLE` only once, to the owner at initialization. The owner can transfer ownership
+> directly, or the PolicyEngine can transfer it with `transferPolicyOwnership` (chainlink-ace v1.2.0 and later) when the
+> engine owns the policy. In both cases, the new owner is not granted `DEFAULT_ADMIN_ROLE`, and the previous owner keeps
+> it and can still grant and revoke roles. Revoke it from the previous owner manually.
+
 ### Operation allowances
 
 An operation allowance links a role to a function selector. A function selector is a 4-byte identifier (e.g., `0xa9059cbb` for `transfer(address,uint256)`) that uniquely identifies a smart contract function.
@@ -8236,7 +8271,7 @@ Roles are identified by `bytes32` values. You define your own role identifiers �
 
 ## Runtime behavior
 
-This policy checks `msg.sender` against role assignments for the current function selector. It does not use extracted parameters.
+This policy checks `msg.sender` against role assignments for the current function selector. It does not use extracted parameters: attach it with no parameters, or `run()` reverts with `InvalidParameters`.
 
 - **`run()`** — Reverts if the sender does not hold any role with an operation allowance for the current function selector. Returns `Continue` otherwise.
 - **`postRun()`** — No state changes.
@@ -8510,25 +8545,27 @@ The Cross-Chain Identity contracts manage identity registries and credential lif
 
 ## Core interfaces
 
-| Interface                                                                                                                                                         | Description                                                                                                                                                                                                              |
-| :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [IIdentityRegistry](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IIdentityRegistry.sol)               | Maps wallet addresses to Cross-Chain Identifiers (CCIDs). Supports registering and removing address-to-CCID mappings, and looking up the CCID for a given address or all addresses for a given CCID.                     |
-| [ICredentialRegistry](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialRegistry.sol)           | Manages the lifecycle of credentials linked to a CCID — registration, renewal, removal, and expiration checks. Each credential is identified by a `credentialTypeId` (a `keccak256` hash of the credential type string). |
-| [ICredentialRequirements](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialRequirements.sol)   | Defines which credentials a policy requires, which registries to check, and how many validations must pass. Supports complex rules via credential sources, minimum validation thresholds, and inverted checks.           |
-| [IIdentityValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IIdentityValidator.sol)             | Validates whether an account meets all configured credential requirements. Used by the `CredentialRegistryIdentityValidatorPolicy` to check identities during policy evaluation.                                         |
-| [ICredentialValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialValidator.sol)         | Validates whether specific credentials exist and are valid for a given CCID. Provides both single-credential and batch validation functions.                                                                             |
-| [ICredentialDataValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialDataValidator.sol) | Optional interface for inspecting the contents of a credential's `credentialData` field. Enables granular, data-level checks beyond simple attestation (e.g., verifying a specific claim within the credential payload). |
-| [ITrustedIssuerRegistry](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ITrustedIssuerRegistry.sol)     | Manages the list of trusted credential issuers — addresses authorized to register and manage credentials in a credential registry.                                                                                       |
+| Interface                                                                                                                                                                     | Description                                                                                                                                                                                                               |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [IIdentityRegistry](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IIdentityRegistry.sol)                           | Maps wallet addresses to Cross-Chain Identifiers (CCIDs). Supports registering and removing address-to-CCID mappings, and looking up the CCID for a given address or all addresses for a given CCID.                      |
+| [ICredentialRegistry](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialRegistry.sol)                       | Manages the lifecycle of credentials linked to a CCID — registration, renewal, removal, and expiration checks. Each credential is identified by a `credentialTypeId` (a `keccak256` hash of the credential type string).  |
+| [ICredentialRequirements](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialRequirements.sol)               | Defines which credentials a policy requires, which registries to check, and how many validations must pass. Supports complex rules via credential sources, minimum validation thresholds, and inverted checks.            |
+| [IGroupedCredentialRequirements](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IGroupedCredentialRequirements.sol) | Defines credential validation groups: routing rules that decide which group an account belongs to, and the credential requirements and sources of each group. Used by the `GroupedIdentityValidatorPolicy`.               |
+| [IIdentityValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IIdentityValidator.sol)                         | Validates whether an account meets all configured credential requirements. Used by the `CredentialRegistryIdentityValidatorPolicy` and the `GroupedIdentityValidatorPolicy` to check identities during policy evaluation. |
+| [ICredentialValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialValidator.sol)                     | Validates whether specific credentials exist and are valid for a given CCID. Provides both single-credential and batch validation functions.                                                                              |
+| [ICredentialDataValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ICredentialDataValidator.sol)             | Optional interface for inspecting the contents of a credential's `credentialData` field. Enables granular, data-level checks beyond simple attestation (e.g., verifying a specific claim within the credential payload).  |
+| [ITrustedIssuerRegistry](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/ITrustedIssuerRegistry.sol)                 | Manages the list of trusted credential issuers — addresses authorized to register and manage credentials in a credential registry.                                                                                        |
 
 ## Data validators
 
 Data validators inspect the contents of a credential's `credentialData` field, enabling checks beyond simple attestation (for example, a jurisdiction allow/deny list). They are attached to a [Credential Source](/ace/concepts/cross-chain-identity#credential-sources) and invoked by the identity validator policies after the credential's existence is confirmed. For how to configure them through the ACE Platform, see [Managing Data Validators](/ace/guides/policy-manager/manage-data-validators).
 
-| Contract                                                                                                                                                                   | Description                                                                                                                                                                                                                                                                                    |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [AllowDenyListDataValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/data-validators/AllowDenyListDataValidator.sol) | Pre-built `ICredentialDataValidator` that validates a `bytes32[]` credential payload against an allowlist and denylist, with optional restriction by credential type. Used for jurisdiction control (ISO 3166-1 alpha-2 country codes). Configuration is versioned for optimistic concurrency. |
-| [DataValidatorFactory](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/data-validators/DataValidatorFactory.sol)             | Deploys deterministic data validator instances (minimal-proxy clones or ERC-1967 proxies) from an implementation, with `create` and idempotent `getOrCreate` variants. Verifies the implementation supports the required interfaces via ERC-165.                                               |
-| [IInitializableDataValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IInitializableDataValidator.sol)    | Minimal initializer surface (`initialize(initialOwner, configData)`) implemented by data validators so the factory can deploy and configure them in one step.                                                                                                                                  |
+| Contract                                                                                                                                                                   | Description                                                                                                                                                                                                                                                                                                                                                                    |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [AllowDenyListDataValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/data-validators/AllowDenyListDataValidator.sol) | Pre-built `ICredentialDataValidator` that validates a `bytes32[]` credential payload against an allowlist and denylist, with optional restriction by credential type. Used for jurisdiction control (ISO 3166-1 alpha-2 country codes). Configuration is versioned for optimistic concurrency.                                                                                 |
+| [DataValidatorFactory](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/data-validators/DataValidatorFactory.sol)             | Deploys deterministic data validator instances (minimal-proxy clones or ERC-1967 proxies) from an implementation, with `createDataValidator` and idempotent `getOrCreateDataValidator` variants (and `createUpgradeableDataValidator` / `getOrCreateUpgradeableDataValidator` for ERC-1967 proxies). Verifies the implementation supports the required interfaces via ERC-165. |
+| [IInitializableDataValidator](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IInitializableDataValidator.sol)    | Minimal initializer surface (`initialize(initialOwner, configData)`) implemented by data validators so the factory can deploy and configure them in one step.                                                                                                                                                                                                                  |
+| [IConfigVersionController](https://github.com/smartcontractkit/chainlink-ace/blob/main/packages/cross-chain-identity/src/interfaces/IConfigVersionController.sol)          | Version-checked configuration: each configuration change must state the expected current version. Implemented by the abstract `ConfigVersionController` contract, which `AllowDenyListDataValidator` extends. `DataValidatorFactory` requires an implementation to declare support for this interface via ERC-165.                                                             |
 
 ## Repository documentation
 

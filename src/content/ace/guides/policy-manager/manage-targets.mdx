@@ -111,12 +111,10 @@ If you prefer allowlist-style enforcement, where only calls that a policy explic
 
 <MethodTabs>
   <Fragment slot="ui">
-    <Aside type="note">
-      Changing the default policy result is not yet available through the Platform UI. Use the **API** tab to update it via the Coordinator API.
-    </Aside>
+    Open the target contract and click the **Edit** icon in the contract header. In the drawer, under **Default policy result**, select **Allow** or **Reject**, then click **Save changes**. See [Update a target](#update-a-target) for the full steps.
   </Fragment>
   <Fragment slot="api">
-    Update an existing target's default with a `PUT` request. Set `desired_default_allow` to `true` (allow by default) or `false` (reject by default). Because PUT is a full replacement, include all fields you want to keep:
+    Update an existing target's default with a `PUT` request. Set `desired_default_allow` to `true` (allow by default) or `false` (reject by default). Because PUT is a full replacement, include all fields you want to keep, including `onchain_targets` and `contract_type_ids`: any onchain target or contract type you leave out is removed from the target.
 
     ```bash
     curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
@@ -130,7 +128,17 @@ If you prefer allowlist-style enforcement, where only calls that a policy explic
           "transferFrom(address,address,uint256)"
         ],
         "desired_default_allow": true,
-        "metadata": {"contract_type": "ERC-20"}
+        "metadata": {"contract_type": "ERC-20"},
+        "onchain_targets": [
+          {
+            "chain_selector": "16015286601757825753",
+            "address": "0xYourContractAddressOnSepolia"
+          },
+          {
+            "chain_selector": "3478487238524512106",
+            "address": "0xYourContractAddressOnArbitrumSepolia"
+          }
+        ]
       }'
     ```
 
@@ -200,17 +208,17 @@ You can update a target's name, description, contract type, protected methods, d
     1. In the [ACE Platform](https://app.chain.link), go to **Compliance > Policy Manager** and click on your policy engine.
     1. In the **Contracts** tab, click on the target contract you want to update.
     1. Click the **Edit** icon in the contract header. A drawer opens on the right.
-    1. Update the **Name**, **Contract type**, or **Description** as needed.
+    1. Update the **Name**, **Contract type**, **Description**, or **Default policy result** as needed.
     1. Click **Save changes**.
 
     <Aside type="note">
-      The UI supports editing the contract name, type, and description. To update `protected_methods`,
-      `desired_default_allow`, or other fields, use the **API** tab.
+      The UI supports editing the contract name, type, description, and default policy result. To update
+      `protected_methods` or other fields, use the **API** tab.
     </Aside>
 
   </Fragment>
   <Fragment slot="api">
-    Update a target with a `PUT` request. Include all fields you want to preserve:
+    Update a target with a `PUT` request. Include all fields you want to preserve, including `onchain_targets` (every chain deployment to keep) and `contract_type_ids` (if the target has contract types):
 
     ```bash
     curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID> \
@@ -225,7 +233,17 @@ You can update a target's name, description, contract type, protected methods, d
           "mint(address,uint256)"
         ],
         "desired_default_allow": true,
-        "metadata": {"contract_type": "ERC-20"}
+        "metadata": {"contract_type": "ERC-20"},
+        "onchain_targets": [
+          {
+            "chain_selector": "16015286601757825753",
+            "address": "0xYourContractAddressOnSepolia"
+          },
+          {
+            "chain_selector": "3478487238524512106",
+            "address": "0xYourContractAddressOnArbitrumSepolia"
+          }
+        ]
       }'
     ```
 
@@ -245,6 +263,14 @@ A detected target can be merged (linked) into an existing target when:
 - A valid destination target exists in the same policy engine: it must be a different target, already named, and deployed on a **different chain** than the source (no shared chain selectors).
 
 If no valid destination exists, the detected target cannot be merged — you can only rename it via **Edit details**.
+
+The merge is also refused with `409 Conflict`, even when the UI offers the link, when:
+
+- The detected target's `desired_default_allow` differs from the destination's.
+- A source target still has protections that are not archived.
+- An onchain target of a source target has an update in flight.
+
+A detected target inherits the engine's default. If you opened the destination by setting its default to `true`, [set the detected target's default](#change-the-default-policy-result) to the same value and wait until the update confirms (`status` is `created`) before you link it.
 
 ### How it works
 

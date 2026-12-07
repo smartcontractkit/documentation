@@ -115,7 +115,7 @@ Key points:
 - **One wallet per chain.** You need a CRE Connect Wallet on every network where you plan to use ACE. See [Supported Networks](/ace/supported-networks) for available chains.
 - **You own it.** The `owner_address` you provide when creating the wallet becomes the owner of the CRE Connect Wallet onchain.
 - **Chainlink operates through it.** Chainlink is registered as an authorized operator — allowed to execute operations on your behalf, but unable to change ownership or authorization settings.
-- **Self-signing organizations** must also provide the `address` of the ECDSA signer authorized to sign operations. See [Signing & Ownership Model](/ace/concepts/signing-ownership) for details on how each signing model works.
+- **Self-signing organizations** must also add an `address` array to each wallet entry, listing the ECDSA signer addresses authorized to sign operations. Other organizations must not send it. See [Signing & Ownership Model](/ace/concepts/signing-ownership) for details on how each signing model works.
 
 <MethodTabs>
   <Fragment slot="ui">
@@ -151,7 +151,7 @@ Key points:
       }'
     ```
 
-    The response includes the deployed wallet address and status for each chain:
+    The response returns each wallet with its assigned `wallet_address` and the status `creation_pending`. The status changes to `created` once the onchain deployment confirms:
 
     ```json
     {
@@ -162,7 +162,7 @@ Key points:
           "chain_selector": "16015286601757825753",
           "owner_address": "0x1234...5678",
           "wallet_address": "0xabcd...ef01",
-          "status": "created",
+          "status": "creation_pending",
           "created_at": 1775580000,
           "updated_at": 1775580000
         },
@@ -172,7 +172,7 @@ Key points:
           "chain_selector": "3478487238524512106",
           "owner_address": "0x1234...5678",
           "wallet_address": "0x9876...5432",
-          "status": "created",
+          "status": "creation_pending",
           "created_at": 1775580000,
           "updated_at": 1775580000
         }
@@ -180,7 +180,7 @@ Key points:
     }
     ```
 
-    Verify your wallets at any time:
+    Before you continue, check that each wallet's status is `created`:
 
     ```bash
     curl https://ace.api.chain.link/v1/wallets \
