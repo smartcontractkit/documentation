@@ -104,7 +104,8 @@ describe("CCIP Sidebar Configuration", () => {
 
     it("should not have trailing slashes in URLs", () => {
       const checkUrl = (item: SectionContent) => {
-        if (item.url) {
+        // CCIP Tools pages (ccip-tools-ts Docusaurus app) use canonical URLs with a trailing slash.
+        if (item.url && !item.url.startsWith("https://docs.chain.link/ccip/tools/")) {
           expect(item.url.endsWith("/")).toBe(false)
         }
         if (item.children) {
@@ -356,7 +357,7 @@ describe("CCIP Sidebar Configuration", () => {
       const ccipToolsItem = toolsSection ? findCCIPTools(toolsSection.contents) : null
 
       expect(ccipToolsItem).toBeDefined()
-      expect(ccipToolsItem?.url).toBe("https://docs.chain.link/ccip/tools")
+      expect(ccipToolsItem?.url).toBe("https://docs.chain.link/ccip/tools/")
       // CCIP API, SDK & CLI should be universal (no chainTypes restriction)
       expect(ccipToolsItem?.chainTypes).toBeUndefined()
     })
