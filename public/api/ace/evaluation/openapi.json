@@ -41,10 +41,6 @@
                 "caller_address": "0x1111111111111111111111111111111111111111",
                 "subject": "0x2222222222222222222222222222222222222222",
                 "function_signature": "transfer(address,uint256)",
-                "parameters": {
-                  "to": "0x3333333333333333333333333333333333333333",
-                  "amount": "100"
-                },
                 "permit_parameters": [
                   "0x0000000000000000000000001111111111111111111111111111111111111111",
                   "0x0000000000000000000000003333333333333333333333333333333333333333",
@@ -79,6 +75,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict - no single active offchain policy workflow matches the requested chain (for example, a config update is in progress). The run is recorded as `error`; retry with a new `unique_evaluation_id`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -206,14 +212,7 @@
     "schemas": {
       "EvaluateRequest": {
         "type": "object",
-        "required": [
-          "caller_address",
-          "subject",
-          "function_signature",
-          "parameters",
-          "chain_selector",
-          "unique_evaluation_id"
-        ],
+        "required": ["caller_address", "subject", "function_signature", "chain_selector", "unique_evaluation_id"],
         "properties": {
           "caller_address": {
             "$ref": "#/components/schemas/EthAddress"
@@ -224,11 +223,6 @@
           "function_signature": {
             "type": "string",
             "description": "Canonical ABI function signature, for example transfer(address,uint256). The coordinator derives the four-byte selector from this value."
-          },
-          "parameters": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Structured function parameters stored with the evaluation as contextual data."
           },
           "permit_parameters": {
             "type": "array",
@@ -245,7 +239,7 @@
           },
           "unique_evaluation_id": {
             "type": "string",
-            "description": "Client-generated identifier unique to this evaluation intent. Reusing it within the same organization returns the existing evaluation."
+            "description": "Client-generated identifier unique to this evaluation intent. Reusing it within the same organization returns the existing evaluation. ACE forwards it to the policy workflow so the policy can match the evaluation to your records."
           }
         }
       },

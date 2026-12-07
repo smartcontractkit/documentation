@@ -3531,7 +3531,7 @@ Use [Approach 2](#approach-2-implement-ipolicyprotected-advanced), which adds on
 
 # Custom Contract Types & Extractors
 Source: https://docs.chain.link/ace/guides/policy-manager/contracts/custom-contract-types
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 Any contract that routes calls through a Policy Engine can use ACE policy enforcement. Most custom integrations inherit `PolicyProtected`, mark protected functions with the `runPolicy` modifier, and connect to a Policy Engine. The platform ships built-in ERC-20, ERC-3643, and `CCIP-AdvancedPoolHooks` contract types with pre-built, audited extractors.
 
@@ -3558,7 +3558,7 @@ For function signatures beyond the pre-built set, you combine two building block
 
 A **contract type** describes what functions a contract has. An **extractor** parses those functions' calldata. When a protected function is called, the PolicyEngine looks up the extractor registered for that function's selector, calls `extract()`, and passes the named parameters to each attached policy.
 
-1. You declare a custom contract type with your function ABIs (`POST /contract-types`).
+1. You declare a custom contract type with your function ABIs (`POST /contract-types`). You can add functions and extractors later with `PUT /contract-types/{contract_type_id}`.
 2. You write an extractor contract implementing `IExtractor` and deploy it onchain.
 3. You register the extractor with the Coordinator API (`POST /extractors`), pointing to the deployed contract address.
 4. You attach the contract type and extractors to your [policy engine](/ace/guides/policy-manager/manage-engines) and [target](/ace/guides/policy-manager/manage-targets).
@@ -3759,6 +3759,77 @@ From there, the flow is the same as for built-in types: [create policy instances
 - `GET /contract-types`: lists your custom types plus the built-ins; each type shows its functions and associated extractors.
 - `GET /extractors`: your registered extractor appears with its `assigned_contract_types`.
 - `GET /policy-engines/<ID>`: the engine response includes its `contract_types` and `extractor_registrations`.
+
+## Update a custom contract type
+
+**Required role:** ACE Operator or higher. [What each role can do](/chainlink-platform/rbac?parent=ace#ace)
+
+Updating a contract type requires `ace:policy_manager:implementation:write`. Your API key must include this
+permission.
+
+To add functions or extractors to an existing custom contract type, send a PUT request. Only additive changes are supported:
+
+- Send the **complete** `function_abis` and `extractor_ids` lists: everything the contract type already has, plus what you add. ACE adds the new entries. ACE matches existing functions by signature (name and input types) and ignores any other change to an existing function's ABI.
+- If you leave out an existing function or extractor, including by omitting the field, ACE treats it as a removal and rejects the request with `400 Bad Request`. Send both lists even when you only change the `description`.
+- You cannot change the name, or update an archived contract type.
+- You cannot update the built-in contract types (ERC-20, ERC-3643, and `CCIP-AdvancedPoolHooks`). ACE returns `404 Not Found`.
+
+For example, to add a `withdraw` function and a second extractor to the contract type created above:
+
+```bash
+curl -X PUT https://ace.api.chain.link/v1/contract-types/<CONTRACT_TYPE_ID> \
+  -H "Authorization: Apikey <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "description": "Vault with deposit/withdraw compliance checks",
+    "contract_type_functions": {
+      "function_abis": [
+        {
+          "type": "function",
+          "name": "deposit",
+          "inputs": [
+            { "name": "depositor", "type": "address" },
+            { "name": "amount", "type": "uint256" }
+          ],
+          "outputs": [],
+          "state_mutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "withdraw",
+          "inputs": [
+            { "name": "receiver", "type": "address" },
+            { "name": "amount", "type": "uint256" }
+          ],
+          "outputs": [],
+          "state_mutability": "nonpayable"
+        }
+      ]
+    },
+    "extractor_ids": ["<EXTRACTOR_ID>", "<NEW_EXTRACTOR_ID>"]
+  }'
+```
+
+| Field                                   | Required                                 | Description                                                                 |
+| --------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `description`                           | No                                       | New description of the contract type                                        |
+| `contract_type_functions.function_abis` | Yes, if the contract type has functions  | All function ABIs of the contract type: the existing ones plus any new ones |
+| `extractor_ids`                         | Yes, if the contract type has extractors | All extractors of the contract type: the existing ones plus any new ones    |
+
+ACE propagates the additions to active resources that already use the contract type:
+
+- New extractors are registered on every active policy engine that uses the contract type.
+- New functions become protected methods on every non-archived target that references the contract type.
+
+The update and its propagation are applied together. If propagation fails, ACE rejects the whole request with `400 Bad Request` and changes nothing. This happens when:
+
+- A new extractor is not found, is archived, or has a function selector that overlaps with an extractor already on the contract type or on a policy engine that uses it.
+- A target that references the contract type uses a policy engine on which the contract type is not registered.
+
+> **CAUTION: You cannot remove functions or extractors**
+>
+> A contract type only grows. The API has no way to remove a function or an extractor from it, so declare only the
+> functions you intend to protect.
 
 ## Archive a custom contract type
 
@@ -5909,7 +5980,7 @@ Archiving removes the managed workflow and its event watchers. It also allows th
 
 # Requesting Offchain Permits
 Source: https://docs.chain.link/ace/guides/policy-manager/offchain-policies/request-offchain-permits
-Last Updated: 2026-11-10
+Last Updated: 2026-12-01
 
 After a managed offchain risk policy protects a function, the function rejects calls that do not have a matching permit. Your application must request an evaluation, wait for the permit to be stored onchain, and then submit the protected transaction.
 
@@ -5975,10 +6046,6 @@ Start an evaluation with `POST /evaluate`:
   "caller_address": "0x1111111111111111111111111111111111111111",
   "subject": "0x2222222222222222222222222222222222222222",
   "function_signature": "transfer(address,uint256)",
-  "parameters": {
-    "to": "0x3333333333333333333333333333333333333333",
-    "amount": "100"
-  },
   "permit_parameters": [
     "0x0000000000000000000000001111111111111111111111111111111111111111",
     "0x0000000000000000000000003333333333333333333333333333333333333333",
@@ -5989,15 +6056,14 @@ Start an evaluation with `POST /evaluate`:
 }
 ```
 
-| Field                  | Description                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `caller_address`       | Wallet that will submit the protected transaction.                                                         |
-| `subject`              | Address of the protected target contract.                                                                  |
-| `function_signature`   | Canonical function signature, such as `transfer(address,uint256)`. Do not send the four-byte selector.     |
-| `parameters`           | Structured representation of the function arguments. ACE stores it with the evaluation as contextual data. |
-| `permit_parameters`    | Ordered ABI-encoded values used for address screening and exact onchain permit matching.                   |
-| `chain_selector`       | Chain where the target, policy engine, protection, and CADV are deployed.                                  |
-| `unique_evaluation_id` | Client-generated identifier unique to this transaction intent. ACE uses it to derive the permit ID.        |
+| Field                  | Description                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `caller_address`       | Wallet that will submit the protected transaction.                                                                                         |
+| `subject`              | Address of the protected target contract.                                                                                                  |
+| `function_signature`   | Canonical function signature, such as `transfer(address,uint256)`. Do not send the four-byte selector.                                     |
+| `permit_parameters`    | Ordered ABI-encoded values used for address screening and exact onchain permit matching.                                                   |
+| `chain_selector`       | Chain where the target, policy engine, protection, and CADV are deployed.                                                                  |
+| `unique_evaluation_id` | Client-generated identifier unique to this transaction intent. ACE uses it to derive the permit ID and forwards it to the policy workflow. |
 
 ### Encode permit parameters
 
@@ -6102,6 +6168,7 @@ The CRE HTTP trigger allows one new execution per workflow every 60 seconds. Pol
 - If the initial HTTP response is lost or ambiguous, retry `POST /evaluate` with the same `unique_evaluation_id`. ACE returns the existing evaluation if it was created.
 - If an evaluation reaches `rejected`, changing the identifier alone does not change the policy decision. Review the risk result or transaction intent.
 - If an evaluation reaches `error` and the underlying issue is resolved, wait at least 60 seconds and submit a new evaluation with a new `unique_evaluation_id`.
+- If `POST /evaluate` returns `409 Conflict`, ACE could not find a single active offchain policy workflow for the chain. A policy configuration update in progress is the most common cause. ACE records the run as `error`. Wait for the update to finish, then submit a new evaluation with a new `unique_evaluation_id`.
 
 See [CRE Service Quotas](https://docs.chain.link/cre/service-quotas) for current workflow limits.
 
@@ -6135,6 +6202,7 @@ Review the response `reason` and the policy configuration. Do not retry a reject
 - TRM or the CRE confidential HTTP request failed.
 - The selected chain does not have an active CADV for the policy.
 - The workflow could not write the permit onchain.
+- The request returned `409 Conflict` because ACE could not find a single active offchain policy workflow for the chain. See [Retry an evaluation](#retry-an-evaluation).
 
 If a TRM HTTP error should allow the action, review the policy's `fail_mode`. Use `OPEN` only after assessing the compliance impact.
 
