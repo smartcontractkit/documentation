@@ -172,7 +172,6 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
   "/ccip/api-reference/svm/v0.1.1/burn-mint-token-pool": "/ccip/v1/svm/api-reference/v1.6.0/burn-mint-token-pool",
   "/ccip/api-reference/svm/v0.1.1/errors": "/ccip/v1/svm/api-reference/v1.6.0/errors",
   "/ccip/api-reference/svm/v0.1.1/events": "/ccip/v1/svm/api-reference/v1.6.0/events",
-  "/ccip/api-reference/svm/v0.1.1/index": "/ccip/v1/svm/api-reference/v1.6.0",
   "/ccip/api-reference/svm/v0.1.1/lock-release-token-pool": "/ccip/v1/svm/api-reference/v1.6.0/lock-release-token-pool",
   "/ccip/api-reference/svm/v0.1.1/messages": "/ccip/v1/svm/api-reference/v1.6.0/messages",
   "/ccip/api-reference/svm/v0.1.1/receiver": "/ccip/v1/svm/api-reference/v1.6.0/receiver",
@@ -583,6 +582,7 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
   "/ccip/v1/canton/tutorials/source/programmable-token-transfers":
     "/ccip/canton/tutorials/source/programmable-token-transfers",
   "/ccip/v1/canton/tutorials/source/token-transfers": "/ccip/canton/tutorials/source/token-transfers",
+  "/ccip/v1/evm/ccip-javascript-sdk": "https://docs.chain.link/ccip/tools/sdk/",
   "/ccip/v1/evm/tools-resources/sdk": "https://docs.chain.link/ccip/tools/sdk/",
   "/ccip/v1/tools-resources/cli": "https://docs.chain.link/ccip/tools/cli/",
 }
