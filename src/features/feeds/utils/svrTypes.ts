@@ -77,8 +77,8 @@ export function getSvrLabels(metadata: any): string[] {
   return [...new Set(labels)]
 }
 
-/** True for the SVR 2.0 generation label (still in beta). */
-export function isBetaSvrType(label: string | null | undefined): boolean {
+/** True for the SVR 2.0 generation label. */
+export function isSvr2Type(label: string | null | undefined): boolean {
   return label === SVR_2_LABEL
 }
 
@@ -112,9 +112,4 @@ export function getSvrTypeDocLink(label: string): string {
 export function getSvrDisplayName(metadata: any): string {
   const name = metadata?.name ?? ""
   return name.replace(SVR_NAME_SUFFIX, "").trim() || name
-}
-
-/** Badge/chip label for an SVR type. Beta variants are marked inline. */
-export function getSvrBadgeLabel(label: string): string {
-  return isBetaSvrType(label) ? `${label} (Beta)` : label
 }

@@ -8,13 +8,12 @@ jest.unstable_mockModule("../../../db/supabase.ts", () => ({
 }))
 
 const {
-  getSvrBadgeLabel,
   getSvrDisplayName,
   getSvrLabels,
   getSvrType,
   getSvrTypeDocLink,
   getSvrTypesOnNetwork,
-  isBetaSvrType,
+  isSvr2Type,
   isSvr2Feed,
   isSvrFeed,
   networkHasSvrFeeds,
@@ -129,12 +128,12 @@ describe("getSvrLabels", () => {
   })
 })
 
-describe("isBetaSvrType", () => {
-  it("marks only the SVR 2.0 label as beta", () => {
-    expect(isBetaSvrType(SVR_2_LABEL)).toBe(true)
-    expect(isBetaSvrType("Aave SVR")).toBe(false)
-    expect(isBetaSvrType("Shared SVR")).toBe(false)
-    expect(isBetaSvrType(null)).toBe(false)
+describe("isSvr2Type", () => {
+  it("matches only the SVR 2.0 label", () => {
+    expect(isSvr2Type(SVR_2_LABEL)).toBe(true)
+    expect(isSvr2Type("Aave SVR")).toBe(false)
+    expect(isSvr2Type("Shared SVR")).toBe(false)
+    expect(isSvr2Type(null)).toBe(false)
   })
 })
 
@@ -169,13 +168,5 @@ describe("getSvrDisplayName", () => {
 
   it("leaves standard names alone", () => {
     expect(getSvrDisplayName(feed())).toBe("LINK / USD")
-  })
-})
-
-describe("getSvrBadgeLabel", () => {
-  it("merges beta into the SVR 2.0 label only", () => {
-    expect(getSvrBadgeLabel(SVR_2_LABEL)).toBe("SVR 2.0 (Beta)")
-    expect(getSvrBadgeLabel("Aave SVR")).toBe("Aave SVR")
-    expect(getSvrBadgeLabel("Shared SVR")).toBe("Shared SVR")
   })
 })

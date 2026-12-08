@@ -20,12 +20,11 @@ import { REPORT_SCHEMA_DEFINITIONS, type SchemaDefinition } from "./reportSchema
 import schemaFieldsTableStyles from "../../data-streams/common/schemaFieldsTable.module.css"
 import {
   DEFAULT_SVR_LABEL,
-  getSvrBadgeLabel,
   getSvrDisplayName,
   getSvrLabels,
   getSvrType,
   getSvrTypeDocLink,
-  isBetaSvrType,
+  isSvr2Type,
   isSvr2Feed,
   isSvrFeed,
   SVR_2_LABEL,
@@ -591,7 +590,7 @@ const DefaultTr = ({
                   className={tableStyles.feedVariantBadge}
                   title={`${SVR_2_LABEL} Feed`}
                 >
-                  {getSvrBadgeLabel(SVR_2_LABEL)}
+                  {SVR_2_LABEL}
                 </a>
               )}
             </div>
@@ -791,17 +790,17 @@ const DefaultTr = ({
                 .
               </div>
             )}
-            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && isBetaSvrType(getSvrType(metadata)) && (
+            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && isSvr2Type(getSvrType(metadata)) && (
               <div className={clsx(tableStyles.sharedCallout)}>
-                <strong>⚙️ {SVR_2_LABEL} (Beta) Feed:</strong> This feed uses the SVR 2.0 generation of Smart Value
-                Recapture. Learn more about{" "}
+                <strong>⚙️ {SVR_2_LABEL} Feed:</strong> This feed uses the SVR 2.0 generation of Smart Value Recapture.
+                Learn more about{" "}
                 <a href={getSvrTypeDocLink(SVR_2_LABEL)} target="_blank">
                   SVR Feeds
                 </a>
                 .
               </div>
             )}
-            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && !isBetaSvrType(getSvrType(metadata)) && (
+            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && !isSvr2Type(getSvrType(metadata)) && (
               <div className={clsx(tableStyles.sharedCallout)}>
                 <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol. Learn
                 more about{" "}

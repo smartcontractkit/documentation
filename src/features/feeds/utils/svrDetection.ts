@@ -4,13 +4,12 @@ import { isSvrFeed } from "./svrTypes.ts"
 
 export {
   DEFAULT_SVR_LABEL,
-  getSvrBadgeLabel,
   getSvrDisplayName,
   getSvrLabels,
   getSvrType,
   getSvrTypeDocLink,
   getSvrTypesOnNetwork,
-  isBetaSvrType,
+  isSvr2Type,
   isSvr2Feed,
   isSvrFeed,
   SVR_2_LABEL,
