@@ -1,0 +1,707 @@
+---
+/**
+ * Diagram: one deposit from a user's wallet on a source chain into an ERC-4626 vault on the hub chain,
+ * with or without the Cross-Chain Vault Adapter. One toggle swaps the hub-chain card: the adapter, or
+ * the user's own wallet with a network switch, hub gas and four more signatures. Everything else stays put.
+ *
+ * Usage in MDX:
+ *   import VaultAdapterDeposit from "@components/Solutions/VaultAdapterDeposit/VaultAdapterDeposit.astro"
+ *   <VaultAdapterDeposit>…literal Markdown fallback…</VaultAdapterDeposit>
+ * The fallback is hidden on screen and kept for print, Copy page and the TXT export.
+ *
+ * Facts checked against smartcontractkit/cross-chain-vault-adapters @ 67c94bc, src/ccip/CrossChainERC4626Adapter.sol:
+ * ccipReceive runs processMessage in the delivering transaction (536–549), which deposits (637), checks the
+ * minimum output (657) and sends the shares back (590–591); sendToken pays that CCIP fee from the adapter's
+ * native balance (913–918).
+ */
+const uid = `vad-${Math.random().toString(36).slice(2, 10)}`
+
+const ARROWS = {
+  out: {
+    with: "Asset and payload, through CCIP, from the user wallet on the source chain to the adapter on the hub chain",
+    without: "Asset, through CCIP, from the user wallet on the source chain to the same wallet on the hub chain",
+  },
+  back: {
+    with: "Shares, through CCIP, from the adapter back to the user wallet on the source chain",
+    without: "Shares, through CCIP, from the user wallet on the hub chain back to the source chain",
+  },
+  deposit: {
+    with: "Asset from the adapter into the vault",
+    without: "Asset from the user wallet into the vault",
+  },
+  shares: {
+    with: "Shares from the vault to the adapter",
+    without: "Shares from the vault to the user wallet",
+  },
+}
+
+const SOURCE_TAGS = ["Approve asset", "Send asset"]
+const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
+---
+
+<vault-adapter-deposit class="vad" role="group" aria-labelledby={`${uid}-title`} data-route="with">
+  <div class="vad-drawing" data-copy-exclude>
+    <p class="vad-title" id={`${uid}-title`}>With the adapter, a user deposits without leaving their chain.</p>
+
+    <div class="vad-controls">
+      <span class="vad-controls-label" id={`${uid}-route`}>Deposit</span>
+      <div class="vad-segments" role="group" aria-labelledby={`${uid}-route`}>
+        <button type="button" class="vad-segment" data-part="pick" data-route="with" aria-pressed="true">
+          With the adapter
+        </button>
+        <button type="button" class="vad-segment" data-part="pick" data-route="without" aria-pressed="false">
+          Without the adapter
+        </button>
+      </div>
+    </div>
+
+    <div class="vad-map">
+      <div class="vad-chain vad-source">
+        <p class="vad-chain-name">Source chain</p>
+        <div class="vad-card vad-wallet">
+          <p class="vad-card-name">
+            <svg class="vad-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M4 7V5a2 2 0 0 1 2-2h13v4M4 7h16v14H4zM20 11h-6v6h6M17 14h.01"></path>
+            </svg>
+            User wallet
+          </p>
+          <div class="vad-tags" role="list" aria-label="Signatures on the source chain">
+            {
+              SOURCE_TAGS.map((tag) => (
+                <span class="vad-tag" role="listitem">
+                  <svg class="vad-pen" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+                    <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5zM9.5 4l2.5 2.5" />
+                  </svg>
+                  {tag}
+                </span>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="vad-ccip">
+        <p class="vad-arrow-label" aria-hidden="true">
+          <span data-route-only="with">Asset + payload</span>
+          <span data-route-only="without" hidden>Asset</span>
+        </p>
+        <div
+          class="vad-arrow"
+          role="img"
+          aria-label={ARROWS.out.with}
+          data-label-with={ARROWS.out.with}
+          data-label-without={ARROWS.out.without}
+        >
+          <span class="vad-arrow-line"></span>
+          <svg class="vad-arrow-head" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+            <path d="M0 0 L10 5 L0 10 Z"></path>
+          </svg>
+        </div>
+        <p class="vad-ccip-name" aria-hidden="true">CCIP</p>
+        <div
+          class="vad-arrow vad-back"
+          role="img"
+          aria-label={ARROWS.back.with}
+          data-label-with={ARROWS.back.with}
+          data-label-without={ARROWS.back.without}
+        >
+          <svg class="vad-arrow-head" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+            <path d="M10 0 L0 5 L10 10 Z"></path>
+          </svg>
+          <span class="vad-arrow-line"></span>
+        </div>
+        <p class="vad-arrow-label" aria-hidden="true">Shares</p>
+      </div>
+
+      <div class="vad-chain vad-hub">
+        <p class="vad-chain-name">Hub chain</p>
+        <div class="vad-card vad-slot vad-adapter" data-route-only="with">
+          <p class="vad-card-name">
+            <svg class="vad-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="m8 5-6 7 6 7M16 5l6 7-6 7M14 3l-4 18"></path>
+            </svg>
+            Adapter
+          </p>
+          <p class="vad-card-note">Deposits for the user and sends the shares back.</p>
+        </div>
+        <div class="vad-card vad-slot vad-wallet vad-hub-wallet" data-route-only="without" hidden>
+          <p class="vad-card-name">
+            <svg class="vad-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M4 7V5a2 2 0 0 1 2-2h13v4M4 7h16v14H4zM20 11h-6v6h6M17 14h.01"></path>
+            </svg>
+            User wallet
+          </p>
+          <p class="vad-warn">
+            <svg class="vad-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M4 9h13l-3-3M20 15H7l3 3"></path>
+            </svg>
+            <span>Switch network<br />Hub gas needed</span>
+          </p>
+          <div class="vad-tags" role="list" aria-label="Signatures on the hub chain">
+            {
+              HUB_TAGS.map((tag) => (
+                <span class="vad-tag" role="listitem">
+                  <svg class="vad-pen" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+                    <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5zM9.5 4l2.5 2.5" />
+                  </svg>
+                  {tag}
+                </span>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="vad-flow">
+          <div
+            class="vad-arrow"
+            role="img"
+            aria-label={ARROWS.deposit.with}
+            data-label-with={ARROWS.deposit.with}
+            data-label-without={ARROWS.deposit.without}
+          >
+            <span class="vad-arrow-line"></span>
+            <svg class="vad-arrow-head" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+              <path d="M0 0 L10 5 L0 10 Z"></path>
+            </svg>
+          </div>
+          <div
+            class="vad-arrow vad-back"
+            role="img"
+            aria-label={ARROWS.shares.with}
+            data-label-with={ARROWS.shares.with}
+            data-label-without={ARROWS.shares.without}
+          >
+            <svg class="vad-arrow-head" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+              <path d="M10 0 L0 5 L10 10 Z"></path>
+            </svg>
+            <span class="vad-arrow-line"></span>
+          </div>
+        </div>
+
+        <div class="vad-card vad-vault">
+          <p class="vad-card-name">
+            <svg class="vad-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="m2 7 10-5 10 5M3 8h18M5 8v11M10 8v11M14 8v11M19 8v11M2 22h20M3 19h18"></path>
+            </svg>
+            Vault
+          </p>
+          <p class="vad-vault-kind">ERC-4626</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="vad-status" role="status" aria-live="polite" aria-atomic="true">
+      <svg class="vad-status-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+        <circle class="vad-status-dot" cx="10" cy="10" r="10"></circle>
+        <path class="vad-status-glyph" d="M10 9v5"></path>
+        <circle class="vad-status-glyph-dot" cx="10" cy="6" r="1.25"></circle>
+      </svg>
+      <div class="vad-status-body" data-route-only="with">
+        <p class="vad-status-title">2 signatures · all on the source chain · no hub gas</p>
+        <p class="vad-status-detail">
+          When CCIP delivers the message, the adapter deposits and sends the shares back in the same transaction, paying
+          the return CCIP fee itself.
+        </p>
+      </div>
+      <div class="vad-status-body" data-route-only="without" hidden>
+        <p class="vad-status-title">6 signatures · on 2 chains · hub gas needed</p>
+        <p class="vad-status-detail">
+          After CCIP delivers the asset, the user switches to the hub chain and signs four more transactions there,
+          paying hub gas and a second CCIP fee.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  {/* The literal Markdown children: not shown on screen, but kept for print, Copy page and the TXT export. */}
+  <div class="vad-text" hidden><slot /></div>
+</vault-adapter-deposit>
+
+<style>
+  /*
+   * Colors come only from the site's design tokens (@chainlink/blocks); each fallback is the token's light value.
+   * Dark mode: the site adds `dark` to <html> and the tokens switch; the raw steps that don't switch get dark values
+   * below. Global styles from @chainlink/design-system make every button inline-flex, give every span a font and
+   * every p the body text color, and the article styles lists and line heights, so the parts here set those themselves.
+   */
+  .vad {
+    --vad-warn-ink: var(--yellow-700, #a16207);
+    container: vad / inline-size;
+    display: block;
+    box-sizing: border-box;
+    padding: 24px;
+    border: 1px solid var(--border, #e4e8ed);
+    border-radius: 4px;
+    background: var(--background, #ffffff);
+    color: var(--foreground, #141921);
+    font-family: var(--font-family-text, "Inter", Arial, sans-serif);
+    text-align: left;
+  }
+
+  :global(html.dark) .vad {
+    --vad-warn-ink: var(--yellow-300, #f8d34c);
+  }
+
+  .vad [hidden] {
+    display: none;
+  }
+
+  .vad-drawing {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .vad p {
+    margin: 0;
+  }
+
+  .vad-title {
+    color: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 26px;
+  }
+
+  /* Controls */
+  .vad-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .vad-controls-label {
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .vad-segments {
+    display: inline-flex;
+  }
+
+  .vad-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--border, #e4e8ed);
+    border-radius: 4px 0 0 4px;
+    background: var(--background, #ffffff);
+    color: var(--foreground, #141921);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .vad-segment + .vad-segment {
+    border-left-width: 0;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .vad-segment[aria-pressed="true"] {
+    border-color: var(--primary, #0847f7);
+    background: var(--primary, #0847f7);
+    color: var(--primary-foreground, #ffffff);
+  }
+
+  .vad-segment:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--brand, #0847f7);
+    outline-offset: 2px;
+  }
+
+  /* Map: Source chain | CCIP | Hub chain */
+  .vad-map {
+    display: grid;
+    grid-template-columns: minmax(144px, 176fr) minmax(110px, 140fr) minmax(294px, 322fr);
+  }
+
+  .vad-chain {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 252px;
+    margin-top: 10px;
+    padding: 0 12px;
+    border: 1px solid var(--border-active, #9fa7b2);
+    border-radius: 6px;
+  }
+
+  .vad-chain-name {
+    position: absolute;
+    top: -10px;
+    left: 10px;
+    padding: 0 6px;
+    background: var(--background, #ffffff);
+    color: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  .vad-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 104px;
+    padding: 10px;
+    border: 1px solid var(--foreground, #141921);
+    border-radius: 6px;
+    background: var(--background, #ffffff);
+  }
+
+  .vad-source .vad-card {
+    flex: 1 1 auto;
+  }
+
+  .vad-slot {
+    flex: 1 1 168px;
+  }
+
+  .vad-adapter {
+    gap: 6px;
+  }
+
+  .vad-hub-wallet {
+    justify-content: flex-start;
+    min-height: 212px;
+  }
+
+  .vad-vault {
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    width: 94px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .vad-card-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  .vad-card-note {
+    color: var(--color-text-primary, #4e5560);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .vad-vault-kind {
+    color: var(--color-text-primary, #4e5560);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .vad-ico,
+  .vad-pen {
+    display: block;
+    flex: none;
+    margin: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .vad-pen {
+    stroke-width: 1.6;
+  }
+
+  /* The user's signatures: the only brand-blue marks on the map. */
+  .vad-tags {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .vad-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--brand, #0847f7);
+    border-radius: 12px;
+    background: var(--background, #ffffff);
+    color: var(--color-text-link, #0847f7);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .vad-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    box-sizing: border-box;
+    padding: 3px 8px;
+    border: 1px solid var(--warning-border, #fde68a);
+    border-radius: 4px;
+    background: var(--warning, #fffbeb);
+    color: var(--vad-warn-ink);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .vad-warn .vad-ico {
+    margin-top: 1px;
+  }
+
+  .vad-warn span {
+    color: inherit;
+    font: inherit;
+  }
+
+  /* Arrows: a 2px line and a 10px head */
+  .vad-ccip {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-height: 252px;
+    margin-top: 10px;
+  }
+
+  .vad-arrow-label,
+  .vad-ccip-name {
+    color: var(--color-text-primary, #4e5560);
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .vad-arrow-label span {
+    color: inherit;
+    font: inherit;
+  }
+
+  .vad-ccip-name {
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .vad-arrow {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    height: 10px;
+  }
+
+  .vad-ccip .vad-arrow {
+    margin: 0 -12px;
+  }
+
+  .vad-arrow-line {
+    flex: 1;
+    height: 2px;
+    background: var(--foreground, #141921);
+  }
+
+  .vad-arrow-head {
+    display: block;
+    flex: none;
+    fill: var(--foreground, #141921);
+  }
+
+  .vad-flow {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 30px;
+    width: 36px;
+  }
+
+  /* Status */
+  .vad-status {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    align-content: center;
+    align-items: start;
+    box-sizing: border-box;
+    min-height: 90px;
+    padding: 12px;
+    border: 1px solid var(--progress-border, #c1dbff);
+    border-radius: 4px;
+    background: var(--progress, #eff6ff);
+  }
+
+  /* Dark mode: a neutral surface with a blue bar, like the rate limit diagrams' status boxes. */
+  :global(html.dark) .vad-status {
+    border-color: var(--border, #3c414c);
+    background: var(--muted, #212732);
+    box-shadow: inset 3px 0 0 var(--progress-foreground, #0d5dff);
+  }
+
+  .vad-status-dot {
+    fill: var(--progress-foreground, #0d5dff);
+  }
+
+  .vad-status-glyph {
+    fill: none;
+    stroke: var(--background, #ffffff);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .vad-status-glyph-dot {
+    fill: var(--background, #ffffff);
+  }
+
+  .vad-status-body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .vad-status-title,
+  .vad-status-detail {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .vad-status-title {
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .vad-status-detail {
+    color: var(--color-text-primary, #4e5560);
+  }
+
+  /* Narrow screens: the chains stack, and the arrows turn vertical. */
+  @container vad (max-width: 597px) {
+    .vad-segments {
+      display: flex;
+      width: 100%;
+    }
+
+    .vad-segment {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 6px 8px;
+      text-align: center;
+      white-space: normal;
+    }
+
+    .vad-map {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vad-chain {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      min-height: 0;
+      padding: 24px 12px 12px;
+    }
+
+    .vad-source .vad-card,
+    .vad-slot {
+      flex: none;
+    }
+
+    .vad-hub-wallet {
+      min-height: 0;
+    }
+
+    .vad-vault {
+      align-self: center;
+      width: 120px;
+    }
+
+    .vad-ccip {
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 0;
+      margin-top: 10px;
+    }
+
+    .vad-arrow,
+    .vad-ccip .vad-arrow {
+      flex-direction: column;
+      width: 10px;
+      height: 40px;
+      margin: 0;
+    }
+
+    .vad-arrow-line {
+      width: 2px;
+      height: auto;
+    }
+
+    .vad-arrow-head {
+      transform: rotate(90deg);
+    }
+
+    .vad-flow {
+      flex-direction: row;
+      justify-content: center;
+      gap: 40px;
+      width: auto;
+    }
+  }
+
+  @media print {
+    .vad-drawing {
+      display: none;
+    }
+
+    .vad .vad-text[hidden] {
+      display: block;
+    }
+  }
+
+  /* Windows High Contrast and other forced-colors modes: keep the drawing's colors and show the chosen option. */
+  @media (forced-colors: active) {
+    .vad-map,
+    .vad-status {
+      forced-color-adjust: none;
+    }
+
+    .vad-segment[aria-pressed="true"] {
+      outline: 2px solid Highlight;
+      outline-offset: -4px;
+    }
+  }
+</style>
+
+<script>
+  import { defineVaultAdapterDeposit } from "./vaultAdapterDeposit.ts"
+
+  defineVaultAdapterDeposit()
+</script>
