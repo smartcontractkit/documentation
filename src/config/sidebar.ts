@@ -821,6 +821,14 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
           ],
         },
         {
+          title: "Publishing Verifiable Workflows",
+          url: "cre/guides/operations/publishing-verifiable-workflows",
+          highlightAsCurrent: [
+            "cre/guides/operations/publishing-verifiable-workflows-ts",
+            "cre/guides/operations/publishing-verifiable-workflows-go",
+          ],
+        },
+        {
           title: "Deleting Workflows",
           url: "cre/guides/operations/deleting-workflows",
         },
