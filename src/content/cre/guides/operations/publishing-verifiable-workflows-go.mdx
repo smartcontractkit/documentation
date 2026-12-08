@@ -66,6 +66,11 @@ Go workflows are reproducible by default and do not require a template or Docker
 
 For the full walkthrough, see [Third-party verification](/cre/guides/operations/verifying-workflows#third-party-verification) in Verifying Workflows.
 
+<Aside type="tip" title="Test reproducibility before publishing">
+  Clone the repository into a fresh directory and run `cre workflow hash`. If the computed workflow hash matches the one
+  shown when you deployed, verifiers will be able to reproduce your build too.
+</Aside>
+
 ## Step 2: Secure the workflow owner with a multisig (recommended)
 
 The workflow owner address controls the workflow's lifecycle, including deploying, updating, pausing, and deleting it.
@@ -144,11 +149,22 @@ If you have shared your source code, we recommend independently verifying the de
 
 1. Compare the `Workflow hash` in the output against the workflow ID shown on the Explorer. If they match, the published source reproduces the deployed workflow.
 
+<Aside type="note" title="Workflow hash = Workflow ID">
+  The `Workflow hash` printed by `cre workflow hash` is the same value that appears as the workflow ID onchain and on
+  your workflow's Explorer page.
+</Aside>
+
 ### Share your published workflow
 
 Publishing is the mechanism — building trust with your stakeholders is the outcome. Share the Explorer link with your stakeholders and from your own product or documentation, so anyone can inspect what your workflow does, who controls it, and how it has changed over time.
 
 ## Managing published workflows
+
+<Aside type="caution" title="Updates change the workflow ID">
+  If an update changes your workflow's code or config, the new deployment has a different workflow ID. Add the source
+  code and commit SHA for the new deployment promptly — until you do, anyone visiting your workflow's page cannot verify
+  the version that is actually running.
+</Aside>
 
 - **Update the description**: Edit it from the publish dialog. The new description applies to all deployments of the workflow.
 - **Add or update source code per deployment**: Each deployment has its own source code entry (repository URL and commit SHA). When you deploy a new version of a published workflow, add the source code for that deployment so verifiers always see the code that is actually running.
