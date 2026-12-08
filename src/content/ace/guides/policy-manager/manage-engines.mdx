@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Create, view, update, add or remove extractors, and archive ACE policy engines using the Platform UI or the Coordinator API."
   datePublished: "2026-04-06"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, ClickToZoom, MethodTabs, RequiredRole } from "@components"
@@ -72,6 +72,7 @@ A **policy engine** is the on-chain orchestrator that evaluates policies wheneve
     | `extractor_ids` | No | Array of extractor UUIDs to register with the engine |
     | `contract_type_ids` | No | Array of contract type UUIDs to register on the engine |
     | `onchain_policy_engines` | Yes | Array of objects with `chain_selector` values for each deployment chain |
+    | `desired_default_allow` | No | Whether to allow calls by default when no policy makes a final decision (default: `false`). See [Default allow behavior](#default-allow-behavior). |
 
     <Aside type="tip" title="Attach extractors at creation time">
       Include the `extractor_ids` field when creating your engine so extractors are registered immediately. For ERC-20
@@ -86,6 +87,21 @@ A **policy engine** is the on-chain orchestrator that evaluates policies wheneve
 
   </Fragment>
 </MethodTabs>
+
+## Default allow behavior
+
+Every policy engine has a **default policy result**: what happens to a protected call when no policy makes a final decision. It is the fallback for every target attached to the engine. A [target's own default](/ace/guides/policy-manager/manage-targets#default-allow-behavior) overrides it once that default is set onchain.
+
+New engines default to `false`: any target attached to the engine rejects every protected call until you open it. Keep the engine at `false` and open each target individually when it is ready to go live. This way, any contract attached to the engine stays closed unless you open it explicitly. See [Recommended setup flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow).
+
+To change the engine's default, send a [`PUT` request](#update-a-policy-engine) with `desired_default_allow`. The Coordinator calls `setDefaultPolicyAllow` on the PolicyEngine contract on each chain. Each entry in `onchain_policy_engines` then shows:
+
+| Field           | Description                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `default_allow` | The default confirmed onchain.                                                                                    |
+| `status`        | `update_pending` while the onchain update is in flight, `created` once it confirms, `update_failed` if it failed. |
+
+While an onchain engine is `update_pending`, another change to the engine or an archive request returns `409 Conflict`. If the update fails, `default_allow` keeps the last confirmed value.
 
 ## View policy engines
 
@@ -129,7 +145,7 @@ A **policy engine** is the on-chain orchestrator that evaluates policies wheneve
 
 ## Update a policy engine
 
-You can update a policy engine's name, description, and extractor associations.
+You can update a policy engine's name, description, extractor associations, and [default policy result](#default-allow-behavior).
 
 <MethodTabs>
   <Fragment slot="ui">
@@ -138,7 +154,7 @@ You can update a policy engine's name, description, and extractor associations.
     </Aside>
   </Fragment>
   <Fragment slot="api">
-    Update a policy engine with a `PUT` request. Both `name` and `onchain_policy_engines` are required:
+    Update a policy engine with a `PUT` request. Both `name` and `onchain_policy_engines` are required. `extractor_ids` replaces the current list, so include every extractor you want to keep (see [Add or remove extractors](#add-or-remove-extractors)). Include every contract type already registered in `contract_type_ids`: a request that removes one is rejected. If you omit `desired_default_allow`, the current value is kept.
 
     ```bash
     curl -X PUT https://ace.api.chain.link/v1/policy-engines/<POLICY_ENGINE_ID> \
@@ -148,6 +164,7 @@ You can update a policy engine's name, description, and extractor associations.
         "name": "Production Policy Engine (Updated)",
         "description": "Updated description",
         "extractor_ids": ["<EXTRACTOR_ID>"],
+        "desired_default_allow": false,
         "onchain_policy_engines": [
           { "chain_selector": "16015286601757825753" },
           { "chain_selector": "3478487238524512106" },
@@ -267,7 +284,7 @@ Archiving a policy engine deactivates it and prevents any further operations. Al
 
 <Aside type="caution">
   All policy instances must be archived before the engine itself can be archived. Attempting to archive an engine with
-  active policies returns an error.
+  active policies, or while a default policy result update is in progress, returns an error.
 </Aside>
 
 ## Related pages
