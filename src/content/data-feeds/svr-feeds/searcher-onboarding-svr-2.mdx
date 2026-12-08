@@ -11,6 +11,9 @@ whatsnext:
   }
 ---
 
+import { Svr2ContractsTable } from "~/features/feeds/components/Svr2ContractsTable.tsx"
+import { Svr2FeedTable } from "~/features/feeds/components/Svr2FeedTable.tsx"
+
 [Chainlink Smart Value Recapture (SVR)](https://docs.chain.link/data-feeds/svr-feeds) on L2s is moving from
 Atlas to a new auction system, **SVR 2.0**. This guide gives searchers the technical specifications and
 integration requirements for participating in SVR 2.0 auctions. The example client referenced here is a
@@ -59,13 +62,7 @@ integration requirements for participating in SVR 2.0 auctions. The example clie
 
 ### Arbitrum mainnet (42161)
 
-| Contract                                          | Address                                      |
-| ------------------------------------------------- | -------------------------------------------- |
-| AuctionEntrypoint (`AuctionEntrypoint 1.0.0-dev`) | `0x4112959A89927e6a8C47da5306B159D70ea01c50` |
-| AuctionEscrow (`AuctionEscrow 1.0.0`)             | `0xeA5663152cC7bAba3cb9C620A1F63ECe23F1631F` |
-| HandlerDS (`HandlerDS 1.0.0`)                     | `0x5014B5572deEb37eF7BC9bF0f8125C6b4E559cE0` |
-| DataFeedsStore                                    | `0xcFB9691908d629F8de73076cf0faA310dc65dB7E` |
-| Data Streams VerifierProxy                        | `0x478Aa2aC9F6D65F84e09D9185d126c3a17c2a93C` |
+<Svr2ContractsTable client:visible />
 
 **Bid asset**: native ETH. The escrow asset is also native ETH.
 
@@ -82,18 +79,12 @@ integration requirements for participating in SVR 2.0 auctions. The example clie
 > In the SVR 2.0, searchers do **not** listen to an aggregator for transmissions. Prices arrive as Data
 > Streams reports in the gateway's `state_update` message.
 
-| Feed       | Data Streams feed ID                                                 |
-| ---------- | -------------------------------------------------------------------- |
-| BTC / USD  | `0x00039d9e45394f473ab1f050a1b963e6b05351e52d71e507509ada0c95ed75b8` |
-| ETH / USD  | `0x000362205e10b3a147d02792eccee483dca6c7b44ecce7012cb8c6e0b68b3ae9` |
-| LINK / USD | `0x00036d7a1251e3f67d6658466b5e9e7fe8418af7feac9567ff322bff95cc2401` |
-| AAVE / USD | `0x0003481a2f7fe21c01d427f39035541d2b7a53db9c76234dc36082e6ad6db7f5` |
-| ARB / USD  | `0x00030ab7d02fbba9c6304f98824524407b1f494741174320cfd17a2c22eec1de` |
-| EURC / USD | `0x00030f2b89e4498002a62638cc61ae91a9690c33830601fc64bc131a07f0c5cb` |
-| GHO / USD  | `0x00036792986ec2fa0b725f3fb906a88bbba79d0df28836f4b37312a8a49cadcc` |
-| USDC / USD | `0x00038f83323b6b08116d1614cf33a9bd71ab5e0abf0c9f1b783a74a43e7bd992` |
-| USDT / USD | `0x0003a910a43485e0685ff5d6d366541f5c21150f0634c5b14254392d1a1c06db` |
-| DAI / USD  | `0x0003a9efc56074727bde001b0f0301eef38db844278734c32aa8b72dcb7902ba` |
+{/* TODO: rendered from SVR2_FEEDS (consumer-side list). Replace with FeedList (dataFeedType="svr2") once the feed config exposes the SVR 2.0 auction feed set. */}
+
+<Svr2FeedTable client:visible />
+
+Use these IDs to match the `price_reports` in each `state_update`, filter auctions, and select reports when
+building a bid.
 
 The gateway sends one report per feed on every `state_update`.
 
