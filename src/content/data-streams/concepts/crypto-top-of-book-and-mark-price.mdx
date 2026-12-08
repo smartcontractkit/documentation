@@ -55,8 +55,31 @@ Top-of-Book streams are **event-driven**: a new observation is only published wh
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
 
+## Behavior when source data is delayed or unavailable
+
+<Aside type="caution" title="Change effective on or shortly after December 11, 2026">
+  The Binance Top-of-Book streams listed below will **stop producing reports** when Binance data is delayed or
+  unavailable. Previously, these streams kept producing reports during such periods using the last cached price.
+</Aside>
+
+Before this change, if Binance data was delayed or unavailable, the Binance Top-of-Book streams continued to produce reports that carried a cached (stale) price. From the effective date, those streams produce **no report** until fresh Binance data is available again, and reports resume once it is.
+
+This applies to the following mainnet streams:
+
+| Asset | Feed ID                                                              |
+| ----- | -------------------------------------------------------------------- |
+| BNB   | `0x00035c9310fe33d312e347dcbf4e5ad90f5c04c4c5906e91fe78b53b82116d1b` |
+| BTC   | `0x0003ef42b4d20a19409a187c39670a6f5be7ce17fc78c290d25eb45bbf769d37` |
+| ETH   | `0x0003543336278a459ac24c2f239ffa36f279cadc71f4babc9f8126c6ff10011d` |
+
+What this means for your integration:
+
+- **Gaps are expected.** A period without reports for these streams means the source data was delayed or unavailable. It does not mean the most recent price is still current. Handle missing reports in your application instead of assuming a continuous per-second series.
+- **Reports are no longer a signal of fresh source data.** Previously, a report could carry an old price. Going forward, a report that exists reflects fresh Binance data, but you should still check `observationsTimestamp` against your own freshness requirements.
+- **Plan for recovery.** When Binance data returns, reports resume. Consumers that depend on consecutive rounds, such as time-windowed or round-based markets, should account for rounds that cannot be settled during a gap.
+
 ## Risk considerations
 
-- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed.
+- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed. For the BNB, BTC and ETH Binance streams, reports stop in that case; see [Behavior when source data is delayed or unavailable](#behavior-when-source-data-is-delayed-or-unavailable).
 - **Venue-specific pricing**: Top-of-Book reflects one exchange's order book, which can diverge from prices on other venues, especially during periods of low liquidity or high volatility on the source exchange.
 - **Review [Developer Responsibilities](/data-streams/developer-responsibilities)** before integrating Top-of-Book streams into a production application.
