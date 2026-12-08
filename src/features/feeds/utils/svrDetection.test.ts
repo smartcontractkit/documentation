@@ -139,7 +139,7 @@ describe("isSvr2Type", () => {
 
 describe("SVR lookups", () => {
   it("links SVR 2.0 to the SVR overview", () => {
-    expect(getSvrTypeDocLink(SVR_2_LABEL)).toBe("/data-feeds/svr-feeds")
+    expect(getSvrTypeDocLink(SVR_2_LABEL)).toBe("/data-feeds/svr-feeds/searcher-onboarding-svr-2")
   })
 
   it("keeps variant anchors", () => {
