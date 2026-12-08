@@ -18,7 +18,15 @@ import {
 import type { MarketPricingRiskProduct } from "../content/marketPricingRiskTerms.ts"
 import { REPORT_SCHEMA_DEFINITIONS, type SchemaDefinition } from "./reportSchemaData.ts"
 import schemaFieldsTableStyles from "../../data-streams/common/schemaFieldsTable.module.css"
-import { getSvrType, getSvrTypeDocLink } from "~/features/feeds/utils/svrDetection.ts"
+import {
+  getSvrBadgeLabel,
+  getSvrDisplayName,
+  getSvrType,
+  getSvrTypeDocLink,
+  isBetaSvrType,
+  isSvrFeed,
+  SVR_2_LABEL,
+} from "~/features/feeds/utils/svrTypes.ts"
 import { ExpandableTableWrapper } from "./ExpandableTableWrapper.tsx"
 import {
   shouldHideAddress,
@@ -555,16 +563,16 @@ const DefaultTr = ({
       {showRiskColumn && <RiskCell riskTier={finalTier} />}
       <td className={tableStyles.pairCol}>
         <div className={tableStyles.assetPair}>
-          <div className={tableStyles.pairNameRow}>{metadata.name}</div>
-          {metadata.secondaryProxyAddress && (
+          <div className={tableStyles.pairNameRow}>{getSvrDisplayName(metadata)}</div>
+          {isSvrFeed(metadata) && (
             <div style={{ marginTop: "5px" }}>
               <a
-                href="/data-feeds/svr-feeds"
+                href={getSvrTypeDocLink(getSvrType(metadata) ?? "")}
                 target="_blank"
                 className={tableStyles.feedVariantBadge}
                 title={`${getSvrType(metadata)} Feed`}
               >
-                {getSvrType(metadata)}
+                {getSvrBadgeLabel(getSvrType(metadata) ?? "")}
               </a>
             </div>
           )}
@@ -751,28 +759,41 @@ const DefaultTr = ({
                     )}
                   </dd>
                 </div>
-                {getSvrType(metadata) === "Aave SVR" && !hideAddress && (
-                  <div className={clsx(tableStyles.aaveCallout)}>
-                    <strong>⚠️ Aave Dedicated Feed:</strong> This SVR proxy feed is dedicated exclusively for use by the
-                    Aave protocol. Learn more about{" "}
-                    <a href={getSvrTypeDocLink("Aave SVR")} target="_blank">
-                      Aave SVR Feeds
-                    </a>
-                    .
-                  </div>
-                )}
-                {getSvrType(metadata) !== "Aave SVR" && !hideAddress && (
-                  <div className={clsx(tableStyles.sharedCallout)}>
-                    <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol.
-                    Learn more about{" "}
-                    <a href={getSvrTypeDocLink(getSvrType(metadata) ?? "")} target="_blank">
-                      SVR Feeds
-                    </a>
-                    .
-                  </div>
-                )}
               </>
             )}
+            {isSvrFeed(metadata) && !hideAddress && getSvrType(metadata) === "Aave SVR" && (
+              <div className={clsx(tableStyles.aaveCallout)}>
+                <strong>⚠️ Aave Dedicated Feed:</strong> This SVR proxy feed is dedicated exclusively for use by the
+                Aave protocol. Learn more about{" "}
+                <a href={getSvrTypeDocLink("Aave SVR")} target="_blank">
+                  Aave SVR Feeds
+                </a>
+                .
+              </div>
+            )}
+            {isSvrFeed(metadata) && !hideAddress && isBetaSvrType(getSvrType(metadata)) && (
+              <div className={clsx(tableStyles.sharedCallout)}>
+                <strong>⚙️ {SVR_2_LABEL} (Beta) Feed:</strong> This feed uses the SVR 2.0 generation of Smart Value
+                Recapture. Learn more about{" "}
+                <a href={getSvrTypeDocLink(SVR_2_LABEL)} target="_blank">
+                  SVR Feeds
+                </a>
+                .
+              </div>
+            )}
+            {isSvrFeed(metadata) &&
+              !hideAddress &&
+              getSvrType(metadata) !== "Aave SVR" &&
+              !isBetaSvrType(getSvrType(metadata)) && (
+                <div className={clsx(tableStyles.sharedCallout)}>
+                  <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol. Learn
+                  more about{" "}
+                  <a href={getSvrTypeDocLink(getSvrType(metadata) ?? "")} target="_blank">
+                    SVR Feeds
+                  </a>
+                  .
+                </div>
+              )}
           </dl>
         </div>
       </td>

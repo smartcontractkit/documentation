@@ -19,7 +19,7 @@ import {
   networkHasVisibleFeeds,
   type ExtendedHoursCategory,
 } from "../utils/feedVisibility.ts"
-import { chainHasSvrFeeds, getSvrTypesOnNetwork, getSvrTypeDocLink } from "../utils/svrDetection.ts"
+import { chainHasSvrFeeds, getSvrBadgeLabel, getSvrTypesOnNetwork, getSvrTypeDocLink } from "../utils/svrDetection.ts"
 import { getAtlasContracts } from "../utils/atlasContracts.ts"
 import { AddressCell } from "./AtlasContractsTable.tsx"
 import {
@@ -2276,7 +2276,7 @@ export const FeedList = ({
                                       setCurrentPage("1")
                                     }}
                                   />
-                                  {svrType}
+                                  {getSvrBadgeLabel(svrType)}
                                 </label>
                                 <a
                                   href={getSvrTypeDocLink(svrType)}

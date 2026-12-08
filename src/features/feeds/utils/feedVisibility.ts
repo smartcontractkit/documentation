@@ -7,6 +7,7 @@ import {
   normalizeCategoryKey,
 } from "./feedMetadata.ts"
 import { is247Stream } from "./twentyFourSeven.ts"
+import { isSvrFeed } from "./svrTypes.ts"
 
 /**
  * Proxy addresses (lowercase) for feeds that should display the contact email
@@ -262,8 +263,9 @@ export function isFeedVisible(
       isVisible = EXTENDED_HOURS_FEED_CATEGORIES[options.extendedHoursCategory].has(proxy)
     }
   } else if (isSvr) {
-    // SVR feeds are identified by having a secondaryProxyAddress
-    isVisible = !!feed.secondaryProxyAddress
+    // SVR 2.0 cutovers remove secondaryProxyAddress, so detection also uses
+    // the RDD SVR label and the -svr / -v2-svr path suffixes.
+    isVisible = isSvrFeed(feed)
   } else {
     isVisible =
       !feed.docs?.porType &&
