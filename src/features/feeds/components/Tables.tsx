@@ -663,7 +663,7 @@ const DefaultTr = ({
         <div>
           <dl className={tableStyles.listContainer}>
             <div className={tableStyles.definitionGroup}>
-              {metadata.secondaryProxyAddress && !isSvr && (
+              {!isSvr && isSvrFeed(metadata) && (
                 <dt>
                   <span className="label">Standard Proxy:</span>
                 </dt>
