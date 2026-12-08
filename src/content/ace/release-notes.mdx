@@ -5,12 +5,23 @@ date: Last Modified
 metadata:
   description: "Chainlink ACE release notes: Beta scope, known constraints, changelog, and what is supported in each release."
   datePublished: "2026-03-31"
-  lastModified: "2026-10-07"
+  lastModified: "2026-12-01"
 ---
 
 import AceCallout from "@features/ace/callouts/AceCallout.astro"
 
 <AceCallout callout="privateBeta" />
+
+## November 11, 2026: Fail-closed defaults
+
+### What's changed
+
+- **Policy engines and targets now default to reject.** `desired_default_allow` defaults to `false` on `POST /policy-engines` and `POST /targets`. A new engine or target rejects every protected call that no policy explicitly allows, including calls to functions with no policy attached, until you open it. Existing engines and targets keep their current value. If your integration creates targets without setting `desired_default_allow` and relies on the previous `true` default, set it explicitly.
+- **Engine default through the API.** `POST /policy-engines` and `PUT /policy-engines/{id}` accept `desired_default_allow`. Engine responses include `desired_default_allow` and, on each onchain engine, the confirmed `default_allow`.
+- **Onchain update status.** Onchain engines and targets report `update_pending` while a default change is in flight and `update_failed` if it fails. Changing the default again, or archiving, returns `409 Conflict` until the update settles.
+- **Omitting the default keeps it.** On `PUT /policy-engines/{id}` and `PUT /targets/{id}`, omitting `desired_default_allow` keeps the current value.
+
+The recommended flow is to keep the engine at `false`, configure each target's protections while it is closed, then set the target's default to `true` to go live. See [Default allow behavior](/ace/guides/policy-manager/manage-targets#default-allow-behavior).
 
 ## October 7, 2026: Active Monitoring
 

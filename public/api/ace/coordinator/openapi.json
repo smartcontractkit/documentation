@@ -130,7 +130,7 @@
       },
       "ContractType": {
         "type": "object",
-        "required": ["id", "name", "contract_type_functions", "created_at", "updated_at"],
+        "required": ["id", "name", "contract_type_functions", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -166,10 +166,13 @@
             "$ref": "#/components/schemas/UpdatedAt"
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -180,7 +183,16 @@
       },
       "ContractTypeFunction": {
         "type": "object",
-        "required": ["id", "function_signature", "type", "function_abi", "created_at", "updated_at"],
+        "required": [
+          "id",
+          "function_signature",
+          "type",
+          "function_abi",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -200,6 +212,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -297,6 +315,25 @@
           },
           "description": {
             "type": "string",
+            "description": "Optional description of the contract type"
+          },
+          "contract_type_functions": {
+            "$ref": "#/components/schemas/CreateContractTypeFunctionsRequest"
+          },
+          "extractor_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        }
+      },
+      "UpdateContractTypeRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "nullable": true,
             "description": "Optional description of the contract type"
           },
           "contract_type_functions": {
@@ -639,6 +676,11 @@
             "items": {
               "$ref": "#/components/schemas/OnchainPolicyEngineInput"
             }
+          },
+          "desired_default_allow": {
+            "type": "boolean",
+            "description": "Whether checks default to allow or reject. Defaults to false (reject by default).",
+            "default": false
           }
         },
         "required": ["name", "onchain_policy_engines"]
@@ -795,7 +837,9 @@
           "identity_id",
           "chain_selectors",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -836,15 +880,19 @@
             }
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when the credential was archived (null if not archived)"
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "created_at": {
             "$ref": "#/components/schemas/CreatedAt"
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -860,7 +908,9 @@
           "org_id",
           "chain_selector",
           "registry_id",
-          "status"
+          "status",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -894,6 +944,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/RegistryStatus"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -911,7 +967,9 @@
           "credential_type_hash",
           "chain_selectors",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -937,10 +995,7 @@
             "description": "Hash of the credential type"
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "chain_selectors": {
             "type": "array",
@@ -961,6 +1016,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -996,7 +1057,11 @@
           "description",
           "data_validator_implementation_id",
           "onchain_configs",
-          "chain_selectors"
+          "chain_selectors",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "description": "A data validator instance (deployment aggregate across chains).",
         "properties": {
@@ -1038,10 +1103,19 @@
             }
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "Unix timestamp when archived"
+            "$ref": "#/components/schemas/ArchivedAt"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1087,7 +1161,9 @@
           "outputs",
           "assigned_contract_types",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -1139,16 +1215,19 @@
             "$ref": "#/components/schemas/UpdatedAt"
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
       "ExtractorOutput": {
         "type": "object",
-        "required": ["id", "extractor_id", "name", "type", "created_at", "updated_at"],
+        "required": ["id", "extractor_id", "name", "type", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -1169,6 +1248,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1199,7 +1284,9 @@
           "policy_engine_id",
           "onchain_extractor_registrations",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -1222,6 +1309,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1242,7 +1335,7 @@
       },
       "Identity": {
         "type": "object",
-        "required": ["id", "title", "ccid", "chain_selectors", "created_at", "updated_at"],
+        "required": ["id", "title", "ccid", "chain_selectors", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -1279,15 +1372,19 @@
             }
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when the identity was archived (null if not archived)"
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "created_at": {
             "$ref": "#/components/schemas/CreatedAt"
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1308,7 +1405,9 @@
           "org_id",
           "chain_selector",
           "registry_id",
-          "status"
+          "status",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -1342,6 +1441,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/RegistryStatus"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1693,7 +1798,9 @@
           "chain_family",
           "is_testnet",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -1723,12 +1830,18 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
       "OffchainPolicyImplementation": {
         "type": "object",
-        "required": ["id", "name", "type", "config", "created_at", "updated_at"],
+        "required": ["id", "name", "type", "config", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "policy_kind": {
             "type": "string",
@@ -1757,6 +1870,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1796,7 +1915,18 @@
       },
       "OffchainPolicyResponse": {
         "type": "object",
-        "required": ["id", "type", "name", "config", "deployment_status", "created_at", "policy_kind"],
+        "required": [
+          "id",
+          "type",
+          "name",
+          "config",
+          "deployment_status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by",
+          "policy_kind"
+        ],
         "properties": {
           "policy_kind": {
             "type": "string",
@@ -1845,6 +1975,16 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1886,7 +2026,7 @@
       },
       "OnchainCredential": {
         "type": "object",
-        "required": ["id", "chain_selector", "status"],
+        "required": ["id", "chain_selector", "status", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -1901,12 +2041,33 @@
             "type": "integer",
             "format": "int64",
             "description": "Expiration timestamp of the credential"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
       "OnchainDataValidatorInstance": {
         "type": "object",
-        "required": ["id", "chain_selector", "data_validator_config_version", "status"],
+        "required": [
+          "id",
+          "chain_selector",
+          "data_validator_config_version",
+          "status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -1924,6 +2085,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/OnchainDataValidatorInstanceStatus"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1934,7 +2107,16 @@
       },
       "OnchainExtractor": {
         "type": "object",
-        "required": ["id", "extractor_id", "chain_selector", "address", "created_at", "updated_at"],
+        "required": [
+          "id",
+          "extractor_id",
+          "chain_selector",
+          "address",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -1955,6 +2137,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -1974,7 +2162,7 @@
       },
       "OnchainExtractorRegistration": {
         "type": "object",
-        "required": ["id", "chain_selector", "status", "created_at", "updated_at"],
+        "required": ["id", "chain_selector", "status", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -1990,12 +2178,28 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
       "OnchainIdentity": {
         "type": "object",
-        "required": ["id", "chain_selector", "identity_id", "address", "status", "created_at", "updated_at"],
+        "required": [
+          "id",
+          "chain_selector",
+          "identity_id",
+          "address",
+          "status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -2017,6 +2221,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -2044,11 +2254,37 @@
           "chain_selector": {
             "$ref": "#/components/schemas/ChainSelector"
           },
+          "default_allow": {
+            "type": "boolean",
+            "description": "Default policy allow state on chain",
+            "default": false
+          },
           "status": {
             "$ref": "#/components/schemas/OnchainPolicyEngineStatus"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         },
-        "required": ["id", "address", "chain_selector", "status"]
+        "required": [
+          "id",
+          "address",
+          "chain_selector",
+          "status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ]
       },
       "OnchainPolicyEngineInput": {
         "type": "object",
@@ -2062,9 +2298,33 @@
       "OnchainPolicyEngineStatus": {
         "type": "string",
         "description": "Status of the onchain policy engine",
-        "enum": ["creation_pending", "creation_failed", "created"]
+        "enum": ["creation_pending", "creation_failed", "created", "update_pending", "update_failed"]
       },
       "OnchainPolicyImplementation": {
+        "type": "object",
+        "required": ["chain_selector", "address", "created_at", "updated_at", "created_by", "updated_by"],
+        "properties": {
+          "chain_selector": {
+            "$ref": "#/components/schemas/ChainSelector"
+          },
+          "address": {
+            "$ref": "#/components/schemas/EthAddress"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
+          }
+        }
+      },
+      "OnchainPolicyImplementationInput": {
         "type": "object",
         "required": ["chain_selector", "address"],
         "properties": {
@@ -2078,7 +2338,17 @@
       },
       "OnchainPolicyInstance": {
         "type": "object",
-        "required": ["id", "chain_selector", "policy_config_version", "out_of_sync", "status"],
+        "required": [
+          "id",
+          "chain_selector",
+          "policy_config_version",
+          "out_of_sync",
+          "status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -2100,6 +2370,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/OnchainPolicyInstanceStatus"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -2115,7 +2397,16 @@
       },
       "OnchainTarget": {
         "type": "object",
-        "required": ["id", "chain_selector", "address"],
+        "required": [
+          "id",
+          "chain_selector",
+          "address",
+          "status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -2128,14 +2419,29 @@
           },
           "default_allow": {
             "type": "boolean",
-            "description": "Default policy allow state on chain",
-            "default": true
+            "description": "Default policy allow state confirmed on chain. Absent until the first setTargetDefaultPolicyAllow confirms.",
+            "default": false
+          },
+          "status": {
+            "$ref": "#/components/schemas/OnchainTargetStatus"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
       "OnchainTargetProtection": {
         "type": "object",
-        "required": ["id", "chain_selector"],
+        "required": ["id", "chain_selector", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -2149,6 +2455,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/TargetProtectionStatus"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -2388,7 +2706,11 @@
           "policy_engine_id",
           "onchain_configs",
           "chain_selectors",
-          "policy_kind"
+          "policy_kind",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "policy_kind": {
@@ -2445,10 +2767,19 @@
             "description": "Array of ongoing configuration changes"
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -2501,10 +2832,13 @@
               "$ref": "#/components/schemas/ContractTypeSummary"
             }
           },
+          "desired_default_allow": {
+            "type": "boolean",
+            "description": "Whether checks default to allow or reject. Defaults to false (reject by default).",
+            "default": false
+          },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
+            "$ref": "#/components/schemas/ArchivedAt",
             "nullable": true
           },
           "created_at": {
@@ -2512,9 +2846,25 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         },
-        "required": ["id", "name", "type", "chain_selectors", "created_at", "updated_at"]
+        "required": [
+          "id",
+          "name",
+          "type",
+          "chain_selectors",
+          "desired_default_allow",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ]
       },
       "PolicyEnginePatchStatus": {
         "type": "string",
@@ -2571,10 +2921,7 @@
             }
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "Unix timestamp when archived; null if not archived"
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "created_at": {
             "type": "integer",
@@ -2585,6 +2932,12 @@
             "type": "integer",
             "format": "int64",
             "description": "Timestamp of the last update"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         },
         "required": [
@@ -2596,7 +2949,9 @@
           "chain_selectors",
           "parameters",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ]
       },
       "PolicyImplementationPatchStatus": {
@@ -2662,9 +3017,15 @@
             "type": "integer",
             "format": "int64",
             "description": "Timestamp of the last update"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         },
-        "required": ["id", "name", "type", "position", "max", "created_at", "updated_at"]
+        "required": ["id", "name", "type", "position", "max", "created_at", "updated_at", "created_by", "updated_by"]
       },
       "RegisterCredentialRequest": {
         "type": "object",
@@ -2745,7 +3106,7 @@
           "onchain_policy_implementations": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OnchainPolicyImplementation"
+              "$ref": "#/components/schemas/OnchainPolicyImplementationInput"
             }
           }
         }
@@ -2769,8 +3130,7 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "description": "Protected methods of the target"
+            }
           },
           "contract_type_ids": {
             "type": "array",
@@ -2786,8 +3146,8 @@
           },
           "desired_default_allow": {
             "type": "boolean",
-            "description": "Whether to allow transactions by default if no policy explicitly returns an Allow or Reject. Defaults to true.",
-            "default": true
+            "description": "Whether checks default to allow or reject. Defaults to false (reject by default).",
+            "default": false
           },
           "metadata": {
             "type": "object",
@@ -2798,7 +3158,18 @@
       },
       "Registry": {
         "type": "object",
-        "required": ["id", "name", "description", "org_id", "created_at", "updated_at", "chain_selectors", "mode"],
+        "required": [
+          "id",
+          "name",
+          "description",
+          "org_id",
+          "created_at",
+          "updated_at",
+          "chain_selectors",
+          "mode",
+          "created_by",
+          "updated_by"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -2844,16 +3215,19 @@
             "$ref": "#/components/schemas/RegistryMode"
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "access_type": {
             "type": "string",
             "enum": ["owned", "granted"],
             "description": "Whether the caller owns this registry or has been granted access by another org. Only present when the caller is a grantee or when include_granted=true is used on the list endpoint.",
             "nullable": true
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -2929,8 +3303,7 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "description": "Protected methods of the target"
+            }
           },
           "contract_types": {
             "type": "array",
@@ -2952,8 +3325,8 @@
           },
           "desired_default_allow": {
             "type": "boolean",
-            "description": "Whether to allow transactions by default if no policy explicitly returns an Allow or Reject. Defaults to true.",
-            "default": true
+            "description": "Whether checks default to allow or reject. Defaults to false (reject by default).",
+            "default": false
           },
           "metadata": {
             "type": "object",
@@ -2961,10 +3334,7 @@
             "additionalProperties": true
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "Unix timestamp when archived; null if not archived"
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "created_at": {
             "$ref": "#/components/schemas/CreatedAt"
@@ -2980,6 +3350,12 @@
             "type": "string",
             "enum": ["owned", "granted"],
             "description": "Whether the caller owns this target or has been granted evaluation access. Only present when include_granted=true."
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         },
         "required": [
@@ -2991,7 +3367,9 @@
           "desired_default_allow",
           "chain_selectors",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ]
       },
       "TargetPatchStatus": {
@@ -3009,7 +3387,9 @@
           "chain_selectors",
           "extractor_output_ids",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -3058,10 +3438,13 @@
             "$ref": "#/components/schemas/UpdatedAt"
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if not archived)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -3216,6 +3599,10 @@
             "items": {
               "$ref": "#/components/schemas/OnchainPolicyEngineInput"
             }
+          },
+          "desired_default_allow": {
+            "type": "boolean",
+            "description": "Whether checks default to allow or reject. Defaults to false (reject by default). When omitted, the existing value is preserved."
           }
         },
         "required": ["name", "onchain_policy_engines"]
@@ -3235,7 +3622,7 @@
           "onchain_policy_implementations": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OnchainPolicyImplementation"
+              "$ref": "#/components/schemas/OnchainPolicyImplementationInput"
             }
           }
         }
@@ -3319,8 +3706,7 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "description": "Protected methods of the target"
+            }
           },
           "contract_type_ids": {
             "type": "array",
@@ -3359,7 +3745,9 @@
           "signing_mode",
           "mainnet_allowed",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -3380,16 +3768,19 @@
             "description": "When true, the organization may use mainnet networks for on-chain resources."
           },
           "archived_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp when archived (null if active)",
-            "nullable": true
+            "$ref": "#/components/schemas/ArchivedAt"
           },
           "created_at": {
             "$ref": "#/components/schemas/CreatedAt"
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -3403,7 +3794,9 @@
           "wallet_address",
           "status",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "properties": {
           "id": {
@@ -3429,6 +3822,12 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/UpdatedAt"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CreatedBy"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UpdatedBy"
           }
         }
       },
@@ -4070,6 +4469,11 @@
           }
         }
       },
+      "DecisionLogActorType": {
+        "type": "string",
+        "enum": ["system", "user", "api_key"],
+        "description": "Who performed an action — system (background evaluation), user (user session), or api_key (organization API key)."
+      },
       "DecisionLogDomainActivityEntry": {
         "type": "object",
         "required": ["event_name", "event_timestamp", "actor_type", "actor_id"],
@@ -4089,8 +4493,7 @@
             "$ref": "#/components/schemas/EventTimestamp"
           },
           "actor_type": {
-            "type": "string",
-            "enum": ["system", "user"]
+            "$ref": "#/components/schemas/DecisionLogActorType"
           },
           "actor_id": {
             "type": "string",
@@ -4537,9 +4940,7 @@
             "nullable": true
           },
           "actor_type": {
-            "type": "string",
-            "enum": ["user"],
-            "description": "Always `user`."
+            "$ref": "#/components/schemas/DecisionLogActorType"
           },
           "actor_id": {
             "type": "string",
@@ -5186,6 +5587,25 @@
             "enum": ["severe", "high", "medium", "low", "unknown"]
           }
         }
+      },
+      "OnchainTargetStatus": {
+        "type": "string",
+        "description": "Status of the onchain target. update_pending while a setTargetDefaultPolicyAllow operation is in flight;\nchanging desired_default_allow, removing the chain, merging, or archiving the target returns 409 until it settles.\nupdate_failed when the last operation failed; default_allow keeps the previously confirmed value and the next\ntarget update retries it.\n",
+        "enum": ["created", "update_pending", "update_failed"]
+      },
+      "CreatedBy": {
+        "type": "string",
+        "description": "The subject that created this resource — \"<subject_id>\" for a user, \"api:<subject_id>\" for an API key, \"admin\" for an Admin API request, or \"system\" for a background-driven change"
+      },
+      "UpdatedBy": {
+        "type": "string",
+        "description": "The subject that last updated this resource, in the same format as created_by"
+      },
+      "ArchivedAt": {
+        "type": "integer",
+        "format": "int64",
+        "description": "Timestamp of the archiving (null if not archived)",
+        "nullable": true
       }
     },
     "parameters": {
@@ -5524,12 +5944,14 @@
                       "name": "Policy Engine A",
                       "description": "Description for Policy Engine A",
                       "type": "standard",
+                      "desired_default_allow": false,
                       "chain_selectors": ["16015286601757825753"],
                       "onchain_policy_engines": [
                         {
                           "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                           "address": "0x1234567890123456789012345678901234567890",
                           "chain_selector": "16015286601757825753",
+                          "default_allow": false,
                           "status": "created"
                         }
                       ],
@@ -5559,6 +5981,7 @@
                 "name": "Policy Engine A",
                 "description": "Description for Policy Engine A",
                 "extractor_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+                "desired_default_allow": false,
                 "onchain_policy_engines": [
                   {
                     "chain_selector": "16015286601757825753"
@@ -5584,12 +6007,14 @@
                   "name": "Policy Engine A",
                   "description": "Description for Policy Engine A",
                   "type": "standard",
+                  "desired_default_allow": false,
                   "chain_selectors": ["16015286601757825753", "4949039107694359620"],
                   "onchain_policy_engines": [
                     {
                       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "address": "0x1234567890123456789012345678901234567890",
                       "chain_selector": "16015286601757825753",
+                      "default_allow": false,
                       "status": "created"
                     }
                   ],
@@ -5677,12 +6102,14 @@
                   "name": "Policy Engine A",
                   "description": "Description for Policy Engine A",
                   "type": "standard",
+                  "desired_default_allow": false,
                   "chain_selectors": ["16015286601757825753"],
                   "onchain_policy_engines": [
                     {
                       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "address": "0x1234567890123456789012345678901234567890",
                       "chain_selector": "16015286601757825753",
+                      "default_allow": false,
                       "status": "created"
                     }
                   ],
@@ -5735,6 +6162,7 @@
                 "name": "Policy Engine A Updated",
                 "description": "Updated description for Policy Engine A",
                 "extractor_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+                "desired_default_allow": false,
                 "onchain_policy_engines": [
                   {
                     "chain_selector": "16015286601757825753"
@@ -5757,12 +6185,14 @@
                   "name": "Policy Engine A Updated",
                   "description": "Updated description for Policy Engine A",
                   "type": "standard",
+                  "desired_default_allow": false,
                   "chain_selectors": ["16015286601757825753"],
                   "onchain_policy_engines": [
                     {
                       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "address": "0x1234567890123456789012345678901234567890",
                       "chain_selector": "16015286601757825753",
+                      "default_allow": false,
                       "status": "created"
                     }
                   ],
@@ -5798,6 +6228,16 @@
                 "example": {
                   "error": "Not found",
                   "message": "Resource not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict - the request removes a chain, or tries to input a change while an onchain policy engine is being deployed or has an update in progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -5844,12 +6284,14 @@
                   "name": "Policy Engine A",
                   "description": "Description for Policy Engine A",
                   "type": "standard",
+                  "desired_default_allow": false,
                   "chain_selectors": ["16015286601757825753"],
                   "onchain_policy_engines": [
                     {
                       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "address": "0x1234567890123456789012345678901234567890",
                       "chain_selector": "16015286601757825753",
+                      "default_allow": false,
                       "status": "created"
                     }
                   ],
@@ -5885,6 +6327,16 @@
                 "example": {
                   "error": "Not found",
                   "message": "Resource not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Cannot archive - an onchain policy engine has a default_allow update in progress (status update_pending)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -6490,6 +6942,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ContractType"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contract type not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": "Not found",
+                  "message": "Resource not found"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Contract Types"],
+        "summary": "Updates a custom contract type.",
+        "description": "Updates the contract type additively and optionally updates the description. Send the complete contract_type_functions.function_abis and extractor_ids lists (existing entries plus new ones); leaving out an existing function or extractor (including by omitting the field) is treated as a removal and rejected with 400. Built-in contract types cannot be updated (404). New extractors are propagated onto every engine currently registered on this contract type, and new protected methods onto every target that references it.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_type_id",
+            "description": "Contract Type ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContractTypeRequest"
+              },
+              "example": {
+                "description": "Custom ERC-20 variant with burn",
+                "contract_type_functions": {
+                  "function_abis": [
+                    {
+                      "type": "function",
+                      "name": "mint",
+                      "inputs": [
+                        {
+                          "name": "account",
+                          "type": "address"
+                        },
+                        {
+                          "name": "amount",
+                          "type": "uint256"
+                        }
+                      ],
+                      "outputs": [],
+                      "state_mutability": "nonpayable"
+                    },
+                    {
+                      "type": "function",
+                      "name": "burn",
+                      "inputs": [
+                        {
+                          "name": "account",
+                          "type": "address"
+                        },
+                        {
+                          "name": "amount",
+                          "type": "uint256"
+                        }
+                      ],
+                      "outputs": [],
+                      "state_mutability": "nonpayable"
+                    }
+                  ]
+                },
+                "extractor_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6", "7c9e6679-7425-40de-944b-e07fc1f90ae7"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractType"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": "Bad request",
+                  "message": "Invalid request parameters"
                 }
               }
             }
@@ -7521,7 +8079,7 @@
                 "description": "Description for Target A",
                 "policy_engine_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                 "protected_methods": ["transfer(address,uint256)", "transferFrom(address,address,uint256)"],
-                "desired_default_allow": true,
+                "desired_default_allow": false,
                 "metadata": {},
                 "onchain_targets": [
                   {
@@ -7547,7 +8105,7 @@
                   "description": "Description for Target A",
                   "policy_engine_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                   "protected_methods": ["transfer(address,uint256)", "transferFrom(address,address,uint256)"],
-                  "desired_default_allow": true,
+                  "desired_default_allow": false,
                   "metadata": {},
                   "chain_selectors": ["16015286601757825753"],
                   "onchain_targets": [
@@ -7555,7 +8113,7 @@
                       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "chain_selector": "16015286601757825753",
                       "address": "0x1234567890123456789012345678901234567890",
-                      "default_allow": true
+                      "default_allow": false
                     }
                   ],
                   "archived_at": null,
@@ -7751,6 +8309,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict - an onchain target has a default_allow update in progress (status update_pending), or the request removes a chain while an update is in flight.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -7843,15 +8411,11 @@
             }
           },
           "409": {
-            "description": "Cannot archive - policy target protections exist that are not archived",
+            "description": "Cannot archive - policy target protections exist that are not archived, or an onchain target has a default_allow update in progress (status update_pending)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiErrorResponse"
-                },
-                "example": {
-                  "error": "Already exists",
-                  "message": "Resource already exists"
                 }
               }
             }
@@ -8615,7 +9179,12 @@
                         "fail_mode": "CLOSED",
                         "risk_threshold": "HIGH",
                         "block_unknown": false,
-                        "category_filters": [{ "category": "Sanctions", "threshold": "LOW" }]
+                        "category_filters": [
+                          {
+                            "category": "Sanctions",
+                            "threshold": "LOW"
+                          }
+                        ]
                       },
                       "chain_selectors": ["16015286601757825753"],
                       "deployment_status": "active",
@@ -8675,7 +9244,12 @@
                       "fail_mode": "CLOSED",
                       "risk_threshold": "HIGH",
                       "block_unknown": false,
-                      "category_filters": [{ "category": "Sanctions", "threshold": "LOW" }]
+                      "category_filters": [
+                        {
+                          "category": "Sanctions",
+                          "threshold": "LOW"
+                        }
+                      ]
                     }
                   }
                 }
@@ -8738,7 +9312,12 @@
                         "fail_mode": "CLOSED",
                         "risk_threshold": "HIGH",
                         "block_unknown": false,
-                        "category_filters": [{ "category": "Sanctions", "threshold": "LOW" }]
+                        "category_filters": [
+                          {
+                            "category": "Sanctions",
+                            "threshold": "LOW"
+                          }
+                        ]
                       },
                       "action_validators": [
                         {
@@ -8865,7 +9444,12 @@
                         "fail_mode": "CLOSED",
                         "risk_threshold": "HIGH",
                         "block_unknown": false,
-                        "category_filters": [{ "category": "Sanctions", "threshold": "LOW" }]
+                        "category_filters": [
+                          {
+                            "category": "Sanctions",
+                            "threshold": "LOW"
+                          }
+                        ]
                       },
                       "chain_selectors": ["16015286601757825753"],
                       "deployment_status": "active",

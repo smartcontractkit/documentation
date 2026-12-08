@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Declare contract types with your own function ABIs, write an IExtractor contract, and register it with the Coordinator API to protect any ACE-compatible contract."
   datePublished: "2026-09-21"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -35,7 +35,7 @@ For function signatures beyond the pre-built set, you combine two building block
 
 A **contract type** describes what functions a contract has. An **extractor** parses those functions' calldata. When a protected function is called, the PolicyEngine looks up the extractor registered for that function's selector, calls `extract()`, and passes the named parameters to each attached policy.
 
-1. You declare a custom contract type with your function ABIs (`POST /contract-types`).
+1. You declare a custom contract type with your function ABIs (`POST /contract-types`). You can add functions and extractors later with `PUT /contract-types/{contract_type_id}`.
 2. You write an extractor contract implementing `IExtractor` and deploy it onchain.
 3. You register the extractor with the Coordinator API (`POST /extractors`), pointing to the deployed contract address.
 4. You attach the contract type and extractors to your [policy engine](/ace/guides/policy-manager/manage-engines) and [target](/ace/guides/policy-manager/manage-targets).
@@ -236,6 +236,77 @@ From there, the flow is the same as for built-in types: [create policy instances
 - `GET /contract-types`: lists your custom types plus the built-ins; each type shows its functions and associated extractors.
 - `GET /extractors`: your registered extractor appears with its `assigned_contract_types`.
 - `GET /policy-engines/<ID>`: the engine response includes its `contract_types` and `extractor_registrations`.
+
+## Update a custom contract type
+
+<RequiredRole product="ace" role="operator">
+  Updating a contract type requires `ace:policy_manager:implementation:write`. Your API key must include this
+  permission.
+</RequiredRole>
+
+To add functions or extractors to an existing custom contract type, send a PUT request. Only additive changes are supported:
+
+- Send the **complete** `function_abis` and `extractor_ids` lists: everything the contract type already has, plus what you add. ACE adds the new entries. ACE matches existing functions by signature (name and input types) and ignores any other change to an existing function's ABI.
+- If you leave out an existing function or extractor, including by omitting the field, ACE treats it as a removal and rejects the request with `400 Bad Request`. Send both lists even when you only change the `description`.
+- You cannot change the name, or update an archived contract type.
+- You cannot update the built-in contract types (ERC-20, ERC-3643, and `CCIP-AdvancedPoolHooks`). ACE returns `404 Not Found`.
+
+For example, to add a `withdraw` function and a second extractor to the contract type created above:
+
+```bash
+curl -X PUT https://ace.api.chain.link/v1/contract-types/<CONTRACT_TYPE_ID> \
+  -H "Authorization: Apikey <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "description": "Vault with deposit/withdraw compliance checks",
+    "contract_type_functions": {
+      "function_abis": [
+        {
+          "type": "function",
+          "name": "deposit",
+          "inputs": [
+            { "name": "depositor", "type": "address" },
+            { "name": "amount", "type": "uint256" }
+          ],
+          "outputs": [],
+          "state_mutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "withdraw",
+          "inputs": [
+            { "name": "receiver", "type": "address" },
+            { "name": "amount", "type": "uint256" }
+          ],
+          "outputs": [],
+          "state_mutability": "nonpayable"
+        }
+      ]
+    },
+    "extractor_ids": ["<EXTRACTOR_ID>", "<NEW_EXTRACTOR_ID>"]
+  }'
+```
+
+| Field                                   | Required                                 | Description                                                                 |
+| --------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `description`                           | No                                       | New description of the contract type                                        |
+| `contract_type_functions.function_abis` | Yes, if the contract type has functions  | All function ABIs of the contract type: the existing ones plus any new ones |
+| `extractor_ids`                         | Yes, if the contract type has extractors | All extractors of the contract type: the existing ones plus any new ones    |
+
+ACE propagates the additions to active resources that already use the contract type:
+
+- New extractors are registered on every active policy engine that uses the contract type.
+- New functions become protected methods on every non-archived target that references the contract type.
+
+The update and its propagation are applied together. If propagation fails, ACE rejects the whole request with `400 Bad Request` and changes nothing. This happens when:
+
+- A new extractor is not found, is archived, or has a function selector that overlaps with an extractor already on the contract type or on a policy engine that uses it.
+- A target that references the contract type uses a policy engine on which the contract type is not registered.
+
+<Aside type="caution" title="You cannot remove functions or extractors">
+  A contract type only grows. The API has no way to remove a function or an extractor from it, so declare only the
+  functions you intend to protect.
+</Aside>
 
 ## Archive a custom contract type
 
