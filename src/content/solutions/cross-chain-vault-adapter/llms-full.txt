@@ -31,19 +31,19 @@ The repository also contains a separate [multibridge implementation](https://git
 
 ## Deposit from another chain
 
-The diagram below follows one deposit from a user's wallet on a source chain into the vault on the hub chain. It assumes the shares return to the source chain and CCIP fees are paid in the native gas token.
-
 Using the adapter simplifies the process for the user, reducing the number of signatures and gas payments required on the hub chain.
 
 With the adapter, the user signs twice, both times on the source chain, and needs no gas on the hub chain. When CCIP delivers the message, the adapter deposits the asset and sends the shares back in the same transaction, paying the return CCIP fee itself.
 
 Without the adapter, the user signs six times on two chains. After CCIP delivers the asset, the user switches to the hub chain and signs four more transactions there, paying hub gas and a second CCIP fee.
 
-Each blue tag in the diagram is a transaction the user signs, token approvals included. The user skips an approval when their allowance already covers the amount. Both routes wait for two CCIP deliveries, one for the asset and one for the shares.
+Both signature counts apply when the shares return to the source chain and CCIP fees are paid in the native gas token.
+
+Token approvals count as signatures. A user skips an approval when their allowance already covers the amount. With or without the adapter, a user who wants the shares back on the source chain waits for two CCIP deliveries, one for the asset and one for the shares.
 
 With the adapter, the vault team funds the return CCIP fee through the adapter's native gas token balance and can charge a flat adapter fee, taken from the asset.
 
-A redemption through the adapter takes the same route in reverse. The user sends shares, gets the asset back, and signs twice, both times on the source chain.
+A redemption through the adapter works the same way in reverse. The user sends shares, gets the asset back, and signs twice, both times on the source chain.
 
 ## Who it's for
 

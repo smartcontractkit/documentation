@@ -2,8 +2,9 @@
  * Model and custom element for RateLimitHeadroom.astro: why a token pool's inbound limit should be 10% higher than
  * the outbound limit on the other chain's pool.
  *
- * Only the A → B lane plays. Chain A's pool spends its outbound bucket when a transfer is sent; Chain B's pool spends
- * its inbound bucket when Chain B executes it. Chain A finalizes both transfers at once, so they reach Chain B closer
+ * The A → B lane plays twice on one clock: once with Chain B's inbound limit 10% higher, once with it equal to Chain
+ * A's outbound limit. Chain A's pool spends its outbound bucket when a transfer is sent; Chain B's pool spends its
+ * inbound bucket when Chain B executes it. Chain A finalizes both transfers at once, so they reach Chain B closer
  * together than they left Chain A. Checked against chainlink-ccip contracts-ccip-v2.0.0 (TokenPool, RateLimiter): a
  * bucket refills at `rate` up to `capacity`, and a transfer larger than what it holds is rejected and consumes
  * nothing. "10% higher" raises capacity and rate, like the deployment tooling's 1.1x.
@@ -43,6 +44,7 @@ interface Scene {
 }
 
 const TAG = "ccip-rate-limit-headroom"
+const LANES: Mode[] = ["ten", "same"]
 const OUTBOUND: Limit = { capacity: 100_000, rate: 1_000 }
 const INBOUND: Record<Mode, Limit> = {
   ten: { capacity: 110_000, rate: 1_100 },
@@ -72,7 +74,6 @@ const BUTTON: Record<Run, { label: string; name: string; tip: string }> = {
   paused: { label: "Play", name: "Resume", tip: "Resume" },
   done: { label: "Replay", name: "Replay", tip: "" },
 }
-const BUCKETS = ["outA", "inB", "inA", "outB"] as const
 
 const full = (limit: Limit): Bucket => ({ ...limit, tokens: limit.capacity, at: 0 })
 const level = (bucket: Bucket, t: number) => Math.min(bucket.capacity, bucket.tokens + (t - bucket.at) * bucket.rate)
@@ -88,7 +89,7 @@ function take(bucket: Bucket, amount: number, t: number): Bucket | null {
   return amount <= available ? { ...bucket, tokens: available - amount, at: t } : null
 }
 
-/** The A → B lane `ms` after Play. Before Play, pass ms < 0. */
+/** One lane `ms` after Play. Before Play, pass ms < 0. */
 function sceneAt(mode: Mode, ms: number): Scene {
   const t = Math.max(0, Math.min(END_T, ms / MS_PER_S))
   let outbound = full(OUTBOUND)
@@ -104,44 +105,35 @@ function sceneAt(mode: Mode, ms: number): Scene {
   return { t, ms, outbound, inbound, transfers }
 }
 
-function statusOf(mode: Mode, scene: Scene, started: boolean) {
+/** The shared status. Both lanes run the same steps; only their endings differ, and each lane shows its own. */
+function statusOf(t: number, started: boolean) {
   if (!started) {
     return {
-      tone: "info",
-      title: mode === "ten" ? "Both inbound limits are 10% higher" : "Inbound limits match outbound limits",
-      detail: "Press Play to send two transfers from Chain A to Chain B.",
+      title: "Only Chain B's inbound limit differs",
+      detail: "Press Play to send the same two transfers from Chain A to Chain B in both lanes.",
     }
   }
-  const [first, second] = scene.transfers
-  if (second && second.state !== "flight") {
-    const gap = SENDS[1].exec - SENDS[0].exec
-    const left = format(level(scene.inbound, scene.t))
-    return second.state === "ok"
-      ? {
-          tone: "success",
-          title: "Both transfers land",
-          detail: `The 8,000 lands ${gap} seconds later and fits, with ${left} to spare.`,
-        }
-      : {
-          tone: "error",
-          title: "The 8,000 fails on Chain B",
-          detail: `Its bucket refilled only ${left} in ${gap} seconds. The tokens already left Chain A, so someone has to execute the transfer manually later.`,
-        }
-  }
-  if (first && first.state !== "flight") {
-    const drain = mode === "ten" ? "It drains the bucket down to the extra 10%" : "It empties the bucket"
-    return { tone: "info", title: "The 100,000 lands on Chain B", detail: `${drain}, and refilling starts.` }
-  }
-  if (second) {
+  if (t >= SENDS[1].exec) {
     return {
-      tone: "info",
+      title: "Chain B has less time to refill than Chain A",
+      detail:
+        "Chain A sent the transfers 8 seconds apart and finalized both at once, so Chain B executes them only 4 seconds apart.",
+    }
+  }
+  if (t >= SENDS[0].exec) {
+    return {
+      title: "The 100,000 lands on Chain B",
+      detail: "It leaves the extra 10,000 in one bucket and empties the other. Both start refilling.",
+    }
+  }
+  if (t >= SENDS[1].t) {
+    return {
       title: "Chain A sends 8,000 more",
       detail:
         "Its bucket refilled 8,000 in 8 seconds. Chain A finalizes both at once, so they reach Chain B close together.",
     }
   }
   return {
-    tone: "info",
     title: "Chain A sends 100,000",
     detail: "That empties its bucket. The transfer waits until Chain A finalizes it.",
   }
@@ -174,19 +166,34 @@ function transferView(transfer: Transfer | null, scene: Scene, index: number) {
   return { amount, hidden: false, top: round(DOCK + bump), opacity: 1, state }
 }
 
-/** Everything the diagram shows for a mode, run and time. The server render and the element both use it. */
-export function viewAt(mode: Mode, run: Run, ms: number) {
+/** A lane's ending, once Chain B has executed the 8,000. */
+function resultOf(scene: Scene) {
+  const last = scene.transfers[SENDS.length - 1]
+  if (!last || last.state === "flight") return { state: "", text: "" }
+  return last.state === "ok"
+    ? { state: "ok", text: `Both transfers land, with ${format(level(scene.inbound, scene.t))} to spare` }
+    : { state: "fail", text: "The 8,000 fails.\nSomeone has to execute it manually." }
+}
+
+/** Everything the diagram shows for a run and time. The server render and the element both use it. */
+export function viewAt(run: Run, ms: number) {
   const started = run !== "idle"
-  const scene = sceneAt(mode, started ? ms : -1)
+  const lanes = LANES.map((mode) => {
+    const scene = sceneAt(mode, started ? ms : -1)
+    return {
+      mode,
+      outA: bucketView(scene.outbound, scene.t),
+      inB: bucketView(scene.inbound, scene.t),
+      rateB: `+${format(INBOUND[mode].rate)}/s`,
+      transfers: scene.transfers.map((transfer, index) => transferView(transfer, scene, index)),
+      result: resultOf(scene),
+    }
+  })
+  const t = Math.max(0, Math.min(END_T, ms / MS_PER_S))
   return {
-    outA: bucketView(scene.outbound, scene.t),
-    inB: bucketView(scene.inbound, scene.t),
-    inA: bucketView(full(INBOUND[mode]), 0),
-    outB: bucketView(full(OUTBOUND), 0),
-    rateB: `+${format(INBOUND[mode].rate)}/s`,
-    transfers: scene.transfers.map((transfer, index) => transferView(transfer, scene, index)),
-    clock: started ? `t = ${Math.floor(scene.t + 1e-6)} s` : "",
-    status: statusOf(mode, scene, started),
+    lanes,
+    clock: started ? `t = ${Math.floor(t + 1e-6)} s` : "",
+    status: statusOf(t, started),
     button: BUTTON[run],
   }
 }
@@ -205,22 +212,18 @@ export function defineRateLimitHeadroom() {
 
   /** The server render shows the idle state; this element plays the run and updates the markup in place. */
   class RateLimitHeadroomElement extends HTMLElement {
-    private mode: Mode = "ten"
     private run: Run = "idle"
     private ms = 0
     private t0 = 0
     private armed = 0
     private frame = 0
-    private picks: HTMLButtonElement[] = []
+    private wired = false
     private refs = new Map<string, HTMLElement>()
 
     connectedCallback() {
       // A client script moves article nodes into <section> wrappers, so this can run more than once.
-      if (!this.picks.length) {
-        this.picks = [...this.querySelectorAll<HTMLButtonElement>('[data-part="pick"]')]
-        for (const pick of this.picks) {
-          pick.addEventListener("click", () => this.pick(pick.dataset.mode === "same" ? "same" : "ten"))
-        }
+      if (!this.wired) {
+        this.wired = true
         this.ref("main").addEventListener("click", () => this.onMain())
         this.ref("reset").addEventListener("click", () => this.onReset())
       }
@@ -256,13 +259,6 @@ export function defineRateLimitHeadroom() {
     private onReset() {
       if (performance.now() < this.armed) return
       this.stop()
-      this.set("idle", 0)
-    }
-
-    private pick(mode: Mode) {
-      if (mode === this.mode) return
-      this.stop()
-      this.mode = mode
       this.set("idle", 0)
     }
 
@@ -309,26 +305,25 @@ export function defineRateLimitHeadroom() {
     }
 
     private render() {
-      const view = viewAt(this.mode, this.run, this.ms)
-      write(this, "data-mode", this.mode)
+      const view = viewAt(this.run, this.ms)
       write(this, "data-run", this.run)
-      for (const pick of this.picks) write(pick, "aria-pressed", String(pick.dataset.mode === this.mode))
-      for (const key of BUCKETS) {
-        write(this.ref(key), "style", `height: ${view[key].height}px`)
-        write(this.ref(`${key}-liquid`), "style", `height: ${view[key].liquid}px`)
-        text(this.ref(`${key}-amount`), view[key].amount)
+      for (const lane of view.lanes) {
+        for (const key of ["outA", "inB"] as const) {
+          const id = `${lane.mode}-${key}`
+          write(this.ref(`${id}-liquid`), "style", `height: ${lane[key].liquid}px`)
+          text(this.ref(`${id}-amount`), lane[key].amount)
+          write(this.ref(`${id}-rate`), "data-refilling", String(lane[key].refilling))
+        }
+        lane.transfers.forEach((transfer, index) => {
+          const chip = this.ref(`${lane.mode}-transfer-${index}`)
+          chip.hidden = transfer.hidden
+          write(chip, "data-state", transfer.state)
+          write(chip, "style", `top: ${transfer.top}px; opacity: ${transfer.opacity}`)
+        })
+        write(this.ref(`${lane.mode}-result`), "data-state", lane.result.state)
+        text(this.ref(`${lane.mode}-result-text`), lane.result.text)
       }
-      write(this.ref("outA-rate"), "data-refilling", String(view.outA.refilling))
-      write(this.ref("inB-rate"), "data-refilling", String(view.inB.refilling))
-      text(this.ref("inB-rate"), view.rateB)
-      view.transfers.forEach((transfer, index) => {
-        const chip = this.ref(`transfer-${index}`)
-        chip.hidden = transfer.hidden
-        write(chip, "data-state", transfer.state)
-        write(chip, "style", `top: ${transfer.top}px; opacity: ${transfer.opacity}`)
-      })
       text(this.ref("clock"), view.clock)
-      write(this.ref("status"), "data-tone", view.status.tone)
       text(this.ref("status-title"), view.status.title)
       text(this.ref("status-detail"), view.status.detail)
       text(this.ref("main-label"), view.button.label)

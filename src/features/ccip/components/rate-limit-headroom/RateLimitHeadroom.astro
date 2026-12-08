@@ -1,7 +1,8 @@
 ---
 /**
  * Interactive diagram: the inbound limit on the destination token pool should be 10% higher than the outbound limit
- * on the source pool. It plays two transfers from Chain A to Chain B, with pause, resume and reset.
+ * on the source pool. It plays the same two transfers from Chain A to Chain B in two lanes at once, one with the
+ * inbound limit 10% higher and one with it equal to the outbound limit, with pause, resume and reset.
  * Usage in MDX: import RateLimitHeadroom from "@features/ccip/components/rate-limit-headroom/RateLimitHeadroom.astro"
  * then <RateLimitHeadroom>…literal Markdown fallback…</RateLimitHeadroom>. It takes no props and can be used more
  * than once on a page. The fallback is hidden on screen and kept for print, Copy page and the TXT export.
@@ -9,35 +10,19 @@
 import { viewAt } from "./rateLimitHeadroom.ts"
 
 const uid = `rlh-${Math.random().toString(36).slice(2, 10)}`
-const view = viewAt("ten", "idle", 0)
+const view = viewAt("idle", 0)
 const height = (px: number) => `height: ${px}px`
+const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
 ---
 
-<ccip-rate-limit-headroom
-  class="rlh"
-  role="group"
-  aria-labelledby={`${uid}-title`}
-  data-copy-exclude
-  data-mode="ten"
-  data-run="idle"
->
+<ccip-rate-limit-headroom class="rlh" role="group" aria-labelledby={`${uid}-title`} data-copy-exclude data-run="idle">
   <p class="rlh-title" id={`${uid}-title`}>
     The inbound limit on Chain B's token pool (destination) should be 10% higher than the outbound limit on Chain A's
     token pool (source).
   </p>
 
   <div class="rlh-controls">
-    <div class="rlh-limits">
-      <span class="rlh-limits-label" id={`${uid}-limits`}>Inbound limits</span>
-      <div class="rlh-segments" role="group" aria-labelledby={`${uid}-limits`}>
-        <button type="button" class="rlh-segment" data-part="pick" data-mode="ten" aria-pressed="true">
-          10% higher
-        </button>
-        <button type="button" class="rlh-segment" data-part="pick" data-mode="same" aria-pressed="false">
-          Same as outbound
-        </button>
-      </div>
-    </div>
+    <span class="rlh-clock" data-part="clock">{view.clock}</span>
     <div class="rlh-playback">
       <button type="button" class="rlh-main" data-part="main" aria-label={view.button.name} title={view.button.tip}>
         <span class="rlh-main-label" data-part="main-label">{view.button.label}</span>
@@ -57,110 +42,84 @@ const height = (px: number) => `height: ${px}px`
     </div>
   </div>
 
-  <div class="rlh-stage">
-    <div class="rlh-band">
-      <span class="rlh-band-name">Chain A token pool</span>
-      <div class="rlh-cell">
-        <div class="rlh-bucket" data-part="outA" style={height(view.outA.height)}>
-          <div class="rlh-liquid" data-part="outA-liquid" style={height(view.outA.liquid)}></div>
-        </div>
-        <div class="rlh-text">
-          <span class="rlh-label">Outbound to Chain B</span>
-          <span class="rlh-amount" data-part="outA-amount">{view.outA.amount}</span>
-          <span class="rlh-rate" data-part="outA-rate" data-refilling="false">+1,000/s</span>
-        </div>
-      </div>
-      <div class="rlh-cell rlh-other">
-        <div class="rlh-bucket" data-part="inA" style={height(view.inA.height)}>
-          <div class="rlh-liquid" data-part="inA-liquid" style={height(view.inA.liquid)}></div>
-          <div class="rlh-slice"></div>
-        </div>
-        <div class="rlh-text">
-          <span class="rlh-label">Inbound from Chain B</span>
-          <span class="rlh-amount" data-part="inA-amount">{view.inA.amount}</span>
-          <span class="rlh-extra">+10%</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="rlh-gap">
-      <svg class="rlh-arrow" viewBox="0 0 10 94" width="10" height="94" aria-hidden="true" focusable="false">
-        <path class="rlh-arrow-line" d="M5 0V84"></path>
-        <path class="rlh-arrow-head" d="M0 84H10L5 94Z"></path>
-      </svg>
-      <span class="rlh-clock" data-part="clock">{view.clock}</span>
-      <svg class="rlh-arrow rlh-other" viewBox="0 0 10 94" width="10" height="94" aria-hidden="true" focusable="false">
-        <path class="rlh-arrow-head" d="M0 10H10L5 0Z"></path>
-        <path class="rlh-arrow-line rlh-dashed" d="M5 10V94"></path>
-      </svg>
-      <span class="rlh-note rlh-other">Same rule the other way</span>
-    </div>
-
-    <div class="rlh-band">
-      <span class="rlh-band-name">Chain B token pool</span>
-      <div class="rlh-cell">
-        <div class="rlh-bucket" data-part="inB" style={height(view.inB.height)}>
-          <div class="rlh-liquid" data-part="inB-liquid" style={height(view.inB.liquid)}></div>
-          <div class="rlh-slice"></div>
-        </div>
-        <div class="rlh-text">
-          <span class="rlh-label">Inbound from Chain A</span>
-          <span class="rlh-amount" data-part="inB-amount">{view.inB.amount}</span>
-          <span class="rlh-rate" data-part="inB-rate" data-refilling="false">{view.rateB}</span>
-          <span class="rlh-extra">+10%</span>
-        </div>
-      </div>
-      <div class="rlh-cell rlh-other">
-        <div class="rlh-bucket" data-part="outB" style={height(view.outB.height)}>
-          <div class="rlh-liquid" data-part="outB-liquid" style={height(view.outB.liquid)}></div>
-        </div>
-        <div class="rlh-text">
-          <span class="rlh-label">Outbound to Chain A</span>
-          <span class="rlh-amount" data-part="outB-amount">{view.outB.amount}</span>
-        </div>
-      </div>
-    </div>
-
+  <div class="rlh-lanes">
     {
-      view.transfers.map((transfer, index) => (
-        <span
-          class="rlh-transfer"
-          data-part={`transfer-${index}`}
-          data-state={transfer.state}
-          style={`top: ${transfer.top}px; opacity: ${transfer.opacity}`}
-          hidden={transfer.hidden}
-        >
-          <svg
-            class="rlh-transfer-icon"
-            viewBox="0 0 20 20"
-            width="14"
-            height="14"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <circle cx="10" cy="10" r="10" />
-            <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
-            <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
-          </svg>
-          {transfer.amount}
-        </span>
+      view.lanes.map((lane) => (
+        <div class="rlh-lane" role="group" aria-labelledby={`${uid}-${lane.mode}`}>
+          <p class="rlh-lane-name" id={`${uid}-${lane.mode}`}>
+            {NAMES[lane.mode]}
+          </p>
+          <div class="rlh-stage">
+            <div class="rlh-band">
+              <span class="rlh-band-name">Chain A token pool</span>
+              <div class="rlh-bucket" style={height(lane.outA.height)}>
+                <div class="rlh-liquid" data-part={`${lane.mode}-outA-liquid`} style={height(lane.outA.liquid)} />
+              </div>
+              <div class="rlh-text">
+                <span class="rlh-label">Outbound to Chain B</span>
+                <span class="rlh-amount" data-part={`${lane.mode}-outA-amount`}>
+                  {lane.outA.amount}
+                </span>
+                <span class="rlh-rate" data-part={`${lane.mode}-outA-rate`} data-refilling="false">
+                  +1,000/s
+                </span>
+              </div>
+            </div>
+            <svg class="rlh-arrow" viewBox="0 0 10 94" width="10" height="94" aria-hidden="true" focusable="false">
+              <path class="rlh-arrow-line" d="M5 0V84" />
+              <path class="rlh-arrow-head" d="M0 84H10L5 94Z" />
+            </svg>
+            <div class="rlh-band">
+              <span class="rlh-band-name">Chain B token pool</span>
+              <div class="rlh-bucket" style={height(lane.inB.height)}>
+                <div class="rlh-liquid" data-part={`${lane.mode}-inB-liquid`} style={height(lane.inB.liquid)} />
+                {lane.mode === "ten" && <div class="rlh-slice" />}
+              </div>
+              <div class="rlh-text">
+                <span class="rlh-label">Inbound from Chain A</span>
+                <span class="rlh-amount" data-part={`${lane.mode}-inB-amount`}>
+                  {lane.inB.amount}
+                </span>
+                <span class="rlh-rate" data-part={`${lane.mode}-inB-rate`} data-refilling="false">
+                  {lane.rateB}
+                </span>
+                {lane.mode === "ten" && <span class="rlh-extra">+10%</span>}
+              </div>
+            </div>
+            {lane.transfers.map((transfer, index) => (
+              <span
+                class="rlh-transfer"
+                data-part={`${lane.mode}-transfer-${index}`}
+                data-state={transfer.state}
+                style={`top: ${transfer.top}px; opacity: ${transfer.opacity}`}
+                hidden={transfer.hidden}
+              >
+                <svg class="rlh-mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false">
+                  <circle cx="10" cy="10" r="10" />
+                  <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
+                  <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
+                </svg>
+                {transfer.amount}
+              </span>
+            ))}
+          </div>
+          <p class="rlh-result" data-part={`${lane.mode}-result`} data-state={lane.result.state} aria-live="polite">
+            <svg class="rlh-mark" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+              <circle cx="10" cy="10" r="10" />
+              <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
+              <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
+            </svg>
+            <span data-part={`${lane.mode}-result-text`}>{lane.result.text}</span>
+          </p>
+        </div>
       ))
     }
   </div>
 
-  <div
-    class="rlh-status"
-    data-part="status"
-    data-tone={view.status.tone}
-    role="status"
-    aria-live="polite"
-    aria-atomic="true"
-  >
+  <div class="rlh-status" role="status" aria-live="polite" aria-atomic="true">
     <svg class="rlh-status-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
       <circle class="rlh-status-dot" cx="10" cy="10" r="10"></circle>
       <g data-glyph="info"><path d="M10 9v5"></path><circle cx="10" cy="6" r="1.25"></circle></g>
-      <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75"></path>
-      <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6"></path>
     </svg>
     <div class="rlh-status-body">
       <p class="rlh-status-title" data-part="status-title">{view.status.title}</p>
@@ -212,27 +171,19 @@ const height = (px: number) => `height: ${px}px`
     line-height: 26px;
   }
 
-  /* Controls */
-  .rlh-controls,
-  .rlh-limits {
+  /* Controls: the run's clock, then the playback buttons on the right. */
+  .rlh-controls {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
   }
 
-  .rlh-controls {
-    justify-content: space-between;
-  }
-
-  .rlh-limits-label {
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-  }
-
-  .rlh-segments {
-    display: inline-flex;
+  .rlh-clock {
+    color: var(--color-text-primary, #4e5560);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
   }
 
   .rlh button {
@@ -252,27 +203,6 @@ const height = (px: number) => `height: ${px}px`
     z-index: 1;
     outline: 2px solid var(--brand, #0847f7);
     outline-offset: 2px;
-  }
-
-  .rlh-segment {
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--border, #e4e8ed);
-    border-radius: 4px 0 0 4px;
-    background: var(--background, #ffffff);
-    color: var(--foreground, #141921);
-    white-space: nowrap;
-  }
-
-  .rlh-segment + .rlh-segment {
-    border-left-width: 0;
-    border-radius: 0 4px 4px 0;
-  }
-
-  .rlh-segment[aria-pressed="true"] {
-    border-color: var(--primary, #0847f7);
-    background: var(--primary, #0847f7);
-    color: var(--primary-foreground, #ffffff);
   }
 
   /* Play, then pause or resume plus reset in the same 96 by 40 box while the run plays, then Replay. */
@@ -345,6 +275,32 @@ const height = (px: number) => `height: ${px}px`
     display: block;
   }
 
+  /* Lanes: the A → B lane twice, one per inbound limit, playing on one clock. */
+  .rlh-lanes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .rlh-lane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .rlh-lane-name,
+  .rlh-result {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .rlh-lane-name {
+    color: inherit;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
   /* Stage: two token pool bands, 144 px tall, 96 px apart. Transfers move in its coordinates. */
   .rlh-stage {
     position: relative;
@@ -353,11 +309,11 @@ const height = (px: number) => `height: ${px}px`
 
   .rlh-band {
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    gap: 12px;
     box-sizing: border-box;
     height: 144px;
-    padding: 15px 0;
+    padding: 15px 0 15px 24px;
     border: 1px solid var(--border-active, #9fa7b2);
     border-radius: 6px;
   }
@@ -372,13 +328,6 @@ const height = (px: number) => `height: ${px}px`
     font-weight: 600;
     line-height: 20px;
     white-space: nowrap;
-  }
-
-  .rlh-cell {
-    display: flex;
-    gap: 12px;
-    min-width: 0;
-    padding-left: 24px;
   }
 
   .rlh-bucket {
@@ -454,10 +403,6 @@ const height = (px: number) => `height: ${px}px`
     margin-top: auto;
   }
 
-  .rlh[data-mode="same"] :is(.rlh-slice, .rlh-extra) {
-    display: none;
-  }
-
   .rlh-amount,
   .rlh-rate,
   .rlh-clock,
@@ -465,20 +410,9 @@ const height = (px: number) => `height: ${px}px`
     font-variant-numeric: tabular-nums;
   }
 
-  .rlh-gap {
-    position: relative;
-    height: 96px;
-  }
-
   .rlh-arrow {
-    position: absolute;
-    top: 0;
-    left: 52px;
-  }
-
-  .rlh-arrow.rlh-other {
-    top: 2px;
-    left: calc(50% + 51px);
+    display: block;
+    margin: 0 0 2px 52px;
   }
 
   .rlh-arrow-line {
@@ -487,34 +421,8 @@ const height = (px: number) => `height: ${px}px`
     stroke-width: 2;
   }
 
-  .rlh-dashed {
-    stroke-dasharray: 6 4;
-  }
-
   .rlh-arrow-head {
     fill: var(--muted-foreground, #6c7585);
-  }
-
-  .rlh-clock {
-    position: absolute;
-    top: 39px;
-    right: calc(50% + 8px);
-    left: 112px;
-    color: var(--color-text-primary, #4e5560);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 18px;
-    text-align: center;
-  }
-
-  .rlh-note {
-    position: absolute;
-    top: 39px;
-    left: calc(50% + 72px);
-    color: var(--muted-foreground, #6c7585);
-    font-size: 12px;
-    line-height: 16px;
-    white-space: nowrap;
   }
 
   .rlh-transfer {
@@ -543,32 +451,58 @@ const height = (px: number) => `height: ${px}px`
     display: none;
   }
 
-  .rlh-transfer[data-state="ok"] {
+  :is(.rlh-transfer, .rlh-result)[data-state="ok"] {
     --rlh-edge: var(--success-foreground, #30a059);
-    background: var(--success, #f1fcf5);
     color: var(--rlh-ok);
   }
 
-  .rlh-transfer[data-state="fail"] {
+  :is(.rlh-transfer, .rlh-result)[data-state="fail"] {
     --rlh-edge: var(--error-foreground, #dc2626);
-    background: var(--error, #fef2f2);
     color: var(--rlh-fail);
   }
 
-  .rlh-transfer-icon {
+  .rlh-transfer[data-state="ok"] {
+    background: var(--success, #f1fcf5);
+  }
+
+  .rlh-transfer[data-state="fail"] {
+    background: var(--error, #fef2f2);
+  }
+
+  /* A lane's ending. Two lines stay reserved, so nothing moves when it appears. */
+  .rlh-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 36px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .rlh-result span {
+    font: inherit;
+    white-space: pre-line; /* the failure's two sentences go on two lines */
+  }
+
+  .rlh-mark {
     display: none;
     flex: none;
   }
 
-  .rlh-transfer:not([data-state="flight"]) .rlh-transfer-icon {
+  .rlh-transfer:not([data-state="flight"]) .rlh-mark,
+  .rlh-result:not([data-state=""]) .rlh-mark {
     display: block;
   }
 
-  .rlh-transfer-icon circle {
+  .rlh-result .rlh-mark {
+    margin-top: 1px;
+  }
+
+  .rlh-mark circle {
     fill: var(--rlh-edge);
   }
 
-  /* Status */
+  /* Status: one box for both lanes, always the info tone. */
   .rlh-status {
     --rlh-tone-bg: var(--progress, #eff6ff);
     --rlh-tone-border: var(--progress-border, #c1dbff);
@@ -584,18 +518,6 @@ const height = (px: number) => `height: ${px}px`
     border: 1px solid var(--rlh-tone-border);
     border-radius: 4px;
     background: var(--rlh-tone-bg);
-  }
-
-  .rlh-status[data-tone="success"] {
-    --rlh-tone-bg: var(--success, #f1fcf5);
-    --rlh-tone-border: var(--success-border, #b9f1cc);
-    --rlh-tone-icon: var(--success-foreground, #30a059);
-  }
-
-  .rlh-status[data-tone="error"] {
-    --rlh-tone-bg: var(--error, #fef2f2);
-    --rlh-tone-border: var(--error-border, #fca5a5);
-    --rlh-tone-icon: var(--error-foreground, #dc2626);
   }
 
   /* Dark mode: a neutral surface with a tone bar, like the rate limit bucket's status box (see dark.css). */
@@ -627,11 +549,9 @@ const height = (px: number) => `height: ${px}px`
     stroke: none;
   }
 
-  .rlh-status[data-tone="info"] [data-glyph="info"],
-  .rlh-status[data-tone="success"] [data-glyph="check"],
-  .rlh-status[data-tone="error"] [data-glyph="cross"],
-  .rlh-transfer[data-state="ok"] [data-glyph="check"],
-  .rlh-transfer[data-state="fail"] [data-glyph="cross"] {
+  .rlh-status [data-glyph="info"],
+  :is(.rlh-transfer, .rlh-result)[data-state="ok"] [data-glyph="check"],
+  :is(.rlh-transfer, .rlh-result)[data-state="fail"] [data-glyph="cross"] {
     display: inline;
   }
 
@@ -657,18 +577,10 @@ const height = (px: number) => `height: ${px}px`
     color: var(--color-text-primary, #4e5560);
   }
 
-  /* Narrow screens: only the A → B lane, which is the one that plays. */
-  @container rlh (max-width: 479px) {
-    .rlh-band {
+  /* Narrow screens: the lanes stack, 10% higher first. */
+  @container rlh (max-width: 571px) {
+    .rlh-lanes {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .rlh-other {
-      display: none;
-    }
-
-    .rlh-clock {
-      right: 8px;
     }
   }
 
@@ -688,16 +600,11 @@ const height = (px: number) => `height: ${px}px`
     }
   }
 
-  /* Windows High Contrast and other forced-colors modes: keep the drawing's colors and show the chosen option. */
+  /* Windows High Contrast and other forced-colors modes: keep the drawing's colors. */
   @media (forced-colors: active) {
     .rlh-stage,
     .rlh-status {
       forced-color-adjust: none;
-    }
-
-    .rlh-segment[aria-pressed="true"] {
-      outline: 2px solid Highlight;
-      outline-offset: -4px;
     }
   }
 </style>
