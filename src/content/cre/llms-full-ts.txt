@@ -16388,9 +16388,18 @@ Last Updated: 2026-12-08
 > This page covers publishing TypeScript workflows. For Go workflows, see [Publishing Verifiable Workflows
 > (Go)](/cre/guides/operations/publishing-verifiable-workflows-go).
 
-The Chainlink Explorer is a public directory of published workflows — a block explorer for workflows. When you publish a workflow, anyone can view its source code, config, workflow ID, and deployment history, and independently verify that the deployed workflow matches its source code.
+The Chainlink Explorer is a public block explorer for CRE workflows, designed to help you build trust with your users and stakeholders through transparency and independent verification.
 
-Publishing is opt-in per workflow and requires no redeployment. Nothing is public unless you explicitly publish it.
+When you publish a workflow, anyone can view its ownership information, workflow ID, and deployment history. By sharing the source code and configuration associated with a deployment, you also enable anyone to independently verify that the deployed workflow matches its source code.
+
+Publishing is opt-in per workflow, can be done at any time, and requires no redeployment. Your workflows remain private unless you explicitly publish them.
+
+> **NOTE: Onchain registry deployments only**
+>
+> Publishing is supported only for workflows deployed to the public Workflow Registry contract on Ethereum Mainnet. The
+> workflow ID registered onchain is the trust anchor that verifiers compare against, so workflows deployed to the
+> private registry cannot be published. See [Deploying Workflows](/cre/guides/operations/deploying-workflows) for the
+> difference between the two registry models.
 
 ## Why publish your workflow?
 
@@ -16404,15 +16413,17 @@ Publishing on the Chainlink Explorer gives your stakeholders a way to verify you
 
 ## How verification works
 
-1. When you deploy a workflow, a **workflow ID** — a hash of the compiled binary and config — is computed and registered onchain in the Workflow Registry.
-2. TypeScript workflows support **reproducible builds**: the same source code always produces the same binary hash.
-3. Anyone can clone your source, recompute the hash with the CRE CLI, and compare it against the onchain workflow ID. If the hashes match, the deployed workflow matches the published source.
+1. When you deploy a workflow, a **workflow ID** is computed from several inputs — including the workflow owner address, the workflow name, the compiled binary, and the config file contents — and registered onchain in the Workflow Registry. The workflow ID uniquely identifies a specific deployment: any change to the code or config produces a different workflow ID.
+2. Verification depends on **reproducible builds**: rebuilding the published source must produce the same binary hash on any machine. This is not automatic — TypeScript workflows require the Docker-based build setup described in [Step 1](#step-1-make-your-workflow-reproducible-recommended).
+3. Anyone can clone your source at the published commit, rebuild the binary, and recompute the workflow ID with the CRE CLI. If it matches the workflow ID registered onchain for that deployment, the deployed workflow matches the published source.
 
-For the full details, see [Verifying Workflows](/cre/guides/operations/verifying-workflows).
+For the full workflow ID breakdown, see [Verifying Workflows](/cre/guides/operations/verifying-workflows).
 
-## Step 1: Make your workflow reproducible
+## Step 1: Make your workflow reproducible (recommended)
 
-A published workflow is only verifiable if its build is reproducible — the same source must produce the same binary hash on any machine. TypeScript workflows achieve this with Docker:
+While reproducible builds are not required to publish a workflow, they are necessary to enable independent code verification. A reproducible build ensures that the same source code, dependencies, and build environment produce the same compiled binary.
+
+For TypeScript workflows, use the Docker-based reproducible build process described below.
 
 1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the basis for your workflow. It includes the `Dockerfile`, `Makefile`, and `bun.lock` required to produce reproducible builds.
 
@@ -16431,63 +16442,87 @@ For the full walkthrough, see [Third-party verification](/cre/guides/operations/
 
 ## Step 2: Secure the workflow owner with a multisig (recommended)
 
-The workflow owner address controls the workflow's entire lifecycle — deploying, updating, pausing, and deleting it. If the owner is an EOA, a single private key holds that power. Anyone with the key can silently update or replace the workflow, and if the key leaks, an attacker can swap your verified code for a modified version. Verifiability means little if the workflow can change tomorrow without anyone noticing.
+The workflow owner address controls the workflow's lifecycle, including deploying, updating, pausing, and deleting it.
 
-**Best practice:** make the workflow owner a [Safe](https://safe.global/) multisig with multiple signers and a threshold of at least 2-of-N (for example, 2-of-3). No single key or person can then change the workflow alone.
+When the owner is an externally owned account (EOA), a single private key controls these operations. If that key is compromised, an attacker could modify or replace the workflow.
 
-This is also a visible trust signal. The Chainlink Explorer publicly shows the workflow's owner address and owner type, so verifiers can check whether one person could silently change the workflow. A multisig is proof they can't.
+Code verification allows stakeholders to confirm what code is running. Securing workflow ownership provides an additional layer of trust by reducing the risk of unauthorized or unilateral changes.
+
+We recommend using a [Safe](https://safe.global/) multisig with multiple independently controlled signers and a signing threshold of at least 2-of-N (for example, 2-of-3).
+
+The Chainlink Explorer publicly displays the workflow's owner address and ownership type, allowing stakeholders to assess how the workflow is controlled.
 
 To deploy and manage workflows with a multisig, see [Using Multi-sig Wallets](/cre/guides/operations/using-multisig-wallets).
 
 ## Step 3: Enable publishing for your organization
 
-Publishing is gated at the organization level — while it is disabled, no workflow in the organization can be published.
+Before publishing individual workflows, you must enable publishing for your organization.
+
+Enabling this setting allows workflows within your organization to be published. It does not automatically publish any existing or future workflows.
 
 1. In the CRE UI, open **Organization settings**.
 2. Enable **Enable publishing workflows on Chainlink Explorer**.
-3. Set your **organization name** and **description**. These appear on your organization's public page on the Explorer.
-4. Choose your organization's **slug**. The Explorer shows your published workflows under this slug.
+3. Set your organization's **name** and **description**. These appear on your organization's public Explorer page.
+4. Choose your organization's **slug**. This is the unique identifier used in your organization's public Explorer URL.
 
-> **CAUTION: The slug is permanent**
+> **CAUTION: The organization slug is permanent**
 >
 > The organization slug cannot be changed after you save it. Choose it carefully before enabling publishing.
 
 ## Step 4: Publish the workflow
 
-1. In the CRE UI, open the workflow you want to publish and select **Publish on Chainlink Explorer**. No redeployment is necessary.
+You can publish a workflow at any time, including after deployment. No redeployment is necessary.
 
-2. Add a **description** (up to 200 characters). The Explorer shows it for all deployments of this workflow.
+1. In the CRE UI, open the workflow you want to publish and select **Publish on Chainlink Explorer**.
 
-3. (Optional, recommended) Add the **source code** for the current deployment:
+2. Add a description (up to 200 characters). Describe what your workflow does and its purpose so that stakeholders can understand it without reading the source code.
 
-   - **Source code**: A link to the source code repository.
-   - **Commit SHA**: The full 40-character commit the deployment was built from. Branches and tags are not accepted — verification requires rebuilding from an exact commit so the hash can be recomputed and compared.
+   The description applies to all deployments of this workflow.
 
-   If you skip this step, you can add source code later from the deployment.
+3. (Optional, recommended) Provide the source code associated with the current deployment:
+
+   - **Source code:** A link to the source code repository.
+   - **Commit SHA:** The full 40-character commit SHA from which the workflow was built. Branches and tags are not accepted because verification requires an exact version of the code.
 
 4. Select **Publish**.
 
-You can retract a published workflow at any time. Retracting hides the workflow on the Explorer until you republish it; it does not affect the workflow's deployment or execution.
+### Publishing without sharing source code
 
-## Step 5: Verify the result
+You can publish a workflow without making its source code public. Stakeholders can still view its ownership information, workflow ID, and deployment history.
 
-Once published, your workflow has a public page on the Chainlink Explorer showing its source code and config, workflow ID, and deployment history. Your organization also has a public page listing its published workflows.
+If your source code is proprietary, you can share it directly with selected third parties, such as auditors or business partners, allowing them to [independently verify the deployment](/cre/guides/operations/verifying-workflows) without making the code publicly available.
 
-Before sharing the link, verify the workflow yourself the same way a verifier would:
+You can also add a source code link to a deployment at any time.
 
-1. Clone the repository at the commit SHA you published.
+### Retracting a workflow
 
-2. Make sure Docker Desktop is running — the build runs inside a pinned Docker image.
+You can retract a published workflow at any time. Retracting removes the workflow from public view on the Explorer until you republish it.
+
+Retracting does not affect the workflow's deployment or execution, nor does it remove information already recorded onchain.
+
+## Step 5: Verify and share your workflow
+
+Once published, your workflow has a public page on the Chainlink Explorer. Your organization also has a public page listing its published workflows.
+
+If you have shared your source code, we recommend independently verifying the deployment before sharing the Explorer link with your stakeholders.
+
+1. Clone the repository at the commit SHA associated with the deployment.
+
+2. Make sure Docker is running — the build runs inside a pinned Docker image.
 
 3. Compute the workflow hash:
 
    ```bash
-   cre workflow hash workflow --public_key <DEPLOYER_ADDRESS> --target production-settings
+   cre workflow hash workflow --public_key <OWNER_ADDRESS> --target production-settings
    ```
 
-   Replace `<DEPLOYER_ADDRESS>` with the workflow owner's public address.
+   Replace `<OWNER_ADDRESS>` with the workflow owner's public address.
 
 4. Compare the `Workflow hash` in the output against the workflow ID shown on the Explorer. If they match, the published source reproduces the deployed workflow.
+
+### Share your published workflow
+
+Publishing is the mechanism — building trust with your stakeholders is the outcome. Share the Explorer link with your stakeholders and from your own product or documentation, so anyone can inspect what your workflow does, who controls it, and how it has changed over time.
 
 ## Managing published workflows
 
