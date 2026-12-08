@@ -57,14 +57,14 @@ End-to-end latency from the underlying exchange to node operators is sub-second 
 
 ## Behavior when source data is delayed or unavailable
 
-<Aside type="caution" title="Reports stop when Binance data is unavailable">
-  The Binance Top-of-Book streams listed below **stop producing reports** when Binance data is delayed or unavailable.
-  Previously, these streams kept producing reports during such periods using the last cached price.
+<Aside type="caution" title="Some streams stop producing reports when source data is unavailable">
+  Whether a Top-of-Book stream stops producing reports or continues with a cached price when its source data is delayed
+  or unavailable **depends on the feed**. Many streams stop producing reports in this case.
 </Aside>
 
-If Binance data is delayed or unavailable, the Binance Top-of-Book streams produce **no report** until fresh Binance data is available again. Reports resume once it is. Previously, these streams continued to produce reports that carried a cached (stale) price in those cases.
+For streams that stop producing reports, **no report** is produced until fresh source data is available again, and reports resume once it is. Streams that do not stop continue to produce reports that carry a cached (stale) price in those cases.
 
-This applies to the following mainnet streams:
+The Binance Top-of-Book streams for BNB, BTC and ETH are examples of streams that stop producing reports when Binance data is delayed or unavailable. Previously, these streams continued to produce reports with a cached price. Mainnet feed IDs:
 
 | Asset | Feed ID                                                              |
 | ----- | -------------------------------------------------------------------- |
@@ -74,6 +74,6 @@ This applies to the following mainnet streams:
 
 ## Risk considerations
 
-- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed. For the BNB, BTC and ETH Binance streams, reports stop in that case; see [Behavior when source data is delayed or unavailable](#behavior-when-source-data-is-delayed-or-unavailable).
+- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed. Depending on the feed, reports may stop in that case; see [Behavior when source data is delayed or unavailable](#behavior-when-source-data-is-delayed-or-unavailable).
 - **Venue-specific pricing**: Top-of-Book reflects one exchange's order book, which can diverge from prices on other venues, especially during periods of low liquidity or high volatility on the source exchange.
 - **Review [Developer Responsibilities](/data-streams/developer-responsibilities)** before integrating Top-of-Book streams into a production application.
