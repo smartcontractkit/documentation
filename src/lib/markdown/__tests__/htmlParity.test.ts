@@ -188,7 +188,12 @@ Body`)
 
   it("appends What's next to the page markdown", async () => {
     const markdown = (await buildMarkdownArtifact("data-streams/billing"))?.markdown ?? ""
-    expect(markdown.trimEnd()).toMatch(/## What's next\n\n(- \[.+\]\(.+\)\n?)+$/)
+    // The section is last, and every line after its heading is a link item. Checked line by
+    // line rather than with one repeated-group regex, which can backtrack exponentially.
+    const [, section] = markdown.trimEnd().split("\n## What's next\n\n")
+    const items = (section ?? "").split("\n")
+    expect(items.length).toBeGreaterThan(0)
+    for (const item of items) expect(item).toMatch(/^- \[[^\]\n]+\]\([^)\n]+\)$/)
     expect(markdown).toContain(
       "- [Learn about Data Streams rate limits and fair use policy](/data-streams/rate-limits)"
     )
