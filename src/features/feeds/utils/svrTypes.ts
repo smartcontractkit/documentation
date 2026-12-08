@@ -17,15 +17,35 @@ const SVR_PATH_SUFFIX = /-svr$/i
 const SVR_NAME_SUFFIX = /\s*\((?:v2-svr|svr-fallback)\)\s*$/i
 
 /**
- * True for SVR 2.0 feeds. The RDD names these
- * feeds `<pair>-v2-svr` and may also expose `(v2-svr)` / `(svr-fallback)` in the
- * display name. They do not necessarily carry a `secondaryProxyAddress`.
+ * True for any SVR feed identity: a label, a secondary proxy, an `-svr` path, or
+ * an SVR 2.0 name marker.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function hasSvrIdentity(metadata: any): boolean {
+  if (!metadata) return false
+  return (
+    !!metadata.svrDisplayLabel ||
+    !!metadata.secondaryProxyAddress ||
+    SVR_PATH_SUFFIX.test(metadata.path ?? "") ||
+    SVR_2_NAME_MARKER.test(metadata.name ?? "")
+  )
+}
+
+/**
+ * True for SVR 2.0 feeds. Two signals:
+ * 1. The RDD names the new feed set `<pair>-v2-svr` (optionally with a
+ *    `(v2-svr)` / `(svr-fallback)` display-name marker).
+ * 2. Store-backed cutovers keep their old name and label but drop the secondary
+ *    proxy, because a single proxy now fronts the store. Legacy dual-aggregator
+ *    feeds always expose both a standard and an SVR proxy, so "SVR identity
+ *    without secondaryProxyAddress" marks the SVR 2.0 generation.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isSvr2Feed(metadata: any): boolean {
   if (!metadata) return false
   if (SVR_2_PATH_SUFFIX.test(metadata.path ?? "")) return true
-  return SVR_2_NAME_MARKER.test(metadata.name ?? "")
+  if (SVR_2_NAME_MARKER.test(metadata.name ?? "")) return true
+  return hasSvrIdentity(metadata) && !metadata.secondaryProxyAddress
 }
 
 /**
@@ -35,30 +55,34 @@ export function isSvr2Feed(metadata: any): boolean {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isSvrFeed(metadata: any): boolean {
-  if (!metadata) return false
-  return (
-    isSvr2Feed(metadata) ||
-    !!metadata.svrDisplayLabel ||
-    !!metadata.secondaryProxyAddress ||
-    SVR_PATH_SUFFIX.test(metadata.path ?? "")
-  )
+  return hasSvrIdentity(metadata)
 }
 
 /** Returns the SVR variant label for a feed, or `null` if it is not an SVR feed. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function getSvrType(metadata: any): string | null {
   if (!isSvrFeed(metadata)) return null
-  // SVR 2.0 feeds are always labeled as such.
-  if (isSvr2Feed(metadata)) return SVR_2_LABEL
   return metadata.svrDisplayLabel || DEFAULT_SVR_LABEL
 }
 
-/** True for SVR types that are still in beta (currently SVR 2.0). */
+/**
+ * All SVR labels for a feed, used by filters. SVR 2.0 is a separate generation
+ * label on top of the variant, e.g. ["Aave SVR", "SVR 2.0"].
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function getSvrLabels(metadata: any): string[] {
+  if (!isSvrFeed(metadata)) return []
+  const labels = [metadata.svrDisplayLabel || DEFAULT_SVR_LABEL]
+  if (isSvr2Feed(metadata)) labels.push(SVR_2_LABEL)
+  return [...new Set(labels)]
+}
+
+/** True for the SVR 2.0 generation label (still in beta). */
 export function isBetaSvrType(label: string | null | undefined): boolean {
   return label === SVR_2_LABEL
 }
 
-/** Returns the distinct SVR variant labels present on a network, sorted. */
+/** Returns the distinct SVR labels present on a network, sorted. */
 export function getSvrTypesOnNetwork(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   network: any
@@ -66,13 +90,12 @@ export function getSvrTypesOnNetwork(
   const labels = new Set<string>()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   network?.metadata?.forEach((feed: any) => {
-    const label = getSvrType(feed)
-    if (label) labels.add(label)
+    getSvrLabels(feed).forEach((label) => labels.add(label))
   })
   return [...labels].sort()
 }
 
-/** Docs anchor for an SVR variant label; unknown labels fall back to the overview. */
+/** Docs anchor for an SVR label; unknown labels fall back to the overview. */
 export function getSvrTypeDocLink(label: string): string {
   switch (label) {
     case "Aave SVR":

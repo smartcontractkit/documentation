@@ -6,6 +6,7 @@ export {
   DEFAULT_SVR_LABEL,
   getSvrBadgeLabel,
   getSvrDisplayName,
+  getSvrLabels,
   getSvrType,
   getSvrTypeDocLink,
   getSvrTypesOnNetwork,

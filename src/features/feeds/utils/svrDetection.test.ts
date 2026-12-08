@@ -10,6 +10,7 @@ jest.unstable_mockModule("../../../db/supabase.ts", () => ({
 const {
   getSvrBadgeLabel,
   getSvrDisplayName,
+  getSvrLabels,
   getSvrType,
   getSvrTypeDocLink,
   getSvrTypesOnNetwork,
@@ -29,8 +30,11 @@ const feed = (overrides: Record<string, unknown> = {}): any => ({
   ...overrides,
 })
 
+const legacyAave = (overrides: Record<string, unknown> = {}) =>
+  feed({ path: "link-usd-svr", svrDisplayLabel: "Aave SVR", secondaryProxyAddress: "0xsecondary", ...overrides })
+
 describe("isSvr2Feed", () => {
-  it("detects the RDD -v2-svr path", () => {
+  it("detects the -v2-svr path", () => {
     expect(isSvr2Feed(feed({ path: "link-usd-v2-svr" }))).toBe(true)
   })
 
@@ -39,9 +43,19 @@ describe("isSvr2Feed", () => {
     expect(isSvr2Feed(feed({ name: "LINK / USD (svr-fallback)" }))).toBe(true)
   })
 
-  it("does not flag classic SVR feeds", () => {
-    expect(isSvr2Feed(feed({ path: "link-usd-svr" }))).toBe(false)
-    expect(isSvr2Feed(feed({ path: "link-usd-shared-svr", svrDisplayLabel: "Shared SVR" }))).toBe(false)
+  it("does not flag legacy dual-aggregator SVR feeds", () => {
+    expect(isSvr2Feed(legacyAave())).toBe(false)
+    expect(
+      isSvr2Feed(
+        feed({ path: "link-usd-shared-svr", svrDisplayLabel: "Shared SVR", secondaryProxyAddress: "0xsecondary" })
+      )
+    ).toBe(false)
+  })
+
+  it("treats a single-proxy SVR feed as SVR 2.0", () => {
+    // Store-backed cutovers keep their old name/label but drop secondaryProxyAddress.
+    expect(isSvr2Feed(feed({ path: "link-usd-svr", svrDisplayLabel: "Aave SVR" }))).toBe(true)
+    expect(isSvr2Feed(feed({ path: "arb-usd-svr", svrDisplayLabel: "Aave SVR" }))).toBe(true)
   })
 })
 
@@ -68,18 +82,23 @@ describe("isSvrFeed", () => {
 })
 
 describe("getSvrType", () => {
-  it("labels SVR 2.0 feeds as SVR 2.0", () => {
-    expect(getSvrType(feed({ path: "link-usd-v2-svr", svrDisplayLabel: "Aave SVR" }))).toBe(SVR_2_LABEL)
-    expect(getSvrType(feed({ name: "LINK / USD (svr-fallback)" }))).toBe(SVR_2_LABEL)
-  })
-
-  it("keeps existing variant labels", () => {
+  it("returns the variant label", () => {
+    expect(getSvrType(feed({ path: "link-usd-v2-svr", svrDisplayLabel: "Aave SVR" }))).toBe("Aave SVR")
     expect(getSvrType(feed({ path: "link-usd-svr", svrDisplayLabel: "Aave SVR" }))).toBe("Aave SVR")
-    expect(getSvrType(feed({ path: "link-usd-shared-svr", svrDisplayLabel: "Shared SVR" }))).toBe("Shared SVR")
   })
 
-  it("uses the default label when no RDD label is provided", () => {
-    expect(getSvrType(feed({ path: "eth-usd-svr" }))).toBe(DEFAULT_SVR_LABEL)
+  it("keeps variant labels for dual-aggregator feeds", () => {
+    expect(getSvrType(legacyAave())).toBe("Aave SVR")
+    expect(
+      getSvrType(
+        feed({ path: "link-usd-shared-svr", svrDisplayLabel: "Shared SVR", secondaryProxyAddress: "0xsecondary" })
+      )
+    ).toBe("Shared SVR")
+  })
+
+  it("uses the default label when no label is provided", () => {
+    expect(getSvrType(feed({ path: "eth-usd-svr", secondaryProxyAddress: "0xsecondary" }))).toBe(DEFAULT_SVR_LABEL)
+    expect(getSvrType(feed({ path: "eth-usd-v2-svr" }))).toBe(DEFAULT_SVR_LABEL)
   })
 
   it("returns null for non-SVR feeds", () => {
@@ -87,8 +106,31 @@ describe("getSvrType", () => {
   })
 })
 
+describe("getSvrLabels", () => {
+  it("adds SVR 2.0 as a separate label for single-proxy cutovers", () => {
+    expect(getSvrLabels(feed({ path: "link-usd-svr", svrDisplayLabel: "Aave SVR" }))).toEqual(["Aave SVR", "SVR 2.0"])
+    expect(getSvrLabels(feed({ path: "arb-usd-svr", svrDisplayLabel: "Aave SVR" }))).toEqual(["Aave SVR", "SVR 2.0"])
+  })
+
+  it("adds SVR 2.0 as a separate label for -v2-svr feeds", () => {
+    expect(getSvrLabels(feed({ path: "link-usd-v2-svr", svrDisplayLabel: "Aave SVR" }))).toEqual([
+      "Aave SVR",
+      "SVR 2.0",
+    ])
+    expect(getSvrLabels(feed({ path: "link-usd-v2-svr" }))).toEqual([DEFAULT_SVR_LABEL, SVR_2_LABEL])
+  })
+
+  it("returns only the variant for legacy dual-aggregator feeds", () => {
+    expect(getSvrLabels(legacyAave())).toEqual(["Aave SVR"])
+  })
+
+  it("returns no labels for non-SVR feeds", () => {
+    expect(getSvrLabels(feed())).toEqual([])
+  })
+})
+
 describe("isBetaSvrType", () => {
-  it("marks only SVR 2.0 as beta", () => {
+  it("marks only the SVR 2.0 label as beta", () => {
     expect(isBetaSvrType(SVR_2_LABEL)).toBe(true)
     expect(isBetaSvrType("Aave SVR")).toBe(false)
     expect(isBetaSvrType("Shared SVR")).toBe(false)
@@ -101,15 +143,16 @@ describe("SVR lookups", () => {
     expect(getSvrTypeDocLink(SVR_2_LABEL)).toBe("/data-feeds/svr-feeds")
   })
 
-  it("collects SVR 2.0 alongside legacy labels", () => {
+  it("keeps variant anchors", () => {
+    expect(getSvrTypeDocLink("Aave SVR")).toBe("/data-feeds/svr-feeds#aave-svr-feeds")
+    expect(getSvrTypeDocLink("Shared SVR")).toBe("/data-feeds/svr-feeds#svr-shared")
+  })
+
+  it("collects variant and SVR 2.0 labels on a network", () => {
     const network = {
-      metadata: [
-        feed({ path: "link-usd-svr", svrDisplayLabel: "Aave SVR" }),
-        feed({ path: "link-usd-v2-svr" }),
-        feed(),
-      ],
+      metadata: [legacyAave(), feed({ path: "link-usd-v2-svr" }), feed()],
     }
-    expect(getSvrTypesOnNetwork(network)).toEqual(["Aave SVR", "SVR 2.0"])
+    expect(getSvrTypesOnNetwork(network)).toEqual(["Aave SVR", DEFAULT_SVR_LABEL, SVR_2_LABEL])
   })
 
   it("finds SVR feeds on the SVR page even when secondaryProxyAddress is missing", () => {
@@ -130,8 +173,9 @@ describe("getSvrDisplayName", () => {
 })
 
 describe("getSvrBadgeLabel", () => {
-  it("merges beta into the SVR 2.0 label", () => {
+  it("merges beta into the SVR 2.0 label only", () => {
     expect(getSvrBadgeLabel(SVR_2_LABEL)).toBe("SVR 2.0 (Beta)")
     expect(getSvrBadgeLabel("Aave SVR")).toBe("Aave SVR")
+    expect(getSvrBadgeLabel("Shared SVR")).toBe("Shared SVR")
   })
 })

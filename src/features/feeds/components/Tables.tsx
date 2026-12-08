@@ -19,11 +19,14 @@ import type { MarketPricingRiskProduct } from "../content/marketPricingRiskTerms
 import { REPORT_SCHEMA_DEFINITIONS, type SchemaDefinition } from "./reportSchemaData.ts"
 import schemaFieldsTableStyles from "../../data-streams/common/schemaFieldsTable.module.css"
 import {
+  DEFAULT_SVR_LABEL,
   getSvrBadgeLabel,
   getSvrDisplayName,
+  getSvrLabels,
   getSvrType,
   getSvrTypeDocLink,
   isBetaSvrType,
+  isSvr2Feed,
   isSvrFeed,
   SVR_2_LABEL,
 } from "~/features/feeds/utils/svrTypes.ts"
@@ -547,6 +550,9 @@ const DefaultTr = ({
   const hideAddress = shouldHideAddress(metadata, finalTier)
 
   // Stablecoin price-bound note: only shown for stablecoin feeds with a meaningful cap
+  // Variant label from the RDD; SVR 2.0 cutovers keep "Aave SVR" as their variant.
+  const isAaveSvr = metadata.svrDisplayLabel === "Aave SVR"
+
   const isStablecoin = metadata.docs?.assetSubClass === "Stablecoin"
   const stablecoinBound = isStablecoin
     ? getMaxSubmissionValueBound(metadata.maxSubmissionValue, metadata.decimals)
@@ -566,14 +572,28 @@ const DefaultTr = ({
           <div className={tableStyles.pairNameRow}>{getSvrDisplayName(metadata)}</div>
           {isSvrFeed(metadata) && (
             <div style={{ marginTop: "5px" }}>
-              <a
-                href={getSvrTypeDocLink(getSvrType(metadata) ?? "")}
-                target="_blank"
-                className={tableStyles.feedVariantBadge}
-                title={`${getSvrType(metadata)} Feed`}
-              >
-                {getSvrBadgeLabel(getSvrType(metadata) ?? "")}
-              </a>
+              {/* Variant badge (e.g. Aave SVR). Unlabeled SVR 2.0 feeds only show the generation badge. */}
+              {!(getSvrType(metadata) === DEFAULT_SVR_LABEL && isSvr2Feed(metadata)) && (
+                <a
+                  href={getSvrTypeDocLink(getSvrType(metadata) ?? "")}
+                  target="_blank"
+                  className={tableStyles.feedVariantBadge}
+                  title={`${getSvrType(metadata)} Feed`}
+                >
+                  {getSvrType(metadata)}
+                </a>
+              )}
+              {/* Generation badge, separate from the variant. */}
+              {isSvr2Feed(metadata) && (
+                <a
+                  href={getSvrTypeDocLink(SVR_2_LABEL)}
+                  target="_blank"
+                  className={tableStyles.feedVariantBadge}
+                  title={`${SVR_2_LABEL} Feed`}
+                >
+                  {getSvrBadgeLabel(SVR_2_LABEL)}
+                </a>
+              )}
             </div>
           )}
           {isTokenizedEquityFeed && (
@@ -761,7 +781,7 @@ const DefaultTr = ({
                 </div>
               </>
             )}
-            {isSvrFeed(metadata) && !hideAddress && getSvrType(metadata) === "Aave SVR" && (
+            {isSvrFeed(metadata) && !hideAddress && isAaveSvr && (
               <div className={clsx(tableStyles.aaveCallout)}>
                 <strong>⚠️ Aave Dedicated Feed:</strong> This SVR proxy feed is dedicated exclusively for use by the
                 Aave protocol. Learn more about{" "}
@@ -771,7 +791,7 @@ const DefaultTr = ({
                 .
               </div>
             )}
-            {isSvrFeed(metadata) && !hideAddress && isBetaSvrType(getSvrType(metadata)) && (
+            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && isBetaSvrType(getSvrType(metadata)) && (
               <div className={clsx(tableStyles.sharedCallout)}>
                 <strong>⚙️ {SVR_2_LABEL} (Beta) Feed:</strong> This feed uses the SVR 2.0 generation of Smart Value
                 Recapture. Learn more about{" "}
@@ -781,19 +801,16 @@ const DefaultTr = ({
                 .
               </div>
             )}
-            {isSvrFeed(metadata) &&
-              !hideAddress &&
-              getSvrType(metadata) !== "Aave SVR" &&
-              !isBetaSvrType(getSvrType(metadata)) && (
-                <div className={clsx(tableStyles.sharedCallout)}>
-                  <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol. Learn
-                  more about{" "}
-                  <a href={getSvrTypeDocLink(getSvrType(metadata) ?? "")} target="_blank">
-                    SVR Feeds
-                  </a>
-                  .
-                </div>
-              )}
+            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && !isBetaSvrType(getSvrType(metadata)) && (
+              <div className={clsx(tableStyles.sharedCallout)}>
+                <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol. Learn
+                more about{" "}
+                <a href={getSvrTypeDocLink(getSvrType(metadata) ?? "")} target="_blank">
+                  SVR Feeds
+                </a>
+                .
+              </div>
+            )}
           </dl>
         </div>
       </td>
@@ -1820,8 +1837,8 @@ export const MainnetTable = ({
   const typeFilteredMetadata = useMemo(() => {
     if (!isSvr || !svrTypeFilters || svrTypeFilters.size === 0) return filteredMetadata
     return filteredMetadata.filter((m) => {
-      const svrType = getSvrType(m)
-      return svrType && !svrTypeFilters.has(svrType)
+      const svrLabels = getSvrLabels(m)
+      return svrLabels.length > 0 && !svrLabels.some((label) => svrTypeFilters.has(label))
     })
   }, [filteredMetadata, isSvr, svrTypeFilters])
 
