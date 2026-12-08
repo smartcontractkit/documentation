@@ -3,7 +3,8 @@
  * Interactive diagram: the inbound limit on the destination token pool should be 10% higher than the outbound limit
  * on the source pool. It plays two transfers from Chain A to Chain B, with pause, resume and reset.
  * Usage in MDX: import RateLimitHeadroom from "@features/ccip/components/rate-limit-headroom/RateLimitHeadroom.astro"
- * then <RateLimitHeadroom />. It takes no props and can be used more than once on a page.
+ * then <RateLimitHeadroom>…literal Markdown fallback…</RateLimitHeadroom>. It takes no props and can be used more
+ * than once on a page. The fallback is hidden on screen and kept for print, Copy page and the TXT export.
  */
 import { viewAt } from "./rateLimitHeadroom.ts"
 
@@ -167,6 +168,9 @@ const height = (px: number) => `height: ${px}px`
     </div>
   </div>
 </ccip-rate-limit-headroom>
+
+{/* The literal Markdown children: not shown on screen, but kept for print, Copy page and the TXT export. */}
+<div class="rlh-fallback" hidden><slot /></div>
 
 <style>
   /*
@@ -671,6 +675,16 @@ const height = (px: number) => `height: ${px}px`
   @media (prefers-reduced-motion: reduce) {
     .rlh-liquid {
       transition: none;
+    }
+  }
+
+  @media print {
+    .rlh {
+      display: none;
+    }
+
+    .rlh-fallback[hidden] {
+      display: block;
     }
   }
 

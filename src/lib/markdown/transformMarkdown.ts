@@ -323,7 +323,7 @@ export async function transformMarkdown(
 
         if (
           (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
-          ["Fragment", "GitHubCards", "OverviewWrapper", "VaultAdapterDeposit"].includes(
+          ["Fragment", "GitHubCards", "OverviewWrapper", "RateLimitHeadroom", "VaultAdapterDeposit"].includes(
             (node as MdxJsxNode).name ?? ""
           )
         ) {
