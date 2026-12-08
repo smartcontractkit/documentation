@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Add Chainlink ACE compliance to an already-deployed smart contract: storage safety with ERC-7201, two integration approaches, step-by-step instructions, alternatives for non-upgradeable contracts, and FAQ."
   datePublished: "2026-03-31"
-  lastModified: "2026-10-07"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside } from "@components"
@@ -413,6 +413,13 @@ At this point your updated implementation contract is ready. You need the Policy
 **Infrastructure:**
 
 - PolicyEngine address received from the ACE Platform (Beta) or deployed by your team (GA)
+
+<Aside type="caution" title="Protected calls revert until you open the target">
+  Policy engines and targets default to `desired_default_allow: false`. As soon as the upgraded contract is attached to
+  the engine, every call to a protected function reverts unless a policy explicitly allows it. Plan this window for a
+  live contract, and open the target once its protections are in place. See [Recommended setup
+  flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow).
+</Aside>
 
 ### Upgrade execution
 

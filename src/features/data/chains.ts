@@ -374,7 +374,7 @@ export const CHAINS: Chain[] = [
     title: "Ink Data Feeds",
     img: "/assets/chains/ink.svg",
     networkStatusUrl: "https://status.inkonchain.com/",
-    tags: ["default", "svrAtlas"],
+    tags: ["default", "tokenizedEquity", "svrAtlas"],
     supportedFeatures: ["feeds"],
     networks: [
       {
@@ -383,7 +383,7 @@ export const CHAINS: Chain[] = [
         networkType: "mainnet",
         rddUrl: "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-ink-1.json",
         queryString: "ink-mainnet",
-        tags: ["svrAtlas"],
+        tags: ["tokenizedEquity", "svrAtlas"],
       },
       {
         name: "Ink Sepolia testnet",
@@ -507,7 +507,7 @@ export const CHAINS: Chain[] = [
     label: "Monad",
     img: "/assets/chains/monad.svg",
     networkStatusUrl: "https://monadvision.com/",
-    tags: ["default", "smartData", "svrAtlas"],
+    tags: ["default", "smartData", "tokenizedEquity", "svrAtlas"],
     supportedFeatures: ["feeds"],
     networks: [
       {
@@ -516,7 +516,7 @@ export const CHAINS: Chain[] = [
         networkType: "mainnet",
         rddUrl: "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json",
         queryString: "monad-mainnet",
-        tags: ["smartData", "svrAtlas"],
+        tags: ["smartData", "tokenizedEquity", "svrAtlas"],
       },
     ],
   },
@@ -891,7 +891,7 @@ export const CHAINS: Chain[] = [
     title: "X Layer Data Feeds",
     img: "/assets/chains/xlayer.svg",
     networkStatusUrl: "",
-    tags: ["default"],
+    tags: ["default", "tokenizedEquity"],
     supportedFeatures: ["feeds"],
     networks: [
       {
@@ -900,6 +900,7 @@ export const CHAINS: Chain[] = [
         networkType: "mainnet",
         rddUrl: "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-xlayer-1.json",
         queryString: "xlayer-mainnet",
+        tags: ["tokenizedEquity"],
       },
     ],
   },
