@@ -12902,49 +12902,51 @@ query ExecutionEvents($workflowExecutionUUID: String!) {
 
 # Object Reference
 Source: https://docs.chain.link/cre/reference/graphql-api/objects
-Last Updated: 2026-08-31
+Last Updated: 2026-12-08
 
 This page documents the object types and scalars returned by the queries in the [Query Reference](/cre/reference/graphql-api/queries). For filter/sort/pagination input types, see the [Input Reference](/cre/reference/graphql-api/inputs). For enums, see the [Enum Reference](/cre/reference/graphql-api/enums).
 
 ## Scalars
 
-| Scalar           | Represents                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `Time`           | An ISO 8601 timestamp, for example `2026-08-31T14:32:18Z`.                                                |
-| `WorkflowId`     | The onchain workflow identifier (distinct from a workflow's CRE-generated `uuid`).                        |
-| `OnchainAddress` | A blockchain address, for example a workflow owner's wallet or contract address.                          |
-| `ChainSelector`  | A Chainlink chain selector identifying a specific blockchain network.                                     |
-| `OrganizationId` | Unique, CRE-generated identifier for an organization.                                                     |
-| `TenantId`       | Unique, CRE-generated identifier for a tenant (an organization's deployment environment).                 |
-| `MemberId`       | Unique, CRE-generated identifier for an organization member (account).                                    |
-| `UserId`         | Unique, CRE-generated identifier for a user.                                                              |
-| `Email`          | An email address.                                                                                         |
-| `LabelText`      | A short, user-provided display label (for example an account or organization display name).               |
-| `CredentialText` | A sensitive credential value, such as an API key token. Never logged or displayed in full by CRE tooling. |
-| `CreditAmount`   | A numeric CRE credit amount, used for usage-based billing fields such as `creditUsed`.                    |
-| `UUID`           | A standard UUID string.                                                                                   |
-| `JSONObject`     | An arbitrary JSON object.                                                                                 |
+| Scalar           | Represents                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Time`           | An ISO 8601 timestamp, for example `2026-08-31T14:32:18Z`.                                                 |
+| `WorkflowId`     | The onchain workflow identifier (distinct from a workflow's CRE-generated `uuid`).                         |
+| `OnchainAddress` | A blockchain address, for example a workflow owner's wallet or contract address.                           |
+| `ChainSelector`  | A Chainlink chain selector identifying a specific blockchain network.                                      |
+| `OrganizationId` | Unique, CRE-generated identifier for an organization.                                                      |
+| `TenantId`       | Unique, CRE-generated identifier for a tenant (an organization's deployment environment).                  |
+| `MemberId`       | Unique, CRE-generated identifier for an organization member (account).                                     |
+| `RoleId`         | Unique identifier for an RBAC role. List available roles and their IDs with the `getRBACDefinition` query. |
+| `UserId`         | Unique, CRE-generated identifier for a user.                                                               |
+| `Email`          | An email address.                                                                                          |
+| `LabelText`      | A short, user-provided display label (for example an account or organization display name).                |
+| `CredentialText` | A sensitive credential value, such as an API key token. Never logged or displayed in full by CRE tooling.  |
+| `CreditAmount`   | A numeric CRE credit amount, used for usage-based billing fields such as `creditUsed`.                     |
+| `UUID`           | A standard UUID string.                                                                                    |
+| `JSONObject`     | An arbitrary JSON object.                                                                                  |
 
 ## `OrganizationAccount`
 
 Represents a member of your organization — typically your own account when returned from `getAccountDetails`.
 
-| Field            | Type              | Description                                                                                                                                |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `memberId`       | `MemberId!`       | Unique identifier for this organization member.                                                                                            |
-| `userId`         | `UserId`          | Underlying user identifier. `null` if the member hasn't completed signup.                                                                  |
-| `organizationId` | `OrganizationId!` | The organization this member belongs to.                                                                                                   |
-| `emailAddress`   | `Email!`          | The member's email address.                                                                                                                |
-| `displayName`    | `LabelText!`      | The member's display name.                                                                                                                 |
-| `memberType`     | `MemberType`      | The member's role. `null` for members without an assigned type. See [`MemberType`](/cre/reference/graphql-api/enums#membertype).           |
-| `memberStatus`   | `MemberStatus!`   | Whether the member has been invited, has joined, or has been removed. See [`MemberStatus`](/cre/reference/graphql-api/enums#memberstatus). |
-| `createdAt`      | `Time!`           | When this member record was created.                                                                                                       |
-| `updatedAt`      | `Time!`           | When this member record was last updated.                                                                                                  |
-| `invitedByUser`  | `UserId`          | The user who sent the invite. `null` if not invited.                                                                                       |
-| `invitedAt`      | `Time`            | When the member was invited. `null` if not invited.                                                                                        |
-| `joinedAt`       | `Time`            | When the member joined. `null` while still `INVITED`.                                                                                      |
-| `removedByUser`  | `UserId`          | The user who removed this member. `null` if not removed.                                                                                   |
-| `removedAt`      | `Time`            | When the member was removed. `null` if not removed.                                                                                        |
+| Field            | Type              | Description                                                                                                                                                                                   |
+| ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memberId`       | `MemberId!`       | Unique identifier for this organization member.                                                                                                                                               |
+| `userId`         | `UserId`          | Underlying user identifier. `null` if the member hasn't completed signup.                                                                                                                     |
+| `organizationId` | `OrganizationId!` | The organization this member belongs to.                                                                                                                                                      |
+| `emailAddress`   | `Email!`          | The member's email address.                                                                                                                                                                   |
+| `displayName`    | `LabelText!`      | The member's display name.                                                                                                                                                                    |
+| `memberType`     | `MemberType`      | **Deprecated.** Legacy role field from before role-based access control (RBAC). Returns `null`; use `memberRoleIds` instead. See [`MemberType`](/cre/reference/graphql-api/enums#membertype). |
+| `memberRoleIds`  | `[RoleId!]!`      | The RBAC roles assigned to this member. List available roles with the `getRBACDefinition` query.                                                                                              |
+| `memberStatus`   | `MemberStatus!`   | Whether the member has been invited, has joined, or has been removed. See [`MemberStatus`](/cre/reference/graphql-api/enums#memberstatus).                                                    |
+| `createdAt`      | `Time!`           | When this member record was created.                                                                                                                                                          |
+| `updatedAt`      | `Time!`           | When this member record was last updated.                                                                                                                                                     |
+| `invitedByUser`  | `UserId`          | The user who sent the invite. `null` if not invited.                                                                                                                                          |
+| `invitedAt`      | `Time`            | When the member was invited. `null` if not invited.                                                                                                                                           |
+| `joinedAt`       | `Time`            | When the member joined. `null` while still `INVITED`.                                                                                                                                         |
+| `removedByUser`  | `UserId`          | The user who removed this member. `null` if not removed.                                                                                                                                      |
+| `removedAt`      | `Time`            | When the member was removed. `null` if not removed.                                                                                                                                           |
 
 ## `Organization`
 
@@ -13204,7 +13206,7 @@ Wrapper type returned by [`workflowExecutionEvents`](/cre/reference/graphql-api/
 
 # Enum Reference
 Source: https://docs.chain.link/cre/reference/graphql-api/enums
-Last Updated: 2026-08-31
+Last Updated: 2026-12-08
 
 > **NOTE: Value meanings**
 >
@@ -13307,7 +13309,14 @@ Whether an entity such as an organization or API key is active or has been remov
 
 ## `MemberType`
 
-The role of an [`OrganizationAccount`](/cre/reference/graphql-api/objects#organizationaccount).
+> **CAUTION: Deprecated**
+>
+> `MemberType` is deprecated. It is a legacy field from before role-based access control (RBAC) was introduced, when
+> only an owner-role distinction existed, and it no longer has meaning. The field now returns `null` and can no longer
+> be used as a filter on `listOrganizationMembers`. Use `memberRoleIds` instead — see
+> [`OrganizationAccount`](/cre/reference/graphql-api/objects#organizationaccount).
+
+The legacy role of an [`OrganizationAccount`](/cre/reference/graphql-api/objects#organizationaccount).
 
 | Value   | Description                                 |
 | ------- | ------------------------------------------- |

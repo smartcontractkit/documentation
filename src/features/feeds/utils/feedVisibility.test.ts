@@ -475,3 +475,20 @@ describe("isFeedVisible for 24/5 xStocks tokenized equity feeds", () => {
     expect(isFeedVisible(coinbaseFeed, "tokenizedEquity", "", { tokenizedEquityProvider: "xstocks" })).toBe(false)
   })
 })
+
+describe("SVR searcher tables", () => {
+  it("keeps SVR 2.0 feeds out of the Atlas and Ethereum searcher tables", () => {
+    const legacy = {
+      path: "eth-usd-svr",
+      svrDisplayLabel: "Shared SVR",
+      secondaryProxyAddress: "0xsecondary",
+      docs: {},
+    }
+    const svr2 = { path: "arb-usd-svr", svrDisplayLabel: "Aave SVR", docs: {} }
+
+    expect(isFeedVisible(legacy, "svrAtlas")).toBe(true)
+    expect(isFeedVisible(svr2, "svrAtlas")).toBe(false)
+    expect(isFeedVisible(legacy, "svr")).toBe(true)
+    expect(isFeedVisible(svr2, "svr")).toBe(false)
+  })
+})

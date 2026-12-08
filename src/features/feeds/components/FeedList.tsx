@@ -19,7 +19,7 @@ import {
   networkHasVisibleFeeds,
   type ExtendedHoursCategory,
 } from "../utils/feedVisibility.ts"
-import { chainHasSvrFeeds, getSvrTypesOnNetwork, getSvrTypeDocLink } from "../utils/svrDetection.ts"
+import { chainHasSvrFeeds, getSvrTypesOnNetwork, getSvrTypeDocLink, SVR_2_LABEL } from "../utils/svrDetection.ts"
 import { getAtlasContracts } from "../utils/atlasContracts.ts"
 import { AddressCell } from "./AtlasContractsTable.tsx"
 import {
@@ -703,7 +703,8 @@ export const FeedList = ({
     currentChainMetadata.processedData.networks?.forEach((network) => {
       getSvrTypesOnNetwork(network).forEach((label) => labels.add(label))
     })
-    return [...labels].sort()
+    // SVR 2.0 feeds are excluded from the Atlas/Ethereum tables, so don't offer a chip for them.
+    return [...labels].sort().filter((label) => label !== SVR_2_LABEL)
   }, [isSvr, currentChainMetadata.processedData])
 
   const atlasContracts = useMemo(
