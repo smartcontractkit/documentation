@@ -200,12 +200,12 @@ describe("shouldHideAddress", () => {
 })
 
 describe("shouldHideStreamFeedId", () => {
-  it("hides feed IDs for the 24/7 stream family", () => {
+  it("hides feed IDs for non-equity 24/7 streams", () => {
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247", feedType: "247Price" }))).toBe(true)
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247Perps", feedType: "247Price" }))).toBe(true)
   })
 
-  it("hides feed IDs for 24/7 US Equities streams", () => {
+  it("shows feed IDs for 24/7 US Equities streams", () => {
     expect(
       shouldHideStreamFeedId(
         verifierStream({
@@ -215,7 +215,17 @@ describe("shouldHideStreamFeedId", () => {
           assetClass: "Equities",
         })
       )
-    ).toBe(true)
+    ).toBe(false)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247", feedType: "247Price", schema: "v2", assetClass: "Equities" })
+      )
+    ).toBe(false)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247Perps", feedType: "247Price", assetClass: "Equities" })
+      )
+    ).toBe(false)
   })
 
   it("leaves futures stream feed IDs visible", () => {
