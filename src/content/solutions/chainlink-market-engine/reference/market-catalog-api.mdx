@@ -3,7 +3,7 @@ title: "Market Catalog API"
 description: "Endpoints, query parameters, response fields, identifiers, and errors for the read-only Market Catalog API."
 ---
 
-The Market Catalog API returns the events and markets in Market Catalog: each market's identity, classification, and resolution criteria, and each event's [status](/solutions/prediction-market-resolution-engine/reference/lifecycle). The API is read-only and catalog-only. It does not return outcome data.
+The Market Catalog API returns the events and markets in Market Catalog: each market's identity, classification, and resolution criteria, and each event's [status](/solutions/chainlink-market-engine/reference/lifecycle). The API is read-only and catalog-only. It does not return outcome data.
 
 ## Endpoints
 
@@ -62,18 +62,18 @@ Entries are sorted by `category`, then `sub_category`, then `grouping`. They com
 
 ### Query parameters
 
-| Parameter      | Required | Description                                                                                                                                                                                                    |
-| -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `from`         | Yes      | First UTC date, `YYYY-MM-DD`, inclusive. Alias: `from_date`, ignored when `from` is set.                                                                                                                       |
-| `to`           | Yes      | Last UTC date, `YYYY-MM-DD`, inclusive. At most 16 days after `from`. Alias: `to_date`, ignored when `to` is set.                                                                                              |
-| `category`     | No       | Exact match on `category`.                                                                                                                                                                                     |
-| `sub_category` | No       | Exact match on `sub_category`. Alias: `subcategory`.                                                                                                                                                           |
-| `grouping`     | No       | Exact match on `grouping`.                                                                                                                                                                                     |
-| `status`       | No       | Exact match on `event_status`. Repeat the parameter to match several: `status=scheduled&status=live`. See [Event statuses](/solutions/prediction-market-resolution-engine/reference/lifecycle#event-statuses). |
-| `event_type`   | No       | `match`, `championship`, `series`, or `elimination_tournament`. See [Event types](#event-types).                                                                                                               |
-| `market_type`  | No       | Return only events with a market of this type, and only those markets in each event. See [Market types](#market-types).                                                                                        |
-| `limit`        | No       | Page size. Default `100`, maximum `100`; larger values return 100. `0` is invalid.                                                                                                                             |
-| `offset`       | No       | Rows to skip. Default `0`, maximum `100000`.                                                                                                                                                                   |
+| Parameter      | Required | Description                                                                                                                                                                                        |
+| -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`         | Yes      | First UTC date, `YYYY-MM-DD`, inclusive. Alias: `from_date`, ignored when `from` is set.                                                                                                           |
+| `to`           | Yes      | Last UTC date, `YYYY-MM-DD`, inclusive. At most 16 days after `from`. Alias: `to_date`, ignored when `to` is set.                                                                                  |
+| `category`     | No       | Exact match on `category`.                                                                                                                                                                         |
+| `sub_category` | No       | Exact match on `sub_category`. Alias: `subcategory`.                                                                                                                                               |
+| `grouping`     | No       | Exact match on `grouping`.                                                                                                                                                                         |
+| `status`       | No       | Exact match on `event_status`. Repeat the parameter to match several: `status=scheduled&status=live`. See [Event statuses](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses). |
+| `event_type`   | No       | `match`, `championship`, `series`, or `elimination_tournament`. See [Event types](#event-types).                                                                                                   |
+| `market_type`  | No       | Return only events with a market of this type, and only those markets in each event. See [Market types](#market-types).                                                                            |
+| `limit`        | No       | Page size. Default `100`, maximum `100`; larger values return 100. `0` is invalid.                                                                                                                 |
+| `offset`       | No       | Rows to skip. Default `0`, maximum `100000`.                                                                                                                                                       |
 
 How the date range works:
 
@@ -122,24 +122,24 @@ curl --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
 
 ### Response fields
 
-| Field                           | Type    | Description                                                                                                                      |
-| ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `events`                        | array   | The events on this page.                                                                                                         |
-| `total`                         | integer | Number of matching events across all pages, including undated events.                                                            |
-| `limit`, `offset`               | integer | The page returned. To fetch the next page, add `limit` to `offset` until `offset` reaches `total`.                               |
-| `category`                      | string  | Top-level category, such as `sports`.                                                                                            |
-| `sub_category`                  | string  | Sport or topic, such as `baseball`.                                                                                              |
-| `grouping`                      | string  | League or competition code, such as `mlb`.                                                                                       |
-| `event_type`                    | string  | Event classification. See [Event types](#event-types).                                                                           |
-| `event_status`                  | string  | Event lifecycle status. See [Event statuses](/solutions/prediction-market-resolution-engine/reference/lifecycle#event-statuses). |
-| `name`                          | string  | Event display name. It can fall back to the event slug. Not an identifier.                                                       |
-| `slug`                          | string  | Stable event identifier.                                                                                                         |
-| `scheduled_start`               | string  | UTC start time, RFC 3339. Omitted when the event has no start yet.                                                               |
-| `markets[].name`                | string  | The market's question, such as `Will New York Yankees win?`.                                                                     |
-| `markets[].slug`                | string  | Canonical, stable market identifier.                                                                                             |
-| `markets[].hash`                | string  | Alias of the market slug: the lowercase hex SHA-256 of `slug`, 64 characters.                                                    |
-| `markets[].market_type`         | string  | Market classification. See [Market types](#market-types).                                                                        |
-| `markets[].resolution_criteria` | string  | Display summary of how the market resolves. See [Resolution criteria](#resolution-criteria).                                     |
+| Field                           | Type    | Description                                                                                                          |
+| ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `events`                        | array   | The events on this page.                                                                                             |
+| `total`                         | integer | Number of matching events across all pages, including undated events.                                                |
+| `limit`, `offset`               | integer | The page returned. To fetch the next page, add `limit` to `offset` until `offset` reaches `total`.                   |
+| `category`                      | string  | Top-level category, such as `sports`.                                                                                |
+| `sub_category`                  | string  | Sport or topic, such as `baseball`.                                                                                  |
+| `grouping`                      | string  | League or competition code, such as `mlb`.                                                                           |
+| `event_type`                    | string  | Event classification. See [Event types](#event-types).                                                               |
+| `event_status`                  | string  | Event lifecycle status. See [Event statuses](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses). |
+| `name`                          | string  | Event display name. It can fall back to the event slug. Not an identifier.                                           |
+| `slug`                          | string  | Stable event identifier.                                                                                             |
+| `scheduled_start`               | string  | UTC start time, RFC 3339. Omitted when the event has no start yet.                                                   |
+| `markets[].name`                | string  | The market's question, such as `Will New York Yankees win?`.                                                         |
+| `markets[].slug`                | string  | Canonical, stable market identifier.                                                                                 |
+| `markets[].hash`                | string  | Alias of the market slug: the lowercase hex SHA-256 of `slug`, 64 characters.                                        |
+| `markets[].market_type`         | string  | Market classification. See [Market types](#market-types).                                                            |
+| `markets[].resolution_criteria` | string  | Display summary of how the market resolves. See [Resolution criteria](#resolution-criteria).                         |
 
 ### Event types
 

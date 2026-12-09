@@ -10,7 +10,11 @@ Chainlink Market Engine is the core of Chainlink for Prediction Markets. It is a
 - **Control plane, operated by Chainlink Labs.** It runs Market Catalog, where Chainlink Labs publishes every event and market with its resolution criteria, and handles market discovery, scheduling, monitoring, and delivery. It is designed not to produce outcome data.
 - **Trust plane, run on a [decentralized oracle network (DON)](/cre/key-terms#decentralized-oracle-network-don).** The engine's outcome workflow is designed to be the only component that produces outcome data. It fetches independent data sources in parallel, requires quorum, and delivers nothing when sources disagree.
 
-Your platform lists markets from Market Catalog, receives outcome data from the engine, and determines outcomes, resolves markets, and settles positions under its own rules. For questions outside the catalog, [Market Generator AI](/solutions/prediction-market-resolution-engine/reference/glossary) lets your platform create new markets: Chainlink's AI workflow delivers complete market definitions and rules for the venue's approval, and a network of frontier AI models proposes source-backed outcomes for questions without a structured data feed. For price-based markets, Chainlink for Prediction Markets also includes [Chainlink Data Streams](/data-streams).
+Your platform lists markets from Market Catalog, receives outcome data from the engine, and determines outcomes, resolves markets, and settles positions under its own rules.
+
+For questions outside the catalog, [Market Generator AI](/solutions/chainlink-market-engine/reference/glossary) lets your platform create new markets: Chainlink's AI workflow delivers complete market definitions and rules for the venue's approval, and a network of frontier AI models proposes source-backed outcomes for questions without a structured data feed.
+
+For price-based markets, Chainlink for Prediction Markets also includes [Chainlink Data Streams](/data-streams).
 
 ## Why resolution matters
 
@@ -25,17 +29,17 @@ A prediction market is only as credible as its answers. Until a market resolves,
 When an event ends, a [Chainlink Runtime Environment (CRE)](/cre) workflow running on the DON fetches the result from independent data providers. The workflow accepts the result only when the providers agree and report it as final, applies the market's rule, records a hash of the outcome data onchain, and delivers the outcome data to your platform.
 
 <ClickToZoom
-  src="/images/solutions/prediction-market-resolution-engine/resolution-flow.png"
+  src="/images/solutions/chainlink-market-engine/resolution-flow.png"
   alt="Five steps: your platform lists a market from Market Catalog with its resolution criteria; the event ends and providers report a final result; the DON fetches independent providers, requires agreement, and applies the market's rule; the engine delivers outcome data to your platform; your platform resolves the market and settles positions."
 />
 
 ## What your platform gets
 
-- **Outcome data from agreement.** The engine delivers outcome data automatically only when enough providers agree to meet the market's [quorum](/solutions/prediction-market-resolution-engine/overview/trust-and-failure-handling#quorum). Most sports markets require two independent providers.
+- **Outcome data from agreement.** The engine delivers outcome data automatically only when enough providers agree to meet the market's [quorum](/solutions/chainlink-market-engine/overview/trust-and-failure-handling#quorum). Most sports markets require two independent providers.
 - **No challenge period before delivery.** Once providers confirm a final result and agree, the engine delivers outcome data. Your platform's own dispute window, if you run one, still applies.
 - **No answer rather than a wrong answer.** If providers disagree, a result is not final, or the rule cannot evaluate the result, the engine delivers nothing and keeps checking for evidence. An unsupported answer never becomes `NO`.
 - **Resolution criteria for every market.** Each market comes with a short statement of what resolves it `YES`, which data providers report on it, and how a tie pays out when it pays 50/50.
-- **One API for your whole listing.** New markets appear in Market Catalog as Chainlink Labs adds coverage, discoverable through the [Market Catalog API](/solutions/prediction-market-resolution-engine/reference/market-catalog-api).
+- **One API for your whole listing.** New markets appear in Market Catalog as Chainlink Labs adds coverage, discoverable through the [Market Catalog API](/solutions/chainlink-market-engine/reference/market-catalog-api).
 - **The same outcome data for every platform.** A market has one Chainlink identifier. Every platform that lists it receives the same outcome data from the same evidence.
 
 ## How it compares
@@ -58,7 +62,7 @@ Chainlink Market Engine supports your platform's resolution workflow, which may 
 | The DON evaluates provider data and produces outcome data, which is delivered as agreed with your platform | Receives outcome data, determines outcomes, resolves markets, and settles positions |
 | Chainlink Labs monitors outcome data delivery and escalates failures                                       | Communicates with its traders during an incident                                    |
 
-The engine currently supplies outcome data for Baseball, Basketball, Hockey, Soccer, Tennis, Formula 1, and MMA markets, and supports other categories such as politics markets through Market Generator AI. See [Supported Markets](/solutions/prediction-market-resolution-engine/overview/supported-markets) for more details.
+The engine currently supplies outcome data for Baseball, Basketball, Hockey, Soccer, Tennis, Formula 1, and MMA markets, and supports other categories such as politics markets through Market Generator AI. See [Supported Markets](/solutions/chainlink-market-engine/overview/supported-markets) for more details.
 
 <Aside type="note" title="Request access">
   The engine is available to prediction market platforms through Chainlink Labs, which issues Market Catalog API keys
@@ -68,19 +72,16 @@ The engine currently supplies outcome data for Baseball, Basketball, Hockey, Soc
 ## Explore the docs
 
 <DocCards>
-  <DocCard title="Understand it" href="/solutions/prediction-market-resolution-engine/overview/how-it-works">
+  <DocCard title="Understand it" href="/solutions/chainlink-market-engine/overview/how-it-works">
     Follow one market from listing to settlement, and see which component does what.
   </DocCard>
-  <DocCard
-    title="Assess the trust model"
-    href="/solutions/prediction-market-resolution-engine/overview/trust-and-failure-handling"
-  >
+  <DocCard title="Assess the trust model" href="/solutions/chainlink-market-engine/overview/trust-and-failure-handling">
     What you rely on, and what the engine does when data is missing, late, or contradictory.
   </DocCard>
-  <DocCard title="Try the API" href="/solutions/prediction-market-resolution-engine/tutorial/before-you-begin">
+  <DocCard title="Try the API" href="/solutions/chainlink-market-engine/tutorial/before-you-begin">
     List markets from Market Catalog and follow their event status.
   </DocCard>
-  <DocCard title="Look something up" href="/solutions/prediction-market-resolution-engine/reference/market-catalog-api">
+  <DocCard title="Look something up" href="/solutions/chainlink-market-engine/reference/market-catalog-api">
     Endpoints, parameters, fields, and event statuses.
   </DocCard>
 </DocCards>

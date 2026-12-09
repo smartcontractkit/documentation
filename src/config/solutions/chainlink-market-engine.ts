@@ -1,7 +1,7 @@
 import type { Solution } from "./types.ts"
 
-export const predictionMarketResolutionEngine: Solution = {
-  slug: "prediction-market-resolution-engine",
+export const chainlinkMarketEngine: Solution = {
+  slug: "chainlink-market-engine",
   title: "Chainlink Market Engine",
   description:
     "A managed service, operated by Chainlink Labs, that delivers outcome data for prediction markets once independent data providers agree, evaluated on a decentralized oracle network (DON). Part of Chainlink for Prediction Markets.",
