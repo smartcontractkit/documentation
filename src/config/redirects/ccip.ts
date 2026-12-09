@@ -1,3 +1,5 @@
+import { CCIP_LEGACY_REDIRECTS } from "./ccip-legacy.js"
+
 const EVM_API_FILES = [
   "burn-from-mint-token-pool",
   "burn-mint-token-pool-abstract",
@@ -17,6 +19,13 @@ const SVM_API_FILES = ["events", "router", "errors", "messages"]
 const APTOS_API_FILES = ["events", "router", "errors", "messages"]
 
 export const ccipRedirects = {
+  // Legacy CCIP URLs (real 301s). Entries below override them.
+  ...Object.fromEntries(
+    Object.entries(CCIP_LEGACY_REDIRECTS).map(([source, destination]) => [
+      source,
+      { status: 301 as const, destination },
+    ])
+  ),
   "/ccip/concepts/execution-latency/fast-transfers-dapps": {
     status: 301,
     destination: "/ccip/concepts/execution-latency/ftf-dapps",
