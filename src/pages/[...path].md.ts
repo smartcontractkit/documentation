@@ -4,8 +4,7 @@ import { buildMarkdownArtifact, normalizeMarkdownPath } from "@lib/markdown/buil
 import { MARKDOWN_FALLBACK_HEADER, MARKDOWN_FALLBACK_PARAM } from "@lib/markdown/negotiateMarkdown.js"
 import { toContentEntryId } from "@lib/ccip/contentPathMapping.js"
 import { LATEST_CCIP_CONTENT_DIR } from "@config/ccipVersions.js"
-import { ccipRedirects } from "@config/redirects/ccip.js"
-import redirectsJson from "@features/redirects/redirects.json" with { type: "json" }
+import { REDIRECTS } from "@config/redirects/redirects.js"
 
 const markdownHeaders = {
   ...textPlainHeaders,
@@ -15,16 +14,13 @@ const markdownHeaders = {
 const isCcipPath = (p: string) => p === "ccip" || p.startsWith("ccip/")
 const trimSlashes = (p: string) => p.replace(/^\/+/, "").replace(/\/+$/, "")
 
-// The site's CCIP redirects (redirects.json, then Astro config, which wins as it does on the site), so moved pages
-// such as today's production URLs keep resolving: internal targets get their .md, absolute URLs are used as-is.
+// The site's CCIP redirects, so moved pages such as today's production URLs keep resolving:
+// internal targets get their .md, absolute URLs and targets with a query or hash are used as-is.
 const CCIP_MARKDOWN_REDIRECTS = new Map<string, string>()
-for (const [source, destination] of [
-  ...redirectsJson.redirects.map((r) => [r.source, r.destination] as const),
-  ...Object.entries(ccipRedirects).map(([source, r]) => [source, r.destination] as const),
-]) {
+for (const [source, destination] of Object.entries(REDIRECTS)) {
   const from = trimSlashes(source)
   if (!isCcipPath(from)) continue
-  if (/^https?:\/\//.test(destination)) {
+  if (/^https?:\/\//.test(destination) || /[?#]/.test(destination)) {
     CCIP_MARKDOWN_REDIRECTS.set(from, destination)
     continue
   }

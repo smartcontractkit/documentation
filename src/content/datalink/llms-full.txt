@@ -119,7 +119,7 @@ DataLink leverages Chainlink's existing infrastructure to provide flexible data 
 ### Pull Delivery
 
 - **Infrastructure:** Built on [Chainlink Data Streams](/data-streams) architecture
-- **Access methods:** REST API, WebSocket, [Go SDK](/data-streams/reference/streams-direct/streams-direct-go-sdk), and [Rust SDK](/data-streams/reference/streams-direct/streams-direct-rust-sdk)
+- **Access methods:** REST API, WebSocket, [Go SDK](/data-streams/reference/data-streams-api/go-sdk), and [Rust SDK](/data-streams/reference/data-streams-api/rust-sdk)
 - **Use cases:** High-frequency trading applications, on-demand data retrieval, sub-second data resolution, and applications requiring commit-and-reveal mechanisms to prevent frontrunning
 - **Efficiency:** Retrieves data only when needed, reducing unnecessary onchain transactions
 
@@ -285,7 +285,7 @@ The process involves these core steps and components, mirroring the [Data Stream
    - This layer stores the reports and makes them available via low-latency REST and WebSocket APIs, leveraging an [active-active multi-site deployment](/data-streams/architecture#active-active-multi-site-deployment) for high availability.
 
 4. **Application Integration:**
-   - **dApp Integration:** Developers fetch the signed reports offchain using the standard Streams Direct [REST API](/data-streams/reference/streams-direct/streams-direct-interface-api), [WebSocket](/data-streams/reference/streams-direct/streams-direct-interface-ws), or [SDKs](/data-streams/reference/streams-direct/streams-direct-go-sdk).
+   - **dApp Integration:** Developers fetch the signed reports offchain using the standard Streams Direct [REST API](/data-streams/reference/data-streams-api/interface-api), [WebSocket](/data-streams/reference/data-streams-api/interface-ws), or [SDKs](/data-streams/reference/data-streams-api/go-sdk).
    - **Onchain Verification:** Developers can use the [Chainlink Verifier Contracts](/datalink/pull-delivery/verifier-proxy-addresses) (the same Verifier Contracts used by Data Streams) to [verify the report's integrity onchain](/datalink/pull-delivery/tutorials/onchain-verification-evm), ensuring it hasn't been tampered with since being signed by the DON.
 
 DataLink utilizes the robust transport (Aggregation Layer) and verification (Verifier Contract) components of the Streams Direct infrastructure, but focuses the DON's role on securely fetching and signing data from a *single provider*.
@@ -368,21 +368,21 @@ DataLink uses the same APIs, SDKs, and verification infrastructure as Chainlink 
 
 Access DataLink feeds using the standard Data Streams Direct APIs:
 
-- [Data Streams REST API Reference](/data-streams/reference/streams-direct/streams-direct-interface-api): HTTP-based integrations and fetching reports on demand.
-- [Data Streams WebSocket Reference](/data-streams/reference/streams-direct/streams-direct-interface-ws): Real-time data streaming via a persistent WebSocket connection.
+- [Data Streams REST API Reference](/data-streams/reference/data-streams-api/interface-api): HTTP-based integrations and fetching reports on demand.
+- [Data Streams WebSocket Reference](/data-streams/reference/data-streams-api/interface-ws): Real-time data streaming via a persistent WebSocket connection.
 
 ## SDK Integration
 
 Integrate DataLink quickly into your applications using the existing Data Streams SDKs:
 
-- [Data Streams Go SDK Reference](/data-streams/reference/streams-direct/streams-direct-go-sdk): Native Go language integration.
-- [Data Streams Rust SDK Reference](/data-streams/reference/streams-direct/streams-direct-rust-sdk): Native Rust language integration.
+- [Data Streams Go SDK Reference](/data-streams/reference/data-streams-api/go-sdk): Native Go language integration.
+- [Data Streams Rust SDK Reference](/data-streams/reference/data-streams-api/rust-sdk): Native Rust language integration.
 
 ## Report Verification
 
 Verify the integrity of DataLink reports onchain using the same process and Verifier contracts as Data Streams:
 
-- [Data Streams Onchain Verification Reference](/data-streams/reference/streams-direct/streams-direct-onchain-verification): Learn how to verify report authenticity on EVM chains using the shared Verifier Proxy contracts.
+- [Data Streams Onchain Verification Reference](/data-streams/reference/data-streams-api/onchain-verification): Learn how to verify report authenticity on EVM chains using the shared Verifier Proxy contracts.
 
 ---
 
@@ -427,7 +427,7 @@ Source: https://docs.chain.link/datalink/pull-delivery/tutorials/fetch-decode/ap
 
 - [Fetch and decode reports using the Rust SDK](/datalink/pull-delivery/tutorials/fetch-decode/api-rust)
 
-In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/streams-direct/streams-direct-go-sdk) for Go to fetch and decode DataLink feeds from the Aggregation Network. You'll set up your Go project, retrieve a report, decode it, and log its attributes.
+In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/data-streams-api/go-sdk) for Go to fetch and decode DataLink feeds from the Aggregation Network. You'll set up your Go project, retrieve a report, decode it, and log its attributes.
 
 > **CAUTION: Disclaimer**
 >
@@ -866,7 +866,7 @@ Source: https://docs.chain.link/datalink/pull-delivery/tutorials/fetch-decode/ap
 
 - [Fetch and decode reports using the Rust SDK](/datalink/pull-delivery/tutorials/fetch-decode/api-rust)
 
-In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/streams-direct/streams-direct-rust-sdk) for Rust to fetch and decode DataLink feeds from the Aggregation Network. You'll set up your Rust project, retrieve a report, decode it, and log its attributes.
+In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/data-streams-api/rust-sdk) for Rust to fetch and decode DataLink feeds from the Aggregation Network. You'll set up your Rust project, retrieve a report, decode it, and log its attributes.
 
 ## Requirements
 
@@ -1554,7 +1554,7 @@ Source: https://docs.chain.link/datalink/pull-delivery/tutorials/stream-decode/w
 
 - [Stream and decode reports using the Rust SDK](/datalink/pull-delivery/tutorials/stream-decode/ws-rust)
 
-In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/streams-direct/streams-direct-go-sdk) for Go to stream and decode DataLink feeds from the Aggregation Network. You'll set up your Go project, listen for real-time reports, decode them, and log their attributes.
+In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/data-streams-api/go-sdk) for Go to stream and decode DataLink feeds from the Aggregation Network. You'll set up your Go project, listen for real-time reports, decode them, and log their attributes.
 
 ## Requirements
 
@@ -1869,7 +1869,7 @@ When working with different DataLink providers, you'll need to adapt your code t
 
 ### Establishing a WebSocket connection and listening for reports
 
-Your application uses the [Stream](https://github.com/smartcontractkit/data-streams-sdk/blob/main/go/client.go#L98) function in the [Data Streams SDK](/data-streams/reference/streams-direct/streams-direct-go-sdk)'s client package to establish a real-time WebSocket connection with the Data Streams Aggregation Network.
+Your application uses the [Stream](https://github.com/smartcontractkit/data-streams-sdk/blob/main/go/client.go#L98) function in the [Data Streams SDK](/data-streams/reference/data-streams-api/go-sdk)'s client package to establish a real-time WebSocket connection with the Data Streams Aggregation Network.
 
 Once the WebSocket connection is established, your application subscribes to one or more streams by passing an array of `feed.IDs` to the `Stream` function. This subscription lets the client receive real-time updates whenever new report data is available for the specified streams.
 
@@ -1896,7 +1896,7 @@ Source: https://docs.chain.link/datalink/pull-delivery/tutorials/stream-decode/w
 
 - [Stream and decode reports using the Rust SDK](/datalink/pull-delivery/tutorials/stream-decode/ws-rust)
 
-In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/streams-direct/streams-direct-rust-sdk) for Rust to stream and decode DataLink feeds from the Aggregation Network. You'll set up your Rust project, listen for real-time reports, decode them, and log their attributes.
+In this guide, you'll learn how to use the [Data Streams SDK](/data-streams/reference/data-streams-api/rust-sdk) for Rust to stream and decode DataLink feeds from the Aggregation Network. You'll set up your Rust project, listen for real-time reports, decode them, and log their attributes.
 
 ## Requirements
 

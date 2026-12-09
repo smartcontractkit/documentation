@@ -12,9 +12,8 @@ import type { AstroIntegration, RehypePlugins } from "astro"
 import { unified } from "@astrojs/markdown-remark"
 import yaml from "@rollup/plugin-yaml"
 import { fileURLToPath } from "node:url"
-import { ccipRedirects } from "./src/config/redirects/ccip"
+import { siteRedirects } from "./src/config/redirects/redirects"
 import trailingSlashMiddleware from "./src/integrations/trailing-slash-middleware"
-import redirectsJson from "./src/features/redirects/redirects.json"
 import tailwindcss from "tailwindcss"
 import autoprefixer from "autoprefixer"
 import { extractCanonicalUrlsWithLanguageVariants } from "./src/utils/sidebar"
@@ -29,14 +28,7 @@ config() // Load .env file
 
 // Prepare set of redirect source URLs to exclude from sitemap
 // This prevents duplicate entries and ensures only canonical URLs are indexed
-const redirectSources = new Set(
-  [...redirectsJson.redirects.map((r) => r.source), ...Object.keys(ccipRedirects)]
-    .filter((source) => source)
-    .map((source) => {
-      const normalized = source.startsWith("/") ? source : `/${source}`
-      return normalized.endsWith("/") ? normalized.slice(0, -1) : normalized
-    })
-)
+const redirectSources = new Set(Object.keys(siteRedirects))
 
 // Extract canonical URLs that have language-specific variants from sidebar config
 // These redirect pages should NOT be in the sitemap
@@ -68,15 +60,7 @@ export default defineConfig({
     prefetchAll: true,
     defaultStrategy: "hover",
   },
-  redirects: {
-    "/ccip/directory": "/ccip/directory/mainnet",
-    "/ccip/supported-networks": "/ccip/directory/mainnet",
-    "/getting-started": "/getting-started/conceptual-overview",
-    "/resources": "/resources/link-token-contracts",
-    "/chainlink-platform": "/chainlink-platform/getting-started",
-    "/chainlink-platform/overview": "/chainlink-platform/getting-started",
-    ...ccipRedirects,
-  },
+  redirects: siteRedirects,
   integrations: [
     devOnlyComponentGallery,
     trailingSlashMiddleware(),

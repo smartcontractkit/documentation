@@ -7,7 +7,7 @@ import {
 import { isSunsetDocsPath } from "./src/config/sunset.js"
 
 // Vercel runs this before static HTML. Astro's src/middleware.ts does not.
-// vercel.json redirects run first. Other old URLs are HTML refresh pages.
+// vercel.json redirects and the 301 routes from src/config/redirects run first.
 // Write the matcher as a string. Vercel reads this object as text.
 // Keep it equal to the matcher exported from negotiateMarkdown.ts.
 export default function middleware(request: Request): Response {
