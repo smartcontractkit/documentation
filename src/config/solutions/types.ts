@@ -57,4 +57,11 @@ export type Solution = {
    * must exist on disk. Both directions are checked at build time.
    */
   nav?: SolutionNavGroup[]
+  /**
+   * Replaces the default legal disclaimer on EVERY page of this solution and in its
+   * Markdown/TXT exports. Omit it to keep the default (SOLUTION_DISCLAIMER).
+   * One Markdown string with the complete text. It must link to the
+   * Chainlink Terms of Service: [Chainlink Terms of Service](https://chain.link/terms).
+   */
+  disclaimer?: string
 }

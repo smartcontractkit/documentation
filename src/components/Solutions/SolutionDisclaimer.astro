@@ -2,8 +2,18 @@
 // Rendered by SolutionLayout at the end of the main column on EVERY solution page.
 // Never import this from an MDX file: legal compliance must not depend on an author
 // remembering to paste it.
-import { SOLUTION_DISCLAIMER } from "~/config/solutions/disclaimer.ts"
+// Shows the solution's own disclaimer when its manifest declares one, the default otherwise.
+import { marked } from "marked"
+import { getSolutionDisclaimer } from "~/config/solutions/disclaimer.ts"
+import type { Solution } from "~/config/solutions/index.ts"
 import alertIcon from "~/components/Alert/Assets/alert-icon.svg"
+
+interface Props {
+  solution: Solution
+}
+
+// Inline Markdown only (links, emphasis): the disclaimer renders as one paragraph.
+const disclaimerHtml = marked.parseInline(getSolutionDisclaimer(Astro.props.solution), { async: false })
 ---
 
 <aside class="solution-disclaimer">
@@ -11,11 +21,7 @@ import alertIcon from "~/components/Alert/Assets/alert-icon.svg"
     <img src={alertIcon.src} alt="" class="solution-disclaimer__icon" />
     <h2 class="solution-disclaimer__title">Disclaimer</h2>
   </div>
-  <p class="solution-disclaimer__text">
-    {SOLUTION_DISCLAIMER.beforeTerms}{" "}<a href={SOLUTION_DISCLAIMER.termsUrl}>{SOLUTION_DISCLAIMER.termsLabel}</a>{
-      SOLUTION_DISCLAIMER.afterTerms
-    }
-  </p>
+  <p class="solution-disclaimer__text" set:html={disclaimerHtml} />
 </aside>
 
 <style>
