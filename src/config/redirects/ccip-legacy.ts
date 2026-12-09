@@ -232,7 +232,8 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
   "/ccip/architecture": "/ccip/concepts/architecture/overview",
   "/ccip/best-practices": "/ccip/evm/concepts/best-practices",
   "/ccip/billing": "/ccip/concepts/fees-and-billing",
-  "/ccip/canton/tutorials/cross-chain-tokens/registry-issuer-guide": "/ccip/canton/tutorials/cross-chain-tokens",
+  "/ccip/canton/tutorials/cross-chain-tokens/registry-issuer-guide":
+    "/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start",
   "/ccip/ccip-execution-latency": "/ccip/concepts/execution-latency",
   "/ccip/ccip-javascript-sdk": "https://docs.chain.link/ccip/tools/sdk/",
   "/ccip/concepts/architecture": "/ccip/concepts/architecture/overview",
@@ -411,7 +412,8 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
     "/ccip/evm/tools-resources/network-specific/hyperevm-testnet-rpc",
   "/ccip/tools-resources/network-specific/hyperliquid-integration-guide":
     "/ccip/evm/tools-resources/network-specific/hyperliquid-integration-guide",
-  "/ccip/tools-resources/network-specific/tempo-integration-guide": "/ccip/evm/tools-resources/network-specific",
+  "/ccip/tools-resources/network-specific/tempo-integration-guide":
+    "/ccip/v1/evm/tools-resources/network-specific/tempo-integration-guide",
   "/ccip/tools-resources/sdk": "https://docs.chain.link/ccip/tools/sdk/",
   "/ccip/tools-resources/token-manager": "/ccip/evm/getting-started/tools-cheatsheet",
   "/ccip/tools-resources/tools": "https://docs.chain.link/ccip/tools/",
@@ -513,7 +515,7 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
   "/ccip/tutorials/evm/usdc": "/ccip/evm/tutorials/application-developers/usdc",
   "/ccip/tutorials/get-status-offchain": "https://docs.chain.link/ccip/tools/cli/",
   "/ccip/tutorials/manual-execution": "/ccip/evm/tutorials/application-developers/manual-execution",
-  "/ccip/tutorials/offchain": "https://docs.chain.link/ccip/tools/cli/",
+  "/ccip/tutorials/offchain": "https://docs.chain.link/ccip/tools/",
   "/ccip/tutorials/programmable-token-transfers":
     "/ccip/evm/tutorials/application-developers/programmable-token-transfers",
   "/ccip/tutorials/programmable-token-transfers-defensive":
