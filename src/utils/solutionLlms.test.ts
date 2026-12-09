@@ -10,7 +10,7 @@ import { demoSinglePage } from "../config/solutions/demo-single-page.ts"
 import { extractFrontmatter } from "../lib/markdown/utils.js"
 import { buildMarkdownArtifact } from "../lib/markdown/buildMarkdownArtifact.js"
 import { cleanText, unescapeMarkdown } from "../lib/markdown/formatters.js"
-import { SOLUTION_DISCLAIMER } from "../config/solutions/disclaimer.ts"
+import { SOLUTION_DISCLAIMER, getSolutionDisclaimer } from "../config/solutions/disclaimer.ts"
 import { blockingFindings, compareSourceToArtifact } from "../scripts/check-markdown-fidelity.js"
 import { generateSolutionLlmsFiles } from "../scripts/generate-llms.js"
 import { solutionLlmsOutputPath } from "../lib/markdown/solutionLlms.js"
@@ -121,8 +121,8 @@ describe("solution llms-full.txt", () => {
       expect(document).toContain(`Source: https://docs.chain.link/solutions/${demoSinglePage.slug}`)
       expect(document).toContain(`# ${demoSinglePage.title}`)
       expect(document.match(/^## Disclaimer$/gm)).toHaveLength(1)
-      expect(cleanText(document)).toContain(cleanText(SOLUTION_DISCLAIMER.beforeTerms))
-      expect(document).toContain(`[${SOLUTION_DISCLAIMER.termsLabel}](${SOLUTION_DISCLAIMER.termsUrl})`)
+      expect(cleanText(document)).toContain(cleanText(SOLUTION_DISCLAIMER))
+      expect(document).toContain("[Terms of Service](https://chain.link/terms)")
       expect(document).not.toContain("Source: https://docs.chain.link/solutions/cross-chain-vault-adapter")
     } finally {
       SOLUTIONS.splice(SOLUTIONS.indexOf(singlePageSolution), 1)
@@ -152,10 +152,7 @@ describe("solution llms-full.txt", () => {
       const headers = [...document.matchAll(/^# [^\n]+\nSource: https:\/\/docs\.chain\.link\/(solutions\/[^\n]+)\n/gm)]
       const pages = entries.filter((entry) => entry.id.startsWith(`${solution.slug}/`) || entry.id === solution.slug)
       expect(headers).toHaveLength(pages.length)
-      const disclaimer =
-        SOLUTION_DISCLAIMER.beforeTerms +
-        ` [${SOLUTION_DISCLAIMER.termsLabel}](${SOLUTION_DISCLAIMER.termsUrl})` +
-        SOLUTION_DISCLAIMER.afterTerms
+      const disclaimer = getSolutionDisclaimer(solution)
 
       for (let index = 0; index < headers.length; index++) {
         const requestPath = headers[index][1]
@@ -177,7 +174,6 @@ describe("solution llms-full.txt", () => {
         expect(page).toContain(unescapeMarkdown(markdownBody).trim())
         expect(page.match(/^## Disclaimer$/gm)).toHaveLength(1)
         expect(cleanText(page)).toContain(cleanText(disclaimer))
-        expect(page).toContain(`[${SOLUTION_DISCLAIMER.termsLabel}](${SOLUTION_DISCLAIMER.termsUrl})`)
       }
       expect(document.match(/^## Disclaimer$/gm)).toHaveLength(pages.length)
       expect(document).toContain(solution.description)
