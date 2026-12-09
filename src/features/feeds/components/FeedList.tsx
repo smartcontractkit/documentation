@@ -212,6 +212,7 @@ export const FeedList = ({
   force24x7Only = false,
   force247Product,
   force247TokenizedEquity = false,
+  forceRegularHoursOnly = false,
   forceApacEquitiesOnly = false,
   forceFuturesOnly = false,
   forceIndicesOnly = false,
@@ -236,6 +237,8 @@ export const FeedList = ({
   force247Product?: TwentyFourSevenProduct
   /** Locks the table to 24/7 Tokenized Equity Data Feeds. */
   force247TokenizedEquity?: boolean
+  /** Locks the table to tokenized equity feeds that publish during regular US trading hours only. */
+  forceRegularHoursOnly?: boolean
   forceApacEquitiesOnly?: boolean
   forceFuturesOnly?: boolean
   /** Locks the table to index streams (RDD `docs.assetSubClass` "Index"). */
@@ -632,6 +635,7 @@ export const FeedList = ({
         tokenizedEquityProvider,
         extendedHoursCategory: forceExtendedHoursCategory,
         show247TokenizedEquity: force247TokenizedEquity,
+        showRegularHoursOnly: forceRegularHoursOnly,
       })
     )
   }, [
@@ -643,6 +647,7 @@ export const FeedList = ({
     tokenizedEquityProvider,
     forceExtendedHoursCategory,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
   ])
 
   // When lockedNetwork is set, restrict the selectable chains to that single chain.
@@ -695,6 +700,7 @@ export const FeedList = ({
     tokenizedEquityProvider,
     forceExtendedHoursCategory,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
   ])
 
   const svrTypesOnNetwork = useMemo(() => {
@@ -725,6 +731,7 @@ export const FeedList = ({
       streamCategoryFilter: isStreams ? forceStreamCategoryFilter : undefined,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247TokenizedEquity: force247TokenizedEquity,
+      showRegularHoursOnly: forceRegularHoursOnly,
     }
 
     const types = new Set<string>()
@@ -997,6 +1004,7 @@ export const FeedList = ({
           extendedHoursCategory: forceExtendedHoursCategory,
           show247USEquities: isStreams && force24x7Only,
           show247TokenizedEquity: force247TokenizedEquity,
+          showRegularHoursOnly: forceRegularHoursOnly,
         }
 
         if (isStreams && force24x5Only) {
@@ -1068,6 +1076,7 @@ export const FeedList = ({
     force24x5Only,
     force24x7Only,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
     forceApacEquitiesOnly,
     forceFuturesOnly,
     forceIndicesOnly,
@@ -1452,6 +1461,7 @@ export const FeedList = ({
         extendedHoursCategory: forceExtendedHoursCategory,
         show247USEquities: force24x7Only,
         show247TokenizedEquity: force247TokenizedEquity,
+        showRegularHoursOnly: forceRegularHoursOnly,
       }
 
       if (force24x5Only) {
@@ -2024,6 +2034,7 @@ export const FeedList = ({
             const hasVisibleFeeds = networkHasVisibleFeeds(network, dataFeedType, ecosystem, {
               tokenizedEquityProvider,
               show247TokenizedEquity: force247TokenizedEquity,
+              showRegularHoursOnly: forceRegularHoursOnly,
             })
 
             if (isDeprecating && hasVisibleFeeds && network.networkType === selectedNetworkType) {
@@ -2346,6 +2357,7 @@ export const FeedList = ({
                         tokenizedEquityProvider={tokenizedEquityProvider}
                         forceExtendedHoursCategory={forceExtendedHoursCategory}
                         show247TokenizedEquity={force247TokenizedEquity}
+                        showRegularHoursOnly={forceRegularHoursOnly}
                         isSvr={isSvr}
                         svrTypeFilters={svrTypeFilters}
                       />
@@ -2558,6 +2570,7 @@ export const FeedList = ({
                         tokenizedEquityProvider={tokenizedEquityProvider}
                         forceExtendedHoursCategory={forceExtendedHoursCategory}
                         show247TokenizedEquity={force247TokenizedEquity}
+                        showRegularHoursOnly={forceRegularHoursOnly}
                       />
                     </>
                   )}
