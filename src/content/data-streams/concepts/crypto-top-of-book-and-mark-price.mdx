@@ -10,6 +10,8 @@ whatsnext:
 ---
 
 import { Aside } from "@components"
+import { FeedList } from "@features/feeds"
+import { SOURCE_AVAILABILITY_FEED_IDS } from "@features/feeds/content/sourceDataAvailability"
 
 In addition to Chainlink's standard liquidity-weighted crypto price streams, Data Streams offers **Top-of-Book** streams for perpetual futures markets. These are sourced directly from a single centralized exchange's public order book, rather than aggregated across venues.
 
@@ -64,13 +66,15 @@ End-to-end latency from the underlying exchange to node operators is sub-second 
 
 For streams that stop producing reports, **no report** is produced until fresh source data is available again, and reports resume once it is. Streams that do not stop continue to produce reports that carry a cached (stale) price in those cases.
 
-The Binance Top-of-Book streams for BNB, BTC and ETH are examples of streams that stop producing reports when Binance data is delayed or unavailable. Previously, these streams continued to produce reports with a cached price. Mainnet feed IDs:
+The Binance Top-of-Book streams for BNB, BTC, and ETH are examples of streams that stop producing reports when Binance data is delayed or unavailable. Previously, these streams continued to produce reports with a cached price. The following streams currently behave this way and carry a **Data availability** link in the [Cryptocurrency Data Streams](/data-streams/crypto-streams) table:
 
-| Asset | Feed ID                                                              |
-| ----- | -------------------------------------------------------------------- |
-| BNB   | `0x00035c9310fe33d312e347dcbf4e5ad90f5c04c4c5906e91fe78b53b82116d1b` |
-| BTC   | `0x0003ef42b4d20a19409a187c39670a6f5be7ce17fc78c290d25eb45bbf769d37` |
-| ETH   | `0x0003543336278a459ac24c2f239ffa36f279cadc71f4babc9f8126c6ff10011d` |
+<FeedList
+  client:idle
+  initialNetwork="arbitrum"
+  dataFeedType="streamsCrypto"
+  feedIds={[...SOURCE_AVAILABILITY_FEED_IDS]}
+  embedded={true}
+/>
 
 ## Risk considerations
 
