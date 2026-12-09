@@ -19,7 +19,7 @@ import { demoMultiPage } from "../config/solutions/demo-multi-page.ts"
 import { collectSolutionPages } from "../utils/solutionPages.js"
 import { readSolutionLlmsPages, renderSolutionLlmsDocument } from "../lib/markdown/solutionLlms.js"
 import { llmsFilesToValidate, validateLlmsFile } from "./validate-llms.js"
-import { SOLUTION_DISCLAIMER } from "../config/solutions/disclaimer.ts"
+import { SOLUTION_DISCLAIMER, getSolutionDisclaimer } from "../config/solutions/disclaimer.ts"
 
 test("sidebar links order discovered pages without adding a solution to a product export", () => {
   const first = path.resolve("src/content/ccip/first.mdx")
@@ -65,7 +65,7 @@ describe("solution CLI exports", () => {
         expect(reports[0].bytes).toBe(Buffer.byteLength(document))
         expect(document.match(/^Source: /gm)).toHaveLength(pageCount)
         expect(document.match(/^## Disclaimer$/gm)).toHaveLength(pageCount)
-        expect(document).toContain(`[${SOLUTION_DISCLAIMER.termsLabel}](${SOLUTION_DISCLAIMER.termsUrl})`)
+        expect(document).toContain("[Terms of Service](https://chain.link/terms)")
         expect(
           await validateLlmsFile({
             path: path.join(directory, fixture.slug, "llms-full.txt"),
@@ -102,7 +102,7 @@ describe("solution CLI exports", () => {
       expect((await validateLlmsFile(file)).errors).toContain(
         `${file.label}: solution pages are missing, duplicated, or out of navigation order`
       )
-      await fs.writeFile(file.path, document.replace(SOLUTION_DISCLAIMER.afterTerms, ""), "utf8")
+      await fs.writeFile(file.path, document.replace("you acknowledge and agree to these terms", ""), "utf8")
       expect((await validateLlmsFile(file)).errors.some((error) => error.includes("complete disclaimer missing"))).toBe(
         true
       )
@@ -110,6 +110,45 @@ describe("solution CLI exports", () => {
       await fs.rm(directory, { recursive: true, force: true })
     }
   }, 30_000)
+
+  test("replaces the default disclaimer on every page when a solution declares its own", async () => {
+    const customDisclaimer =
+      "Fixture custom disclaimer. Use of this fixture is subject to the [Fixture Terms](https://chain.link/terms). A written agreement controls in case of conflict."
+    const custom = { ...demoMultiPage, hidden: false, disclaimer: customDisclaimer }
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "solution-llms-custom-disclaimer-"))
+    // Page exports look the manifest up in the registry by slug, so declare it on the registered fixture.
+    demoMultiPage.disclaimer = customDisclaimer
+    try {
+      await generateSolutionLlmsFiles([custom], directory)
+      const filePath = path.join(directory, custom.slug, "llms-full.txt")
+      const document = await fs.readFile(filePath, "utf8")
+      // Exports wrap long lines, so compare with whitespace collapsed, as the validator does.
+      const normalize = (text: string) => text.replace(/\s+/g, " ").trim()
+      const pageCount = custom.nav?.flatMap((group) => group.pages).length ?? 1
+      expect(document.match(/^## Disclaimer$/gm)).toHaveLength(pageCount)
+      expect(normalize(document).split(customDisclaimer)).toHaveLength(pageCount + 1)
+      expect(normalize(document)).not.toContain(normalize(SOLUTION_DISCLAIMER))
+      const file = { path: filePath, label: custom.slug, maxBytes: 5_000_000 }
+      expect(await validateLlmsFile({ ...file, solution: custom })).toEqual({ errors: [], warnings: [] })
+      // The custom disclaimer does not satisfy a solution that expects the default...
+      expect(
+        (await validateLlmsFile({ ...file, solution: { ...custom, disclaimer: undefined } })).errors.some((error) =>
+          error.includes("complete disclaimer missing")
+        )
+      ).toBe(true)
+      // ...and the default disclaimer does not satisfy a solution that declares its own.
+      delete demoMultiPage.disclaimer
+      await generateSolutionLlmsFiles([{ ...custom, disclaimer: undefined }], directory)
+      expect(
+        (await validateLlmsFile({ ...file, solution: custom })).errors.some((error) =>
+          error.includes("complete disclaimer missing")
+        )
+      ).toBe(true)
+    } finally {
+      delete demoMultiPage.disclaimer
+      await fs.rm(directory, { recursive: true, force: true })
+    }
+  })
 
   test("discovers MD/MDX pages without treating the generated TXT or README as solution pages", async () => {
     const pages = await readSolutionLlmsPages(crossChainVaultAdapter)
@@ -288,5 +327,29 @@ describe("assembleLlmsDocument", () => {
     const document = assembleLlmsDocument([page("One", notice), page("Two", notice)])
 
     expect(document.match(/unintended outputs from Functions/g)).toHaveLength(2)
+  })
+})
+
+describe("getSolutionDisclaimer", () => {
+  const custom = "Custom text subject to the [Chainlink Terms of Service](https://chain.link/terms)."
+
+  test("returns the default disclaimer when the solution declares none", () => {
+    expect(getSolutionDisclaimer(crossChainVaultAdapter)).toBe(SOLUTION_DISCLAIMER)
+    expect(SOLUTION_DISCLAIMER).toContain("[Terms of Service](https://chain.link/terms)")
+  })
+
+  test("returns the solution's own disclaimer when declared", () => {
+    expect(getSolutionDisclaimer({ slug: "x", disclaimer: custom })).toBe(custom)
+    expect(getSolutionDisclaimer({ slug: "x", disclaimer: `  ${custom}\n` })).toBe(custom)
+  })
+
+  test.each([
+    ["", "is empty"],
+    ["   ", "is empty"],
+    ["No link at all.", "must include a Markdown link"],
+    ["Bare URL https://chain.link/terms only.", "must include a Markdown link"],
+    ["Wrong [Terms](https://example.com/terms).", "must include a Markdown link"],
+  ])("fails the build on an invalid custom disclaimer (%p)", (disclaimer, message) => {
+    expect(() => getSolutionDisclaimer({ slug: "x", disclaimer })).toThrow(message)
   })
 })
