@@ -1961,7 +1961,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
           children: [
             {
               title: "Deploy Your First Smart Contract",
-              url: "getting-started/deploy-your-first-contract?parent=dataStreams",
+              url: "quickstarts/deploy-your-first-contract?parent=dataStreams",
             },
           ],
         },

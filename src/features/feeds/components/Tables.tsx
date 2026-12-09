@@ -1476,12 +1476,7 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
               </a>
             )}
             {metadata.feedType === "Datalink" && (
-              <a
-                href="/data-streams/stream-ids"
-                target="_blank"
-                className={tableStyles.feedVariantBadge}
-                title="Datalink Stream"
-              >
+              <a href="/datalink" target="_blank" className={tableStyles.feedVariantBadge} title="Datalink Stream">
                 Datalink
               </a>
             )}

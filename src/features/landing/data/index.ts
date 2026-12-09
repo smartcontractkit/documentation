@@ -95,9 +95,9 @@ export const evmProducts = [
     shape: dataStreamsShape,
     links: [
       ["Introduction", "data-streams"],
-      ["Getting Started", "data-streams/getting-started"],
-      ["Stream IDs", "data-streams/stream-ids"],
-      ["Available Schemas", "data-streams/reference/report-schema"],
+      ["Getting Started", "data-streams/tutorials/streams-trade/getting-started"],
+      ["Stream IDs", "data-streams/crypto-streams"],
+      ["Available Schemas", "data-streams/reference/report-schema-overview"],
       ["Interface Reference", "data-streams/reference/interfaces"],
     ],
     chains: [
