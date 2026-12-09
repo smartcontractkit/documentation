@@ -22,6 +22,7 @@ import {
   type IndexStreamRegion,
 } from "./feedMetadata.ts"
 import { isFeedVisible, type FeedVisibilityOptions } from "./feedVisibility.ts"
+import { isSvrFeed } from "./svrTypes.ts"
 import type { FeedCategoryData } from "../components/useBatchedFeedCategories.ts"
 
 export interface FeedTableFilterParams {
@@ -82,7 +83,7 @@ export function filterFeedTableRows({
     enrichedMetadata
       .sort((a, b) => (a.name.toUpperCase() < b.name.toUpperCase() ? -1 : 1))
       .filter((metadata) => {
-        if (showOnlySVR && !metadata.secondaryProxyAddress) return false
+        if (showOnlySVR && !isSvrFeed(metadata)) return false
         return isFeedVisible(metadata, dataFeedType as never, ecosystem, visibilityOptions)
       })
       .filter((metadata) => matches24x5StreamFilter(metadata, show24x5Feeds, tradingHoursFilter))
