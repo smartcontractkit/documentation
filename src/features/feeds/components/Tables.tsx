@@ -58,6 +58,11 @@ import {
   type TwentyFourSevenProduct,
 } from "~/features/feeds/types.ts"
 import { useFilteredFeedMetadata } from "~/features/feeds/hooks/useFilteredFeedMetadata.ts"
+import {
+  SOURCE_AVAILABILITY_HREF,
+  SOURCE_AVAILABILITY_LABEL,
+  hasSourceAvailabilityTag,
+} from "~/features/feeds/content/sourceDataAvailability.ts"
 
 const feedItems = monitoredFeeds.mainnet
 type StreamNetworkType = "mainnet" | "testnet"
@@ -1542,6 +1547,22 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
               </a>
             )}
           </div>
+          {hasSourceAvailabilityTag(metadata.feedId) && (
+            <div className={tableStyles.sourceAvailabilityTagRow}>
+              <a
+                href={SOURCE_AVAILABILITY_HREF}
+                className={clsx(tableStyles.feedVariantBadge, tableStyles.feedVariantBadgeCaution)}
+                title="How this stream behaves when source data is delayed or unavailable"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+                  <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
+                  <path d="M8 7.4V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                {SOURCE_AVAILABILITY_LABEL}
+              </a>
+            </div>
+          )}
           {metadata.docs.shutdownDate && (
             <div className={clsx(feedList.shutDate)}>
               <hr />

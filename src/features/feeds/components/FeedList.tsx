@@ -220,6 +220,7 @@ export const FeedList = ({
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
   lockedNetwork,
+  feedIds,
 }: {
   initialNetwork: string
   dataFeedType: DataFeedType
@@ -247,6 +248,8 @@ export const FeedList = ({
   forceExtendedHoursCategory?: ExtendedHoursCategory
   /** When set, restricts the network selector to a single chain (e.g. "stellar") and hides the selector. */
   lockedNetwork?: string
+  /** Limits the table to these feed IDs. */
+  feedIds?: string[]
 }) => {
   const feedTypeFlags = getFeedTypeFlags(dataFeedType)
   const { isStreams, isSmartData, isRates, isUSGovernmentMacroeconomicData, isSvr } = feedTypeFlags
@@ -672,9 +675,26 @@ export const FeedList = ({
 
   const selectedChainProcessedData =
     (metadataCache as Record<string, any> | undefined)?.[selectedChain.page] ?? chainMetadata.processedData
+
+  const processedData = useMemo(() => {
+    if (!feedIds?.length || !selectedChainProcessedData?.networks) return selectedChainProcessedData
+
+    const allowed = new Set(feedIds.map((feedId) => feedId.toLowerCase()))
+
+    return {
+      ...selectedChainProcessedData,
+      networks: selectedChainProcessedData.networks.map((network: ChainNetwork) => ({
+        ...network,
+        metadata: network.metadata?.filter(
+          (feed: ChainMetadata) => feed.feedId && allowed.has(feed.feedId.toLowerCase())
+        ),
+      })),
+    }
+  }, [selectedChainProcessedData, feedIds])
+
   const currentChainMetadata = {
     ...chainMetadata,
-    processedData: selectedChainProcessedData,
+    processedData,
   }
 
   const chainHasSvr = useMemo(() => {
@@ -1054,7 +1074,7 @@ export const FeedList = ({
       }
     })
 
-    return isStreams ? mergeStreamEnvironmentAvailability(networkTypes) : networkTypes
+    return isStreams && !feedIds?.length ? mergeStreamEnvironmentAvailability(networkTypes) : networkTypes
   }, [
     currentChainMetadata.processedData?.networks,
     isStreams,
@@ -1073,6 +1093,7 @@ export const FeedList = ({
     forceIndicesOnly,
     forceIndexRegion,
     forceExtendedHoursCategory,
+    feedIds,
   ])
 
   // Auto-switch network type if current selection isn't available
@@ -1122,6 +1143,7 @@ export const FeedList = ({
   ) => {
     if (!isHydrated) return null
     if (!availableTypes.mainnet && !availableTypes.testnet) return null
+    if (feedIds?.length && !(availableTypes.mainnet && availableTypes.testnet)) return null
 
     return (
       <div className={feedList.streamNetworkSelector}>
