@@ -2,9 +2,9 @@ import type { Solution } from "./types.ts"
 
 export const predictionMarketResolutionEngine: Solution = {
   slug: "prediction-market-resolution-engine",
-  title: "Prediction Market Resolution Engine",
+  title: "Chainlink Market Engine",
   description:
-    "A Chainlink-managed service that resolves prediction markets once independent data providers agree on the outcome, executed on a decentralized oracle network.",
+    "A managed service, operated by Chainlink Labs, that delivers outcome data for prediction markets once independent data providers agree, evaluated on a decentralized oracle network (DON). Part of Chainlink for Prediction Markets.",
   products: ["cre"],
   categories: ["prediction-markets"],
   nav: [
@@ -24,7 +24,10 @@ export const predictionMarketResolutionEngine: Solution = {
     },
     {
       group: "Reference",
-      pages: ["reference/market-registry-api", "reference/lifecycle", "reference/glossary"],
+      pages: ["reference/market-catalog-api", "reference/lifecycle", "reference/glossary"],
     },
   ],
+  // Legal-approved text. Do not edit without Legal sign-off.
+  disclaimer:
+    "The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.",
 }

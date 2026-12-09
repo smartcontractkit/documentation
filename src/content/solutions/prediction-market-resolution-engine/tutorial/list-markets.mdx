@@ -1,13 +1,13 @@
 ---
 title: "List markets"
-description: "Find a competition in coverage and fetch its upcoming events and markets from the Market Registry API."
+description: "Find a competition in coverage and fetch its upcoming events and markets from the Market Catalog API."
 ---
 
-**In this step**, you find a competition in Chainlink's coverage, fetch its upcoming events, and read each market's slug, question, and resolution criteria.
+**In this step**, you find a competition in Market Catalog, fetch its upcoming events, and read each market's slug, question, and resolution criteria.
 
-The Market Registry is Chainlink's catalog of **events** (real-world occurrences, such as a baseball game) and the **markets** attached to them (yes/no questions, such as "Will the New York Yankees beat the Baltimore Orioles on August 20, 2026?"). Events are grouped by **category**, **sub-category**, and **grouping**, the league or competition, such as `mlb`.
+Market Catalog is the Chainlink Labs catalog of **events** (real-world occurrences, such as a baseball game) and the **markets** attached to them (yes/no questions, such as "Will the New York Yankees beat the Baltimore Orioles on August 20, 2026?"). Events are grouped by **category**, **sub-category**, and **grouping**, the league or competition, such as `mlb`.
 
-**Concepts:** [Supported markets](/solutions/prediction-market-resolution-engine/overview/supported-markets) · [Market Registry API](/solutions/prediction-market-resolution-engine/reference/market-registry-api)
+**Concepts:** [Supported markets](/solutions/prediction-market-resolution-engine/overview/supported-markets) · [Market Catalog API](/solutions/prediction-market-resolution-engine/reference/market-catalog-api)
 
 ## Find a competition
 
@@ -79,17 +79,17 @@ You see one entry per market, for example:
 ]
 ```
 
-- `slug` is the market's permanent identifier, used to request its outcome. It does not change if the event is rescheduled. The date (for e.g. `260820`) in the slug is part of the identifier, not the current schedule.
+- `slug` is the market's permanent identifier. Outcome data delivered to your platform uses it to identify the market. It does not change if the event is rescheduled. The date in the slug, such as `260820`, is part of the identifier, not the current schedule.
 - `resolution_criteria` is a display summary of how the market resolves, not a complete rulebook.
 
 ## Troubleshooting
 
-| Symptom                                          | Cause and fix                                                                                   |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `400` with `from and to are required`            | Add both dates in `YYYY-MM-DD` format.                                                          |
-| `400` with `date range exceeds discovery window` | The dates are more than 16 days apart. Shorten the range.                                       |
-| `401`                                            | The key is missing, invalid, or not enabled for Prediction Markets. Contact the Chainlink team. |
-| `events` is empty                                | No scheduled events in the range. Move the dates forward, or remove `status=scheduled`.         |
+| Symptom                                          | Cause and fix                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `400` with `from and to are required`            | Add both dates in `YYYY-MM-DD` format.                                                      |
+| `400` with `date range exceeds discovery window` | The dates are more than 16 days apart. Shorten the range.                                   |
+| `401`                                            | The key is missing, invalid, or not enabled for Prediction Markets. Contact Chainlink Labs. |
+| `events` is empty                                | No scheduled events in the range. Move the dates forward, or remove `status=scheduled`.     |
 
 ## Next step
 

@@ -1,9 +1,9 @@
 ---
 title: "Track event status"
-description: "Poll the Market Registry API for event status changes and new start times, and interpret each status."
+description: "Poll the Market Catalog API for event status changes and new start times, and interpret each status."
 ---
 
-Read `event_status` to track whether an event is open, delayed, resolving, or done. The Market Registry API exposes one status per event and no per-market status. Use the events from [List markets](/solutions/prediction-market-resolution-engine/tutorial/list-markets).
+Read `event_status` to track whether an event is open, delayed, in outcome evaluation, or done. The Market Catalog API exposes one status per event and no per-market status. Use the events from [List markets](/solutions/prediction-market-resolution-engine/tutorial/list-markets).
 
 See [Market lifecycle](/solutions/prediction-market-resolution-engine/reference/lifecycle) for the integration limits.
 
@@ -26,20 +26,20 @@ Each line shows an event's status, its current start time, and its slug, for exa
 scheduled	2026-08-20T23:05:00Z	cl-sports-baseball-mlb-260820-nyan
 ```
 
-Run the command again later to see statuses change as games are played and resolved.
+Run the command again later to see statuses change as games are played and outcome data is delivered.
 
 ## Interpret each status
 
-| <div style={{ width: "140px" }}>`event_status`</div> | Meaning                                                                                                                                                                                                                                                         | Suggested handling for this tutorial                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `scheduled`                                          | The event has not started.                                                                                                                                                                                                                                      | Treat its markets as open.                                                                |
-| `live`                                               | The event is in progress. No outcome is ready.                                                                                                                                                                                                                  | Keep the event open.                                                                      |
-| `postponed`                                          | The event is delayed and can be rescheduled.                                                                                                                                                                                                                    | Keep the event pending, and read the new `scheduled_start` when it appears.               |
-| `final`                                              | The event is over. Resolution is in progress or complete. Outcomes are determined where the evidence supports them, and a market that cannot be decided stays unresolved. `final` does not mean every market has an outcome. Delivery can still be in progress. | Stop treating the event as open. Wait for `completed` before treating resolution as done. |
-| `completed`                                          | Resolution, and delivery where configured, are complete. This is the reliable done signal.                                                                                                                                                                      | Treat the event as closed.                                                                |
-| `cancelled`                                          | The event will not occur.                                                                                                                                                                                                                                       | Treat the event as cancelled.                                                             |
+| <div style={{ width: "140px" }}>`event_status`</div> | Meaning                                                                                                                                                                                                                                                                            | Suggested handling for this tutorial                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `scheduled`                                          | The event has not started.                                                                                                                                                                                                                                                         | Treat its markets as open.                                                                      |
+| `live`                                               | The event is in progress. No outcome data is ready.                                                                                                                                                                                                                                | Keep the event open.                                                                            |
+| `postponed`                                          | The event is delayed and can be rescheduled.                                                                                                                                                                                                                                       | Keep the event pending, and read the new `scheduled_start` when it appears.                     |
+| `final`                                              | The event is over. Outcome evaluation is in progress or complete. The engine produces outcome data where the evidence supports it, and a market without sufficient evidence receives none. `final` does not mean every market has outcome data. Delivery can still be in progress. | Stop treating the event as open. Wait for `completed` before treating outcome data as complete. |
+| `completed`                                          | Outcome evaluation, and delivery where configured, are complete. This is the reliable done signal.                                                                                                                                                                                 | Treat the event as closed.                                                                      |
+| `cancelled`                                          | The event will not occur.                                                                                                                                                                                                                                                          | Treat the event as cancelled.                                                                   |
 
-An ordinary fixture remains `final` while any unresolved markets await sufficient evidence. An unresolved market receives no outcome, and an absent outcome is not `NO`.
+An ordinary fixture remains `final` while any of its markets await sufficient evidence. A market without sufficient evidence receives no outcome data, and absent outcome data is not `NO`.
 
 ## Rescheduled events
 
@@ -56,5 +56,5 @@ A rescheduled event can move outside your date window. To keep following it, wid
 
 ## Next steps
 
-- [Outcome delivery](/solutions/prediction-market-resolution-engine/overview/outcome-delivery): How outcomes reach your platform.
-- [Market Registry API](/solutions/prediction-market-resolution-engine/reference/market-registry-api): Every parameter, field, and error.
+- [Outcome delivery](/solutions/prediction-market-resolution-engine/overview/outcome-delivery): How outcome data reaches your platform.
+- [Market Catalog API](/solutions/prediction-market-resolution-engine/reference/market-catalog-api): Every parameter, field, and error.

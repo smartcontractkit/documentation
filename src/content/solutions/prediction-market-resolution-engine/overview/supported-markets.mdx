@@ -1,29 +1,27 @@
 ---
 title: "Supported markets"
-description: "What the Prediction Market Resolution Engine can resolve, current coverage, market and event types, the data source standard, and how coverage is added."
+description: "What Chainlink Market Engine covers, current coverage, market and event types, the data source standard, and how coverage is added."
 ---
 
 import { Aside } from "@components"
 
-The engine resolves yes/no questions that independent data providers can answer with structured, final data.
+The engine supplies outcome data for yes/no questions that independent data providers can answer with structured, final data.
 
-## What can be resolved
+## What the engine covers
 
-The engine is not limited to one kind of event. It can resolve any yes/no question whose answer comes from structured, final data that meets the [data source standard](#the-data-source-standard).
+The engine is not limited to one kind of event. It can supply outcome data for any yes/no question whose answer comes from structured, final data that meets the [data source standard](#the-data-source-standard).
 
 ### Coverage
 
-The [`/taxonomies`](/solutions/prediction-market-resolution-engine/reference/market-registry-api#list-taxonomies) endpoint lists the competitions in coverage.
+The engine currently supplies outcome data for Baseball, Basketball, Hockey, Soccer, Tennis, Formula 1, and MMA markets, and supports other categories such as politics markets through Market Generator AI. The [`/taxonomies`](/solutions/prediction-market-resolution-engine/reference/market-catalog-api#list-taxonomies) endpoint lists the competitions in coverage.
 
 Coverage is defined per question, not per competition. A covered competition means its match results are supported; a specific statistic, such as a player's passing yards, is supported only when enough providers report it.
 
-Other categories can be added where qualifying data sources exist. To discuss coverage beyond what is currently available, contact the Chainlink team.
-
-AI Oracles can also serve as a data source for a limited set of markets.
+Other categories can be added where qualifying data sources exist. To discuss coverage beyond what is currently available, contact Chainlink Labs.
 
 ## Market types
 
-Every market is a yes/no question. The Market Registry API classifies each one with a `market_type`:
+Every market is a yes/no question. The Market Catalog API classifies each one with a `market_type`:
 
 | <div style={{ width: "140px" }}>`market_type`</div> | Market format                                                         | Example question                                                           |
 | --------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -39,11 +37,11 @@ Every market is a yes/no question. The Market Registry API classifies each one w
   Example questions are illustrations, not a list of markets in coverage.
 </Aside>
 
-A market resolves to `YES`, `NO`, or, where its rule allows a tie to pay out 50/50, `PUSH`.
+Outcome data for a market is `YES`, `NO`, or, where its rule allows a tie to pay out 50/50, `PUSH`.
 
 ## Event types
 
-Most markets belong to an ordinary fixture, such as one game. Some belong to an event that Chainlink derives from a season or a bracket:
+Most markets belong to an ordinary fixture, such as one game. Some belong to an event that Chainlink Labs derives from a season or a bracket:
 
 | `event_type`             | Event                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -56,20 +54,20 @@ A `championship` has no scheduled start until its deciding round is scheduled.
 
 ## The data source standard
 
-Chainlink resolves a market only when its answer can come from data that meets this standard:
+The engine supplies outcome data automatically only when the answer can come from data that meets this standard:
 
-- **Quorum set per measurement profile.** Automated resolution requires agreement from the market's configured quorum of providers that report the facts the question needs. Most sports markets require two independent providers; weather and calendar rules can use a quorum of one. See [Quorum](/solutions/prediction-market-resolution-engine/overview/trust-and-failure-handling#quorum).
+- **Quorum set per measurement profile.** Automatic outcome data requires agreement from the market's configured quorum of providers that report the facts the question needs. Most sports markets require two independent providers; weather and calendar rules can use a quorum of one. See [Quorum](/solutions/prediction-market-resolution-engine/overview/trust-and-failure-handling#quorum).
 - **Single authoritative sources by exception.** A single source is accepted only when it is the official origin of the data, such as government-published economic data or a league's official data feed, and only after a review and approval process. Aggregators never qualify.
-- **Machine-readable and tested.** A provider must offer a structured API that the workflow can call without human intervention. Chainlink tests it end to end against historical outcomes before relying on it.
-- **Durable access.** Access must be contracted or officially published. Chainlink does not resolve markets from scraped pages or undocumented endpoints.
+- **Machine-readable and tested.** A provider must offer a structured API that the workflow can call without human intervention. Chainlink Labs tests it end to end against historical outcomes before relying on it.
+- **Durable access.** Access must be contracted or officially published. The engine does not use scraped pages or undocumented endpoints.
 
-Questions without a qualifying source are not resolved automatically. This includes subjective questions and questions that need custom tracking, such as counting a person's social media posts.
+The engine does not supply automatic outcome data for questions without a qualifying source. This includes subjective questions and questions that need custom tracking, such as counting a person's social media posts. Market Generator AI can support some of these markets; see [Market Generator AI](/solutions/prediction-market-resolution-engine/reference/glossary).
 
 ## How markets enter the catalog
 
-Chainlink adds and maintains coverage. It registers coverage for a whole season, tournament, or competition, and new events appear in the Market Registry as providers schedule them. Your platform discovers them through the same API, without a per-market request.
+Chainlink Labs adds and maintains coverage. It registers coverage for a whole season, tournament, or competition, and new events appear in Market Catalog as providers schedule them. Your platform discovers them through the same API, without a per-market request.
 
-Before coverage goes live, Chainlink matches the competition's events to the exact fixtures at each provider and confirms that the markets' rules produce the known results on historical events.
+Before coverage goes live, Chainlink Labs matches the competition's events to the exact fixtures at each provider and confirms that the markets' rules produce the known results on historical events.
 
 To request coverage that is not in the catalog, complete the [Chainlink contact form](https://chain.link/contact).
 
@@ -85,7 +83,7 @@ The summary is built from the market's question and states:
 - The data providers, when the event has them.
 - The tie treatment, when a tie pays out 50/50: "In the event of a tie the market resolves 50/50."
 
-`resolution_criteria` is a display summary, not a complete rulebook. Full resolution terms come from your agreement with Chainlink.
+`resolution_criteria` is a display summary, not a complete rulebook. Full resolution terms come from your agreement with Chainlink Labs.
 
 ## Next steps
 
