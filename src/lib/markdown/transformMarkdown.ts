@@ -41,6 +41,8 @@ import {
   handleSelectorComponent,
   isSelectorComponent,
   handleSchemaFieldsTable,
+  handleSectionWrapper,
+  handleStreamsNetworkAddressesTable,
   handleCcipSendErrors,
   handleCcipEvents,
   handleFeedPage,
@@ -300,6 +302,16 @@ export async function transformMarkdown(
 
         if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "SchemaFieldsTable") {
           return handleSchemaFieldsTable(node as MdxJsxNode, parent, index, context)
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "SectionWrapper") {
+          const projected = handleSectionWrapper(node as MdxJsxNode, parent, index)
+          if (typeof projected === "number") return projected
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "StreamsNetworkAddressesTable") {
+          const projected = handleStreamsNetworkAddressesTable(node as MdxJsxNode, parent, index, context)
+          if (typeof projected === "number") return projected
         }
 
         if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "CCIPSendError") {

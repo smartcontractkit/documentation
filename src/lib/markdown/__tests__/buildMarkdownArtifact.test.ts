@@ -7,6 +7,7 @@ import {
   transformPageBodyToMarkdown,
 } from "@lib/markdown/buildMarkdownArtifact.js"
 import { extractFrontmatter } from "@lib/markdown/utils.js"
+import { StreamsNetworksData } from "../../../features/feeds/data/StreamsNetworksData.js"
 
 const CONTENT_ROOT = path.resolve("src/content")
 
@@ -265,6 +266,47 @@ describe("buildMarkdownArtifact", () => {
       expect(markdown.includes("### Retrieving Secrets (Go)")).toBe(hasTitles)
     }
   )
+
+  it("exports the ACE mainnet and testnet tables with exact chain selectors", async () => {
+    const artifact = await buildMarkdownArtifact("ace/supported-networks")
+    const markdown = artifact?.markdown ?? ""
+
+    expect(artifact?.transformMode).toBe("normal")
+    expect(markdown.match(/^\| .+ \| `\d+`\s+\| `\d+`\s+\|$/gm)).toHaveLength(10)
+    expect(markdown).toMatch(/## Mainnet networks\n\n\| Network\s+\| Chain ID\s+\| Chain Selector/)
+    expect(markdown).toMatch(/\| Base Mainnet\s+\| `8453`\s+\| `15971525489660198786`\s+\|/)
+    expect(markdown).toMatch(/## Testnet networks\n\n\| Network\s+\| Chain ID\s+\| Chain Selector/)
+    expect(markdown).toMatch(/\| Ethereum Sepolia\s+\| `11155111`\s+\| `16015286601757825753`\s+\|/)
+  })
+
+  it("exports all Streams verifier deployments and their network-specific details", async () => {
+    const artifact = await buildMarkdownArtifact("data-streams/supported-networks")
+    const markdown = artifact?.markdown ?? ""
+
+    expect(artifact?.transformMode).toBe("normal")
+    expect(markdown).toContain("## Streams Verifier Network Addresses")
+    expect(markdown.match(/^\| .+? \| (?:Mainnet|Testnet)\s+\|/gm)).toHaveLength(
+      StreamsNetworksData.flatMap(({ mainnet, testnet }) => [mainnet, testnet].filter(Boolean)).length
+    )
+    expect(markdown).toMatch(
+      /\| 0G Aristotle \(Mainnet\)\s+\| Mainnet\s+\| \[`0x673Dd1aA4Dafe735135d00058042D6ee3e85eF81`\]/
+    )
+    expect(markdown).toMatch(
+      /\| Solana Devnet\s+\| Testnet\s+\| \[`Gt9S41PtjR58CbG9JhJ3J6vxesqrNAswbWYbLNTMZA3c`\].+\[`2k3DsgwBoqrnvXKVvd7jX7aptNxdcRBdcd5HkYsGgbrb`\]/
+    )
+    expect(markdown).toContain("[See Canton integration guide](/data-streams/canton-integration)")
+    expect(markdown).toContain("Uses a party-specific VerifierConfig Contract ID issued by Chainlink.")
+    expect(markdown).toContain("## Streams Trade implementation (Onchain Lookup)")
+  })
+
+  it("keeps the Streams verifier table in the Stellar tutorial scoped to Stellar", async () => {
+    const artifact = await buildMarkdownArtifact("data-streams/tutorials/stellar-onchain-report-verification")
+    const markdown = artifact?.markdown ?? ""
+
+    expect(markdown.match(/^\| .+? \| (?:Mainnet|Testnet)\s+\|/gm)).toHaveLength(2)
+    expect(markdown).toMatch(/\| Stellar Mainnet\s+\| Mainnet\s+\|/)
+    expect(markdown).toMatch(/\| Stellar Testnet\s+\| Testnet\s+\|/)
+  })
 
   it("projects FeedPage as an official API placeholder on the price feed addresses page", async () => {
     const artifact = await buildMarkdownArtifact("data-feeds/price-feeds/addresses")
