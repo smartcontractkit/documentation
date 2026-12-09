@@ -439,7 +439,8 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
     "/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool",
   "/ccip/tutorials/canton/cross-chain-tokens/lock-release-token-pool":
     "/ccip/canton/tutorials/cross-chain-tokens/lock-release-token-pool",
-  "/ccip/tutorials/canton/cross-chain-tokens/registry-issuer-guide": "/ccip/canton/tutorials/cross-chain-tokens",
+  "/ccip/tutorials/canton/cross-chain-tokens/registry-issuer-guide":
+    "/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start",
   "/ccip/tutorials/canton/destination": "/ccip/canton/tutorials/destination",
   "/ccip/tutorials/canton/destination/arbitrary-messaging": "/ccip/canton/tutorials/destination/arbitrary-messaging",
   "/ccip/tutorials/canton/destination/prerequisites": "/ccip/canton/tutorials/destination/prerequisites",
@@ -494,7 +495,7 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
   "/ccip/tutorials/evm/cross-chain-tokens/update-rate-limiters-hardhat":
     "/ccip/evm/tutorials/cross-chain-tokens/update-rate-limiters-hardhat",
   "/ccip/tutorials/evm/manual-execution": "/ccip/evm/tutorials/application-developers/manual-execution",
-  "/ccip/tutorials/evm/offchain": "https://docs.chain.link/ccip/tools/cli/",
+  "/ccip/tutorials/evm/offchain": "https://docs.chain.link/ccip/tools/",
   "/ccip/tutorials/evm/offchain/ccip-tools": "https://docs.chain.link/ccip/tools/cli/",
   "/ccip/tutorials/evm/offchain/ccip-tools/get-status-offchain": "https://docs.chain.link/ccip/tools/cli/",
   "/ccip/tutorials/evm/offchain/ccip-tools/get-supported-tokens": "https://docs.chain.link/ccip/tools/cli/",
@@ -571,7 +572,8 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
     "/ccip/canton/tutorials/cross-chain-tokens/burn-mint-token-pool",
   "/ccip/v1/canton/tutorials/cross-chain-tokens/lock-release-token-pool":
     "/ccip/canton/tutorials/cross-chain-tokens/lock-release-token-pool",
-  "/ccip/v1/canton/tutorials/cross-chain-tokens/registry-issuer-guide": "/ccip/canton/tutorials/cross-chain-tokens",
+  "/ccip/v1/canton/tutorials/cross-chain-tokens/registry-issuer-guide":
+    "/ccip/canton/tutorials/cross-chain-tokens/registry-sdk-quick-start",
   "/ccip/v1/canton/tutorials/destination": "/ccip/canton/tutorials/destination",
   "/ccip/v1/canton/tutorials/destination/arbitrary-messaging": "/ccip/canton/tutorials/destination/arbitrary-messaging",
   "/ccip/v1/canton/tutorials/destination/prerequisites": "/ccip/canton/tutorials/destination/prerequisites",
