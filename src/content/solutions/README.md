@@ -96,13 +96,33 @@ In `nav`, page ids are paths relative to your content directory, without the ext
 literal string `index`. Every page you wrote must appear exactly once, and every page you list must exist. Both
 directions are checked at build time.
 
+#### Custom disclaimer (optional)
+
+Every solution shows the default legal disclaimer (`SOLUTION_DISCLAIMER` in `src/config/solutions/disclaimer.ts`)
+at the bottom of every page. To customize the disclaimer for your solution, declare it in the manifest with
+`disclaimer`. It **replaces** the default on every page of the solution, in the `.md` page exports and in
+`llms-full.txt`. Omit the field to keep the default.
+
+Write the complete text as one Markdown string. It must link to the Terms of Service:
+
+```ts
+export const yourSolution: Solution = {
+  // ...
+  disclaimer:
+    "Your disclaimer text. Use of this service is subject to the [Chainlink Terms of Service](https://chain.link/terms). More disclaimer text.",
+}
+```
+
+Inline Markdown only (links, bold, italics): the disclaimer renders as a single paragraph. An empty `disclaimer`, or
+one without a Markdown link to `https://chain.link/terms`, fails the build.
+
 ### 3. Register it
 
 In `src/config/solutions/index.ts`, import your manifest and add it to the `ALL_REGISTERED` array. Two lines.
 
 That is the whole change. You do not touch `src/config/sidebar.ts`, any layout, the hub page or the filters.
-Sidebar placement, the hub card, the hub filters, whether a navigation renders, and the legal disclaimer are all
-derived from what you wrote.
+Sidebar placement, the hub card, the hub filters, whether a navigation renders, and the legal disclaimer (default or
+your manifest's `disclaimer`) are all derived from what you wrote.
 
 ## Complete documentation for AI agents
 
@@ -154,7 +174,8 @@ flag to `true` when there are enough solutions to fill the hub. Do not flip it a
 
 ## Things that will fail review
 
-- Adding the disclaimer yourself. It is rendered automatically on every page. Do not import or paste it.
+- Adding the disclaimer yourself. It is rendered automatically on every page. Do not import or paste it. To use
+  different wording, declare `disclaimer` in the manifest (see "Custom disclaimer").
 - Editing `src/config/sidebar.ts`. Never needed.
 - Trailing slashes in links. This site is configured with `trailingSlash: "never"`.
 - `.html` suffixes in links, usually left over from a site you copied the content from.

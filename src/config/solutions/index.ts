@@ -8,6 +8,7 @@
  *
  * Nothing else needs to change. Sidebar placement, the hub card, the hub filters,
  * whether a left navigation renders, and the legal disclaimer are all derived.
+ * A solution can replace the default disclaimer with its manifest's `disclaimer` field.
  *
  */
 import type { Sections } from "../../content.config.ts"
