@@ -328,7 +328,7 @@ export const CCIP_LEGACY_REDIRECTS: Record<string, string> = {
   "/ccip/getting-started/canton": "/ccip/canton/getting-started",
   "/ccip/getting-started/evm": "/ccip/evm/getting-started",
   "/ccip/getting-started/svm": "/ccip/v1/svm/getting-started",
-  "/ccip/release-notes": "/changelog?product=CCIP",
+  "/ccip/release-notes": "https://docs.chain.link/changelog?product=CCIP",
   "/ccip/service-limits": "/ccip/evm/service-limits",
   "/ccip/service-limits/aptos": "/ccip/v1/aptos/service-limits",
   "/ccip/service-limits/evm": "/ccip/evm/service-limits",
