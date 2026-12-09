@@ -1,6 +1,6 @@
 import path from "node:path"
 import { ALL_REGISTERED_SOLUTIONS, SOLUTION_PRODUCTS, toPageId } from "../../config/solutions/index.ts"
-import { SOLUTION_DISCLAIMER } from "../../config/solutions/disclaimer.ts"
+import { getSolutionDisclaimer } from "../../config/solutions/disclaimer.ts"
 import { formatHeading, formatLink } from "./formatters.js"
 
 /** Include the content that SolutionLayout adds outside the MDX body in every Markdown/TXT export. */
@@ -22,13 +22,6 @@ export function withSolutionLayoutContent(body: string, sourcePath: string): str
       solution.repoUrl ? formatLink("View on GitHub", solution.repoUrl) : ""
     )
   }
-  sections.push(
-    body.trim(),
-    formatHeading(2, "Disclaimer") +
-      SOLUTION_DISCLAIMER.beforeTerms +
-      " " +
-      formatLink(SOLUTION_DISCLAIMER.termsLabel, SOLUTION_DISCLAIMER.termsUrl) +
-      SOLUTION_DISCLAIMER.afterTerms
-  )
+  sections.push(body.trim(), formatHeading(2, "Disclaimer") + getSolutionDisclaimer(solution))
   return sections.filter(Boolean).join("\n\n")
 }
