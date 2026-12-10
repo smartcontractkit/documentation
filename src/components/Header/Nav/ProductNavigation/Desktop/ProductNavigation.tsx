@@ -7,7 +7,6 @@ import styles from "./productNavigation.module.css"
 import { CaretIcon } from "../CaretIcon.tsx"
 import MegaMenu from "./MegaMenu.tsx"
 import MegaMenuContainer from "./MegaMenuContainer.tsx"
-import { SOLUTIONS_HUB_ENABLED } from "~/config/solutions/hub.ts"
 
 type Props = {
   setNavMenuOpen: (navMenuOpen: boolean) => void
@@ -40,7 +39,7 @@ export const ProductNavigation = ({ setNavMenuOpen, showMegaMenu, isMegamenuOpen
   }
   // "Docs" is active everywhere except on Solutions pages, where "Solutions" takes
   // the indicator.
-  const isSolutionsPage = SOLUTIONS_HUB_ENABLED && path.startsWith("/solutions")
+  const isSolutionsPage = path.startsWith("/solutions")
   React.useEffect(() => setNavMenuOpen(productMenuOpen || subProductMenuOpen), [productMenuOpen, subProductMenuOpen])
 
   return (
@@ -62,16 +61,14 @@ export const ProductNavigation = ({ setNavMenuOpen, showMegaMenu, isMegamenuOpen
               Docs <CaretIcon aria-hidden />
             </a>
           </Item>
-          {SOLUTIONS_HUB_ENABLED && (
-            <Item>
-              <NavigationMenu.Link
-                className={clsx(styles.navLink, { [styles.active]: isSolutionsPage })}
-                href="/solutions"
-              >
-                Solutions
-              </NavigationMenu.Link>
-            </Item>
-          )}
+          <Item>
+            <NavigationMenu.Link
+              className={clsx(styles.navLink, { [styles.active]: isSolutionsPage })}
+              href="/solutions"
+            >
+              Solutions
+            </NavigationMenu.Link>
+          </Item>
           <Item>
             <NavigationMenu.Link className={styles.navLink} href="/changelog">
               Changelog

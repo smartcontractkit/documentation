@@ -1,5 +1,5 @@
 ---
-import { SOLUTION_PRODUCTS, SOLUTIONS_HUB_ENABLED } from "~/config/solutions/index.ts"
+import { SOLUTION_PRODUCTS } from "~/config/solutions/index.ts"
 import type { Solution } from "~/config/solutions/index.ts"
 import type { ResolvedNavGroup } from "~/utils/solutions"
 import SolutionGitHubButton from "./SolutionGitHubButton.astro"
@@ -12,6 +12,8 @@ interface Props {
 }
 const { solution, groups, currentPage } = Astro.props
 
+// The breadcrumb links back to the hub. The product badges are the other return path:
+// a reader who arrived from the CCIP sidebar can go back to CCIP.
 const products = solution.products.map((p) => SOLUTION_PRODUCTS[p]).filter(Boolean)
 ---
 
@@ -24,30 +26,11 @@ const products = solution.products.map((p) => SOLUTION_PRODUCTS[p]).filter(Boole
         </div>
       )
     }
-    {
-      SOLUTIONS_HUB_ENABLED ? (
-        <nav class="solution-breadcrumb" aria-label="Breadcrumb">
-          {/*
-           * The breadcrumb links back to the hub. The product badges below are the other
-           * return path: a reader who arrived from the CCIP sidebar can go back to CCIP.
-           */}
-          <a class="breadcrumb-root" href="/solutions">
-            All Chainlink Solutions
-          </a>
-          <span class="breadcrumb-separator" aria-hidden="true">
-            /
-          </span>
-          <span class="breadcrumb-current" aria-current="page">
-            {solution.title}
-          </span>
-        </nav>
-      ) : (
-        /* No hub to go back to while SOLUTIONS_HUB_ENABLED is false: title only, no breadcrumb. */
-        <div class="solution-breadcrumb">
-          <span class="breadcrumb-current">{solution.title}</span>
-        </div>
-      )
-    }
+    <nav class="solution-breadcrumb" aria-label="Breadcrumb">
+      <a class="breadcrumb-root" href="/solutions">All Chainlink Solutions</a>
+      <span class="breadcrumb-separator" aria-hidden="true">/</span>
+      <span class="breadcrumb-current" aria-current="page">{solution.title}</span>
+    </nav>
     {
       products.length > 0 && (
         <span class="solution-products">

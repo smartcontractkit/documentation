@@ -1,19 +1,16 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro"
 import SolutionCard from "~/components/Solutions/SolutionCard.astro"
-import { getAllSolutions, getSolutionFacets, productLabel } from "~/config/solutions/index.ts"
-import type { Sections } from "~/content.config.ts"
+import { getAllSolutions } from "~/config/solutions/index.ts"
 
 const solutions = getAllSolutions()
-const facets = getSolutionFacets()
 ---
 
 <BaseLayout
   title="Solutions | Chainlink Documentation"
   metadata={{
     title: "Chainlink Solutions",
-    description:
-      "Production-shaped ways to apply Chainlink products, from single-product integrations to multi-product architectures.",
+    description: "Solutions built on Chainlink products to help you build faster.",
   }}
 >
   <main class="hub-page">
@@ -22,10 +19,7 @@ const facets = getSolutionFacets()
       <div class="hero-container">
         <div class="hero-content">
           <h1 class="hero-title">Chainlink Solutions</h1>
-          <p class="hero-description">
-            Ways to apply Chainlink products to real problems. Each solution is a complete architecture with a reference
-            implementation.
-          </p>
+          <p class="hero-description">Solutions built on Chainlink products to help you build faster.</p>
         </div>
       </div>
     </header>
@@ -33,72 +27,16 @@ const facets = getSolutionFacets()
     <!-- Solutions Section -->
     <div class="solutions-container">
       <section class="solution-section">
-        <div class="section-header" id="section-header">
+        <div class="section-header">
           <h2>All solutions</h2>
-          <div class="filter-pills" data-facet="products">
-            <button class="filter-pill active" data-value="all">All products</button>
-            {
-              facets.products.map((p) => (
-                <button class="filter-pill" data-value={p}>
-                  {productLabel(p as Sections)}
-                </button>
-              ))
-            }
-          </div>
-          <div class="filter-pills" data-facet="categories">
-            <button class="filter-pill active" data-value="all">All categories</button>
-            {
-              facets.categories.map((c) => (
-                <button class="filter-pill" data-value={c}>
-                  {c}
-                </button>
-              ))
-            }
-          </div>
         </div>
 
-        <div class="card-grid" id="solution-grid">
+        <div class="card-grid">
           {solutions.map((solution) => <SolutionCard {solution} />)}
-        </div>
-
-        <div class="empty-state" id="empty-state" hidden>
-          <p>No solutions match these filters.</p>
         </div>
       </section>
     </div>
   </main>
-
-  <script>
-    // Vanilla JS, no React island: consistent with the CRE Templates hub and it keeps the page static.
-    const grid = document.getElementById("solution-grid")
-    const emptyState = document.getElementById("empty-state")
-    const selected: Record<string, string> = { products: "all", categories: "all" }
-
-    function apply() {
-      let visible = 0
-      grid?.querySelectorAll<HTMLElement>("[data-solution]").forEach((card) => {
-        const matches = Object.entries(selected).every(([facet, value]) => {
-          if (value === "all") return true
-          return (card.dataset[facet] ?? "").split(",").includes(value)
-        })
-        card.hidden = !matches
-        if (matches) visible++
-      })
-      if (emptyState) emptyState.hidden = visible > 0
-    }
-
-    document.querySelectorAll<HTMLElement>("[data-facet]").forEach((group) => {
-      const facet = group.dataset.facet!
-      group.querySelectorAll<HTMLButtonElement>(".filter-pill").forEach((pill) => {
-        pill.addEventListener("click", () => {
-          selected[facet] = pill.dataset.value!
-          group.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"))
-          pill.classList.add("active")
-          apply()
-        })
-      })
-    })
-  </script>
 
   <style>
     :global(body:has(.hub-page)) {
@@ -194,12 +132,7 @@ const facets = getSolutionFacets()
     }
 
     .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       margin-bottom: 32px;
-      flex-wrap: wrap;
-      gap: 16px;
     }
 
     .section-header h2 {
@@ -209,35 +142,6 @@ const facets = getSolutionFacets()
       margin: 0;
     }
 
-    .filter-pills {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .filter-pill {
-      padding: 6px 14px;
-      background: var(--background);
-      color: var(--color-text-secondary);
-      font-size: 13px;
-      font-weight: 500;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .filter-pill:hover {
-      background: var(--muted);
-      border-color: #d1d5db;
-    }
-
-    .filter-pill.active {
-      background: #5a6175;
-      color: white;
-      border-color: #5a6175;
-    }
-
     /* Card Grid */
     .card-grid {
       display: grid;
@@ -245,28 +149,6 @@ const facets = getSolutionFacets()
       gap: 0;
       border-left: 1px solid var(--border);
       border-top: 1px solid var(--border);
-    }
-
-    /* Empty State */
-    .empty-state {
-      text-align: center;
-      padding: 64px;
-      background: var(--background);
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-
-    .empty-state p {
-      font-size: 16px;
-      color: var(--color-text-primary);
-      margin: 0;
-    }
-
-    /* REQUIRED. The filter script sets `element.hidden = true`, and the UA rule for [hidden]
-       loses to the `display: grid` / `display: flex` declarations above. Without these two
-       rules, filtering appears to do nothing. */
-    .empty-state[hidden] {
-      display: none;
     }
 
     /* Responsive */
@@ -292,11 +174,6 @@ const facets = getSolutionFacets()
 
       .solutions-container {
         padding: 32px 24px 64px;
-      }
-
-      .section-header {
-        flex-direction: column;
-        align-items: flex-start;
       }
 
       .card-grid {
