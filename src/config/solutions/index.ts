@@ -6,8 +6,9 @@
  *   2. Write your manifest in    src/config/solutions/<slug>.ts
  *   3. Register it below.
  *
- * Nothing else needs to change. Sidebar placement, the hub card, the hub filters,
+ * Nothing else needs to change. Sidebar placement, the hub card,
  * whether a left navigation renders, and the legal disclaimer are all derived.
+ * A solution can replace the default disclaimer with its manifest's `disclaimer` field.
  *
  */
 import type { Sections } from "../../content.config.ts"
@@ -16,16 +17,22 @@ import { demoSinglePage } from "./demo-single-page.ts"
 import { demoMultiPage } from "./demo-multi-page.ts"
 import { crossChainVaultAdapter } from "./cross-chain-vault-adapter.ts"
 import { chainlinkForAgents } from "./chainlink-for-agents.ts"
+import { chainlinkMarketEngine } from "./chainlink-market-engine.ts"
 
 export type { Solution, SolutionNavGroup } from "./types.ts"
-export { SOLUTION_PRODUCTS, productLabel } from "./products.ts"
-export { SOLUTIONS_HUB_ENABLED } from "./hub.ts"
+export { SOLUTION_PRODUCTS } from "./products.ts"
 
 /**
  * Every registered solution. Add yours here.
  * This is the only shared file a contributor touches.
  */
-const ALL_REGISTERED: Solution[] = [demoSinglePage, demoMultiPage, crossChainVaultAdapter, chainlinkForAgents]
+const ALL_REGISTERED: Solution[] = [
+  demoSinglePage,
+  demoMultiPage,
+  crossChainVaultAdapter,
+  chainlinkForAgents,
+  chainlinkMarketEngine,
+]
 
 export const SOLUTIONS: Solution[] = ALL_REGISTERED.filter((s) => !s.hidden)
 
@@ -62,19 +69,4 @@ export function toPageId(slug: string, entryId: string): string {
 /** Absolute site path for a solution page. Inverse of toPageId. */
 export function toPagePath(slug: string, pageId: string): string {
   return pageId === "index" ? `/solutions/${slug}` : `/solutions/${slug}/${pageId}`
-}
-
-/**
- * Distinct facet values across all solutions, for the hub filters.
- * Never hardcode filter values in the hub markup: adding a solution with a new
- * category must add its filter automatically.
- */
-export function getSolutionFacets() {
-  const products = new Set<string>()
-  const categories = new Set<string>()
-  for (const s of SOLUTIONS) {
-    s.products.forEach((p) => products.add(p))
-    s.categories.forEach((c) => categories.add(c))
-  }
-  return { products: [...products].sort(), categories: [...categories].sort() }
 }
