@@ -1,0 +1,901 @@
+# Chainlink Market Engine
+Source: https://docs.chain.link/solutions/chainlink-market-engine
+
+## What is it
+
+A managed service, operated by Chainlink Labs, that delivers outcome data for prediction markets once independent data providers agree, evaluated on a decentralized oracle network (DON). Part of Chainlink for Prediction Markets.
+
+[CRE](/cre)
+
+Chainlink Market Engine is the core of Chainlink for Prediction Markets. It is a managed service, operated by Chainlink Labs, that supplies outcome data for your prediction markets and delivers it wherever your platform settles, offchain or onchain. It is built on two planes:
+
+- **Control plane, operated by Chainlink Labs.** It runs Market Catalog, where Chainlink Labs publishes every event and market with its resolution criteria, and handles market discovery, scheduling, monitoring, and delivery. It is designed not to produce outcome data.
+- **Trust plane, run on a [decentralized oracle network (DON)](/cre/key-terms#decentralized-oracle-network-don).** The engine's outcome workflow is designed to be the only component that produces outcome data. It fetches independent data sources in parallel, requires quorum, and delivers nothing when sources disagree.
+
+Your platform lists markets from Market Catalog, receives outcome data from the engine, and determines outcomes, resolves markets, and settles positions under its own rules.
+
+For questions outside the catalog, [Market Generator AI](/solutions/chainlink-market-engine/reference/glossary) lets your platform create new markets: Chainlink's AI workflow delivers complete market definitions and rules for the venue's approval, and a network of frontier AI models proposes source-backed outcomes for questions without a structured data feed.
+
+For price-based markets, Chainlink for Prediction Markets also includes [Chainlink Data Streams](/data-streams).
+
+## Why resolution matters
+
+A prediction market is only as credible as its answers. Until a market resolves, traders cannot redeem winning positions or reuse their capital. When resolution goes wrong, the cost lands on the platform:
+
+- **Slow answers lock capital.** A challenge period or a manual review queue keeps funds tied up after the outcome is already known.
+- **A single source is a single point of failure.** If the one API or the one person deciding outcomes is unavailable or wrong, markets stall or settle incorrectly.
+- **Vague terms invite disputes.** A trader who reads "Will Team A win?" without knowing the source or the tie rule can reasonably disagree with the result.
+
+## What the engine does
+
+When an event ends, a [Chainlink Runtime Environment (CRE)](/cre) workflow running on the DON fetches the result from independent data providers. The workflow accepts the result only when the providers agree and report it as final, applies the market's rule, records a hash of the outcome data onchain, and delivers the outcome data to your platform.
+
+![Five steps: your platform lists a market from Market Catalog with its resolution criteria; the event ends and providers report a final result; the DON fetches independent providers, requires agreement, and applies the market's rule; the engine delivers outcome data to your platform; your platform resolves the market and settles positions.](/images/solutions/chainlink-market-engine/resolution-flow.png)
+
+## What your platform gets
+
+- **Outcome data from agreement.** The engine delivers outcome data automatically only when enough providers agree to meet the market's [quorum](/solutions/chainlink-market-engine/overview/trust-and-failure-handling#quorum). Most sports markets require two independent providers.
+- **No challenge period before delivery.** Once providers confirm a final result and agree, the engine delivers outcome data. Your platform's own dispute window, if you run one, still applies.
+- **No answer rather than a wrong answer.** If providers disagree, a result is not final, or the rule cannot evaluate the result, the engine delivers nothing and keeps checking for evidence. An unsupported answer never becomes `NO`.
+- **Resolution criteria for every market.** Each market comes with a short statement of what resolves it `YES`, which data providers report on it, and how a tie pays out when it pays 50/50.
+- **One API for your whole listing.** New markets appear in Market Catalog as Chainlink Labs adds coverage, discoverable through the [Market Catalog API](/solutions/chainlink-market-engine/reference/market-catalog-api).
+- **The same outcome data for every platform.** A market has one Chainlink identifier. Every platform that lists it receives the same outcome data from the same evidence.
+
+## How it compares
+
+Chainlink Market Engine supports your platform's resolution workflow, which may help reduce manual interventions and lengthy dispute processes. Your platform still resolves its markets and runs its own dispute process.
+
+| Approach                    | Basis for the answer                                        | When the answer is usable                                 | When data is wrong or missing                          |
+| --------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
+| Optimistic oracle           | A proposed answer, accepted if no one challenges it in time | After the challenge period, plus adjudication if disputed | Relies on someone challenging the proposal             |
+| In-house resolution team    | A staff member's reading of a source                        | Depends on staffing and queue                             | Depends on the reviewer noticing                       |
+| Single data API             | One vendor's response                                       | As soon as the vendor reports                             | The wrong value settles the market                     |
+| **Chainlink Market Engine** | **Agreement of independent providers, evaluated on a DON**  | **After providers confirm a final result and agree**      | **No outcome data is delivered until evidence agrees** |
+
+## Chainlink Labs and platform responsibilities
+
+| Chainlink Labs and the Chainlink DON                                                                       | Your platform                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Chainlink Labs sources events and markets and publishes them in Market Catalog                             | Lists markets from Market Catalog                                                   |
+| Chainlink Labs selects and monitors data providers                                                         | Runs trading, liquidity, and custody                                                |
+| The DON evaluates provider data and produces outcome data, which is delivered as agreed with your platform | Receives outcome data, determines outcomes, resolves markets, and settles positions |
+| Chainlink Labs monitors outcome data delivery and escalates failures                                       | Communicates with its traders during an incident                                    |
+
+The engine currently supplies outcome data for Baseball, Basketball, Hockey, Soccer, Tennis, Formula 1, and MMA markets, and supports other categories such as politics markets through Market Generator AI. See [Supported Markets](/solutions/chainlink-market-engine/overview/supported-markets) for more details.
+
+> **NOTE: Request access**
+>
+> The engine is available to prediction market platforms through Chainlink Labs, which issues Market Catalog API keys
+> and agrees outcome data delivery with each platform. To request access, [contact us](https://chain.link/contact).
+
+## Explore the docs
+
+- [Understand it](/solutions/chainlink-market-engine/overview/how-it-works): Follow one market from listing to settlement, and see which component does what.
+- [Assess the trust model](/solutions/chainlink-market-engine/overview/trust-and-failure-handling): What you rely on, and what the engine does when data is missing, late, or contradictory.
+- [Try the API](/solutions/chainlink-market-engine/tutorial/before-you-begin): List markets from Market Catalog and follow their event status.
+- [Look something up](/solutions/chainlink-market-engine/reference/market-catalog-api): Endpoints, parameters, fields, and event statuses.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# How it works
+Source: https://docs.chain.link/solutions/chainlink-market-engine/overview/how-it-works
+
+Chainlink Market Engine is split by a strict trust boundary:
+
+- **The control plane decides *when* to look.** Chainlink Labs operates it. It runs Market Catalog, tracks schedules, and triggers an outcome check when an event's resolution window opens. It sends the trust plane identifiers and rules only. It never sends results, and it is designed not to produce outcome data.
+- **The trust plane evaluates *what happened*.** It is a [CRE workflow](/cre) that runs on a decentralized oracle network (DON). It fetches the evidence itself, requires agreement, and applies the market's rule. It is designed to be the only component that produces outcome data.
+
+Because the trust plane fetches its own evidence, a faulty or compromised trigger can, at worst, point the workflow at the wrong event. It cannot supply a result. The trust plane keeps no state of its own: every run receives what it needs in the trigger, and the control plane holds the catalog and history.
+
+![In the control plane, operated by Chainlink Labs, coverage rule automation adds new events to Market Catalog and Market Generator AI, which write to an audit log, and automation triggers the trust plane. Prediction market platforms fetch new and existing markets from Market Catalog and Market Generator AI. In the trust plane, a CRE workflow on a DON fetches the result from independent data sources when an event ends, accepts it only when the providers agree and report it as final, applies the market's rule, records a hash of the outcome data onchain, and delivers the outcome data to each platform.](/images/solutions/chainlink-market-engine/architecture.png)
+
+## Components
+
+| Component                   | Operated by    | Role                                                                                                                                                                                                                                 |
+| --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Market Catalog              | Chainlink Labs | Catalog of events and their markets, with stable slugs, resolution criteria, and event status. Your platform reads it through the [Market Catalog API](/solutions/chainlink-market-engine/reference/market-catalog-api).             |
+| Discovery and scheduling    | Chainlink Labs | Finds new events from provider schedules, follows schedule changes, and triggers a check when each event's resolution window opens.                                                                                                  |
+| Monitoring and escalation   | Chainlink Labs | Tracks outcome data delivery and escalates failures to Chainlink Labs operators.                                                                                                                                                     |
+| Outcome workflow (CRE, DON) | Chainlink DON  | Fetches provider evidence, requires agreement, and evaluates each market's rule.                                                                                                                                                     |
+| Onchain record              | Chainlink DON  | Records a SHA-256 hash of each market's outcome data in an onchain contract.                                                                                                                                                         |
+| Market Generator AI         | Chainlink Labs | Delivers market definitions and rules for the venue's approval, and has frontier AI models propose outcomes for questions without a structured data feed. See the [Glossary](/solutions/chainlink-market-engine/reference/glossary). |
+| Outcome delivery            | Chainlink Labs | Sends outcome data to your platform, as agreed with your platform. See [Outcome delivery](/solutions/chainlink-market-engine/overview/outcome-delivery).                                                                             |
+| Settlement                  | Your platform  | Determines outcomes, resolves markets, and settles positions.                                                                                                                                                                        |
+
+## Following a full market lifecycle
+
+This example uses the baseball market "Will the New York Yankees beat the Baltimore Orioles on August 20, 2026?"
+
+### Listing
+
+Event status: `scheduled`
+
+1. **The market enters Market Catalog.** Chainlink Labs adds the game as an **event** and attaches its **markets**, one per team. Each market gets a permanent slug, such as `cl-sports-baseball-mlb-260820-nyan-winner-nyan`, and resolution criteria for traders: *Resolves YES if the New York Yankees win according to SportsDataio and OddsPapi.*
+2. **Your platform lists it.** Your platform reads the market from the [Market Catalog API](/solutions/chainlink-market-engine/reference/market-catalog-api) while the event's status is `scheduled`.
+
+### Outcome evaluation
+
+Event status: `live`, then `final`
+
+3. **The resolution window opens.** The event's schedule determines when checks begin. If the game is postponed, the checks move for every market on that event.
+4. **The DON gathers evidence.** Each node in the DON fetches every configured provider. The nodes must report identical data for each provider, so no single node can misreport what a provider said.
+5. **Providers must agree.** The workflow normalizes each provider's response into the same facts, such as runs per team. It accepts a fact only when enough independent providers report the same value and all of them mark it final. Until then, the market waits.
+6. **The rule is evaluated.** With agreed final runs of 5–3 for the Yankees, the rule returns `YES` for the Yankees market and `NO` for the Orioles market. Every market on the event is evaluated against the same agreed facts.
+
+The event's status is already `final` because a provider has reported the game as final. If providers disagree or the rule cannot evaluate the result, the market receives no outcome data. The event stays `final` while the engine keeps checking. See [Trust and failure handling](/solutions/chainlink-market-engine/overview/trust-and-failure-handling).
+
+### Delivery and settlement
+
+Event status: `final`, then `completed`
+
+7. **The outcome data is recorded and delivered.** The DON records a hash of it onchain, and the engine sends it to your platform as agreed. If your platform holds outcomes for a dispute window, this first delivery is indicative.
+8. **The final outcome data is delivered.** After any dispute window, the engine delivers final outcome data, normally reusing the stored result and evidence. If no stored evidence exists, the engine fetches providers again before delivering final outcome data. The event's status then becomes `completed`.
+9. **Your platform settles.** It determines the outcome, resolves the market, and settles positions under its own rules.
+
+[Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle) lists every event status.
+
+## One market, many platforms
+
+A market's slug identifies the underlying question, not one platform's listing. When several platforms list the same market, the engine fetches the evidence and produces outcome data once, then delivers it to each platform. Every platform receives the same outcome data from the same evidence.
+
+## Next steps
+
+- [Supported markets](/solutions/chainlink-market-engine/overview/supported-markets): Which sports and market types the engine covers.
+- [Trust and failure handling](/solutions/chainlink-market-engine/overview/trust-and-failure-handling): What happens when evidence is missing, late, or contradictory.
+- For the consensus model behind the DON, see [Consensus computing in CRE](/cre/concepts/consensus-computing).
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Supported markets
+Source: https://docs.chain.link/solutions/chainlink-market-engine/overview/supported-markets
+
+The engine supplies outcome data for yes/no questions that independent data providers can answer with structured, final data.
+
+## What the engine covers
+
+The engine is not limited to one kind of event. It can supply outcome data for any yes/no question whose answer comes from structured, final data that meets the [data source standard](#the-data-source-standard).
+
+### Coverage
+
+The engine currently supplies outcome data for Baseball, Basketball, Hockey, Soccer, Tennis, Formula 1, and MMA markets, and supports other categories such as politics markets through Market Generator AI.
+
+The [`/taxonomies`](/solutions/chainlink-market-engine/reference/market-catalog-api#list-taxonomies) endpoint lists the competitions in coverage.
+
+Coverage is defined per question, not per competition. A covered competition means its match results are supported; a specific statistic, such as a player's passing yards, is supported only when enough providers report it.
+
+Other categories can be added where qualifying data sources exist. To discuss coverage beyond what is currently available, contact Chainlink Labs.
+
+## Market types
+
+Every market is a yes/no question. The Market Catalog API classifies each one with a `market_type`:
+
+| `market_type` | Market format                                                         | Example question                                                           |
+| ------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `moneyline`   | Winner of a match. In a three-way sport, the draw has its own market. | "Will the New York Yankees beat the Baltimore Orioles on August 20, 2026?" |
+| `draw`        | The match ends in a draw. Used in sports such as soccer.              | "Will the match end in a draw?"                                            |
+| `outright`    | Season or tournament winner.                                          | "Will Player A win the tournament?"                                        |
+| `spread`      | A participant covers the listed line.                                 | "Will Team A win by more than 1.5 runs?"                                   |
+| `total`       | The combined score is over or under the listed line.                  | "Will the match have more than 2.5 total goals?"                           |
+| `prop`        | A player or team metric against a target.                             | "Will Player A record more than 274.5 passing yards?"                      |
+| `binary`      | Any other yes/no question.                                            | "Will it rain in New York City on August 20?"                              |
+
+> **NOTE: Example questions**
+>
+> Example questions are illustrations, not a list of markets in coverage.
+
+Outcome data for a market is `YES`, `NO`, or, where its rule allows a tie to pay out 50/50, `PUSH`.
+
+## Event types
+
+Most markets belong to an ordinary fixture, such as one game. Some belong to an event that Chainlink Labs derives from a season or a bracket:
+
+| `event_type`             | Event                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `match`                  | The default event type: any event that is not derived from a season or bracket, including ordinary fixtures. |
+| `championship`           | A season or conference champion, derived from the postseason.                                                |
+| `series`                 | A playoff series winner, derived from a round and a pair of teams.                                           |
+| `elimination_tournament` | A tournament or elimination draw.                                                                            |
+
+A `championship` has no scheduled start until its deciding round is scheduled.
+
+## The data source standard
+
+The engine supplies outcome data automatically only when the answer can come from data that meets this standard:
+
+- **Quorum set per measurement profile.** Automatic outcome data requires agreement from the market's configured quorum of providers that report the facts the question needs. Most sports markets require two independent providers; weather and calendar rules can use a quorum of one. See [Quorum](/solutions/chainlink-market-engine/overview/trust-and-failure-handling#quorum).
+- **Single authoritative sources by exception.** A single source is accepted only when it is the official origin of the data, such as government-published economic data or a league's official data feed, and only after a review and approval process. Aggregators never qualify.
+- **Machine-readable and tested.** A provider must offer a structured API that the workflow can call without human intervention. Chainlink Labs tests it end to end against historical outcomes before relying on it.
+- **Durable access.** Access must be contracted or officially published. The engine does not use scraped pages or undocumented endpoints.
+
+The engine does not supply automatic outcome data for questions without a qualifying source. This includes subjective questions and questions that need custom tracking, such as counting a person's social media posts. Market Generator AI can support some of these markets; see [Market Generator AI](/solutions/chainlink-market-engine/reference/glossary).
+
+## How markets enter the catalog
+
+Chainlink Labs adds and maintains coverage. It registers coverage for a whole season, tournament, or competition, and new events appear in Market Catalog as providers schedule them. Your platform discovers them through the same API, without a per-market request.
+
+Before coverage goes live, Chainlink Labs matches the competition's events to the exact fixtures at each provider and confirms that the markets' rules produce the known results on historical events.
+
+To request coverage that is not in the catalog, complete the [Chainlink contact form](https://chain.link/contact).
+
+## Resolution criteria
+
+Every market carries `resolution_criteria`: a one-sentence summary of how it resolves, for example:
+
+> Resolves YES if the New York Yankees win according to SportsDataio and OddsPapi.
+
+The summary is built from the market's question and states:
+
+- The condition that resolves the market `YES`.
+- The data providers, when the event has them.
+- The tie treatment, when a tie pays out 50/50: "In the event of a tie the market resolves 50/50."
+
+`resolution_criteria` is a display summary, not a complete rulebook. Full resolution terms come from your agreement with Chainlink Labs.
+
+## Next steps
+
+- [Trust and failure handling](/solutions/chainlink-market-engine/overview/trust-and-failure-handling): How agreement is checked and what happens when it fails.
+- [List markets](/solutions/chainlink-market-engine/tutorial/list-markets): Retrieve markets and their resolution criteria through the API.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Trust and failure handling
+Source: https://docs.chain.link/solutions/chainlink-market-engine/overview/trust-and-failure-handling
+
+The engine withholds outcome data rather than guessing or lowering its evidence requirements.
+
+## What you rely on
+
+| Dependency        | What it does                                   | How it is protected                                                                                                                                                   |
+| ----------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data providers    | Report the real-world result                   | Each market's measurement profile sets a quorum of agreeing providers; see below. Chainlink Labs monitors providers for outages and discrepancies.                    |
+| The DON           | Fetches evidence and applies the market's rule | Every node fetches independently, and nodes must agree on what each provider returned. A hash of each market's outcome data is recorded onchain.                      |
+| Control plane     | Schedules checks and maintains Market Catalog  | Chainlink Labs operates it. It sends identifiers and rules only, and is designed not to supply evidence or produce outcome data. The DON keeps no state between runs. |
+| The market's rule | Turns agreed facts into outcome data           | Checked against historical events before coverage goes live.                                                                                                          |
+
+### Quorum
+
+A market's measurement profile sets its quorum: the number of independent providers that must agree before the engine produces outcome data. Most sports markets require two independent providers. A single authoritative source can be approved with quorum `1`.
+
+Every provider whose value is counted must report it as final. If fewer than quorum usable providers remain, no outcome data is delivered.
+
+## Provider agreement and DON consensus
+
+The engine applies two separate checks:
+
+- **DON consensus** confirms what each provider said. Every node in the DON calls the provider and the nodes must report identical data, so no single node can misreport a provider's response. See [Consensus computing in CRE](/cre/concepts/consensus-computing).
+- **Provider agreement** confirms that independent providers say the same thing. The workflow normalizes each provider's response into common facts, such as final runs per team, and accepts a fact only when enough providers report the same value.
+
+DON consensus does not replace provider agreement. Many nodes reading one provider still produce one source. Provider agreement is what protects against a provider reporting a wrong result.
+
+Agreement is checked on each fact the market needs. A missing value stays missing; it is never treated as zero. A value reported by fewer providers than the market's quorum produces no outcome data, however confident those providers are.
+
+Agreement reduces source risk but does not remove it. Two providers can share an upstream feed or make the same error.
+
+## When the engine withholds outcome data
+
+The engine withholds outcome data when the evidence cannot support it. It never substitutes `NO` or another value. Its response depends on the failure:
+
+| Situation                                                                      | What the engine does                                                                                                    | Event status                            |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| The event has not finished, or a provider's result is not yet final            | Waits and checks again.                                                                                                 | `scheduled`, `live`, or `postponed`     |
+| A provider is unavailable or returns an error                                  | Retries automatically. The provider is excluded while it fails.                                                         | Unchanged                               |
+| Providers report different final results                                       | Fails closed for that market: delivers nothing, keeps checking for evidence, and escalates to Chainlink Labs operators. | `final`; the market has no outcome data |
+| The rule cannot evaluate the result, for example a tie the rule does not allow | Fails closed for that market and escalates.                                                                             | `final`; the market has no outcome data |
+| The event is cancelled                                                         | Delivers no outcome data.                                                                                               | `cancelled`                             |
+| The event is postponed                                                         | Moves the checks for every market on the event.                                                                         | `postponed`                             |
+
+An ordinary fixture remains `final` while any of its markets await sufficient evidence. A market without sufficient evidence receives no outcome data. Use `completed` as the reliable signal that outcome evaluation is done. See [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses) for event statuses.
+
+## Timing
+
+Outcome data follows the real end of the event, not its scheduled start: the engine delivers outcome data once the data providers confirm a final result and agree. Overtime, extra innings, and delays move that point.
+
+Outcome data can take longer when providers are slow to mark a result final, when they disagree, or when a required statistic arrives late. After the engine delivers, your platform's own dispute window, if any, adds time before positions are final.
+
+## Monitoring
+
+Chainlink Labs monitors outcome data delivery and escalates failures, including every market and event without outcome data, to its operators.
+
+## Next steps
+
+- [Outcome delivery](/solutions/chainlink-market-engine/overview/outcome-delivery): How outcome data reaches your platform.
+- [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle): Every event status and what it means.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Outcome delivery
+Source: https://docs.chain.link/solutions/chainlink-market-engine/overview/outcome-delivery
+
+The engine delivers each market's outcome data to your platform. How it is delivered is set in your agreement with Chainlink Labs, not through the Market Catalog API: the API is a catalog and does not return outcome data.
+
+## What is delivered
+
+Outcome data for each market takes one of three values:
+
+| Outcome | Meaning                                                                          |
+| ------- | -------------------------------------------------------------------------------- |
+| `YES`   | The market's condition held.                                                     |
+| `NO`    | The market's condition did not hold.                                             |
+| `PUSH`  | A tie, on a market whose rule pays out 50/50 on a tie. Both sides are paid half. |
+
+A market whose evidence never supports an answer receives no outcome data. Absent outcome data is not `NO`.
+
+The DON also records a SHA-256 hash of each market's outcome data in an onchain contract, so a record of the outcome data exists independently of Chainlink Labs' systems.
+
+## Where outcome data goes
+
+The engine sends outcome data to the destination agreed for your platform: an API your platform operates, or a contract. The delivery format, credentials, and market identifiers are set up with Chainlink Labs during onboarding.
+
+If your platform holds outcomes for a dispute window before they are final, delivery follows that window in two steps:
+
+1. When the outcome data is produced, the engine sends it as indicative.
+2. After the dispute window, the engine sends final outcome data. It normally reuses the stored result and evidence without querying providers again, so the final delivery matches the indicative one. If no stored evidence exists, the engine fetches providers again before delivering final outcome data. The event's status becomes `completed`.
+
+Your platform then determines the outcome, resolves the market, and settles positions. Discuss your platform's settlement flow with Chainlink Labs.
+
+## Follow progress in Market Catalog
+
+The `event_status` field in Market Catalog provides tentative tracking information. It does not replace your platform's agreed outcome data delivery integration. See [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses) for status definitions.
+
+| `event_status` | Delivery                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `live`         | No outcome data yet. The event is in progress.                                                                                                                                                    |
+| `final`        | The event has ended. This does not mean every market has outcome data: a market without sufficient evidence receives none while the engine keeps checking, and delivery can still be in progress. |
+| `completed`    | Outcome evaluation and delivery are complete. This is the done signal.                                                                                                                            |
+| `cancelled`    | The event will not occur. No outcome data is delivered.                                                                                                                                           |
+
+See [Track event status](/solutions/chainlink-market-engine/tutorial/track-event-status) to read these statuses from the API.
+
+## The same outcome data for every platform
+
+A market's slug identifies the underlying question. When several platforms list the same market, the engine produces outcome data once and delivers the same outcome data to each platform.
+
+## Next steps
+
+- [Before you begin](/solutions/chainlink-market-engine/tutorial/before-you-begin): Start using the Market Catalog API.
+- [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle): Every event status and transition.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Before you begin
+Source: https://docs.chain.link/solutions/chainlink-market-engine/tutorial/before-you-begin
+
+This tutorial uses the Market Catalog API to find the markets in Market Catalog and follow their progress. By the end, you will have listed the markets for one competition and read the status of each event.
+
+The Market Catalog API is read-only. It returns the catalog: events, their markets, each market's resolution criteria, and each event's status. Outcome data reaches your platform separately, as agreed with Chainlink Labs; see [Outcome delivery](/solutions/chainlink-market-engine/overview/outcome-delivery).
+
+## The tutorial path
+
+| Step                                                                                    | You do                                                       | You end with                                          |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| [1. List markets](/solutions/chainlink-market-engine/tutorial/list-markets)             | Find a competition in coverage and fetch its upcoming events | Each market's slug, question, and resolution criteria |
+| [2. Track event status](/solutions/chainlink-market-engine/tutorial/track-event-status) | Poll the same date window and read each event's status       | A view of which events are open, in progress, or done |
+
+Both steps use the same example: Major League Baseball games, grouping `mlb`.
+
+## Prerequisites
+
+- **A Market Catalog API key.** Request one from Chainlink Labs. The key belongs to your organization and must have Prediction Markets access enabled.
+- **`curl` and `jq`** in a terminal.
+
+## Set your API key
+
+Set the base URL and your key. Run every command in this tutorial in the same terminal.
+
+```bash filename="Terminal"
+export MARKETS_API_URL='https://markets.api.chain.link/user/v1'
+export MARKETS_API_KEY='YOUR_API_KEY'
+```
+
+For this tutorial, keep the key in your terminal session only. Do not ship it in a trader-facing app.
+
+Confirm the key works:
+
+```bash filename="Terminal"
+curl --silent --show-error --output /dev/null --write-out '%{http_code}\n' \
+  --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
+  "${MARKETS_API_URL}/taxonomies"
+```
+
+The command prints `200`. A `401` means the key is missing, invalid, or not enabled for Prediction Markets; contact Chainlink Labs.
+
+## Next step
+
+In the next section, you find a competition in Market Catalog, fetch its upcoming events, and read each market's slug, question, and resolution criteria.
+
+- [Part 1: List markets](/solutions/chainlink-market-engine/tutorial/list-markets)
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Part 1: List markets
+Source: https://docs.chain.link/solutions/chainlink-market-engine/tutorial/list-markets
+
+**In this step**, you find a competition in Market Catalog, fetch its upcoming events, and read each market's slug, question, and resolution criteria.
+
+Market Catalog is the Chainlink Labs catalog of **events** (real-world occurrences, such as a baseball game) and the **markets** attached to them (yes/no questions, such as "Will the New York Yankees beat the Baltimore Orioles on August 20, 2026?"). Events are grouped by **category**, **sub-category**, and **grouping**, the league or competition, such as `mlb`.
+
+**Concepts:** [Supported markets](/solutions/chainlink-market-engine/overview/supported-markets) · [Market Catalog API](/solutions/chainlink-market-engine/reference/market-catalog-api)
+
+## Find a competition
+
+List the groupings in coverage:
+
+```bash filename="Terminal"
+curl --silent --show-error \
+  --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
+  "${MARKETS_API_URL}/taxonomies" | jq -r '.taxonomies[] | "\(.sub_category)\t\(.grouping)"'
+```
+
+The output lists one sub-category and grouping per line, for example:
+
+```text filename="Output"
+baseball	mlb
+soccer	mls
+```
+
+A grouping can appear before any of its events exist. This tutorial uses `mlb`.
+
+## Fetch upcoming events
+
+`/events` requires a date range of whole UTC days, `from` to `to`, at most 16 days apart. Set them to cover upcoming games, then fetch the events that have not started:
+
+```bash filename="Terminal"
+export GROUPING='mlb'
+export FROM='2026-08-20'
+export TO='2026-08-23'
+
+curl --silent --show-error \
+  --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
+  "${MARKETS_API_URL}/events?from=${FROM}&to=${TO}&grouping=${GROUPING}&status=scheduled" \
+  --output events.json
+```
+
+Check what you received:
+
+```bash filename="Terminal"
+jq '{total, limit, offset, events: (.events | length), markets: ([.events[].markets | length] | add)}' events.json
+```
+
+`total` counts every matching event; one response holds at most 100. To fetch the next page, repeat the request with `offset` increased by `limit` until `offset` reaches `total`.
+
+The response also includes events with no scheduled start yet, such as a championship waiting on its deciding round. They are listed after the dated events.
+
+## Read the markets
+
+Print each market with its event:
+
+```bash filename="Terminal"
+jq '[.events[] | .slug as $event | .scheduled_start as $start | .markets[] | {
+  slug, event_slug: $event, scheduled_start: $start,
+  question: .name, market_type, resolution_criteria
+}]' events.json
+```
+
+You see one entry per market, for example:
+
+```json filename="Output"
+[
+  {
+    "slug": "cl-sports-baseball-mlb-260820-nyan-winner-nyan",
+    "event_slug": "cl-sports-baseball-mlb-260820-nyan",
+    "scheduled_start": "2026-08-20T23:05:00Z",
+    "question": "Will New York Yankees win?",
+    "market_type": "moneyline",
+    "resolution_criteria": "Resolves YES if the New York Yankees win according to SportsDataio and OddsPapi."
+  }
+]
+```
+
+- `slug` is the market's permanent identifier. Outcome data delivered to your platform uses it to identify the market. It does not change if the event is rescheduled. The date in the slug, such as `260820`, is part of the identifier, not the current schedule.
+- `resolution_criteria` is a display summary of how the market resolves, not a complete rulebook.
+
+## Troubleshooting
+
+| Symptom                                          | Cause and fix                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `400` with `from and to are required`            | Add both dates in `YYYY-MM-DD` format.                                                      |
+| `400` with `date range exceeds discovery window` | The dates are more than 16 days apart. Shorten the range.                                   |
+| `401`                                            | The key is missing, invalid, or not enabled for Prediction Markets. Contact Chainlink Labs. |
+| `events` is empty                                | No scheduled events in the range. Move the dates forward, or remove `status=scheduled`.     |
+
+## Next step
+
+In the next section, you read each event's status, which shows whether it is open, in progress, or done.
+
+- [Part 2: Track event status](/solutions/chainlink-market-engine/tutorial/track-event-status)
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Part 2: Track event status
+Source: https://docs.chain.link/solutions/chainlink-market-engine/tutorial/track-event-status
+
+Read `event_status` to track whether an event is open, delayed, in outcome evaluation, or done. The Market Catalog API exposes one status per event and no per-market status. Use the events from [List markets](/solutions/chainlink-market-engine/tutorial/list-markets).
+
+See [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle) for the integration limits.
+
+The API has no webhook or change feed. To follow changes, request the same date window again.
+
+## Read event statuses
+
+Request the same window as in step 1, this time without the `status` filter, so the response includes events in every status:
+
+```bash filename="Terminal"
+curl --silent --show-error \
+  --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
+  "${MARKETS_API_URL}/events?from=${FROM}&to=${TO}&grouping=${GROUPING}" \
+  | jq -r '.events[] | "\(.event_status)\t\(.scheduled_start // "unscheduled")\t\(.slug)"'
+```
+
+Each line shows an event's status, its current start time, and its slug, for example:
+
+```text filename="Output"
+scheduled	2026-08-20T23:05:00Z	cl-sports-baseball-mlb-260820-nyan
+```
+
+Run the command again later to see statuses change as games are played and outcome data is delivered.
+
+## Interpret each status
+
+| `event_status` | Meaning                                                                                                                                                                                                                                                                            | Suggested handling for this tutorial                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `scheduled`    | The event has not started.                                                                                                                                                                                                                                                         | Treat its markets as open.                                                                      |
+| `live`         | The event is in progress. No outcome data is ready.                                                                                                                                                                                                                                | Keep the event open.                                                                            |
+| `postponed`    | The event is delayed and can be rescheduled.                                                                                                                                                                                                                                       | Keep the event pending, and read the new `scheduled_start` when it appears.                     |
+| `final`        | The event is over. Outcome evaluation is in progress or complete. The engine produces outcome data where the evidence supports it, and a market without sufficient evidence receives none. `final` does not mean every market has outcome data. Delivery can still be in progress. | Stop treating the event as open. Wait for `completed` before treating outcome data as complete. |
+| `completed`    | Outcome evaluation, and delivery where configured, are complete. This is the reliable done signal.                                                                                                                                                                                 | Treat the event as closed.                                                                      |
+| `cancelled`    | The event will not occur.                                                                                                                                                                                                                                                          | Treat the event as cancelled.                                                                   |
+
+An ordinary fixture remains `final` while any of its markets await sufficient evidence. A market without sufficient evidence receives no outcome data, and absent outcome data is not `NO`.
+
+## Rescheduled events
+
+When a game moves, its `scheduled_start` changes but its slug does not. The date in a slug, such as `260820` in `cl-sports-baseball-mlb-260820-nyan`, is part of the identifier, not the current schedule. Read `scheduled_start` for timing.
+
+A rescheduled event can move outside your date window. To keep following it, widen the window, up to 16 days.
+
+## Troubleshooting
+
+| Symptom                             | Cause and fix                                                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| An event from step 1 is missing     | It was rescheduled outside the window. Widen the window or move it.                                |
+| An event with `unscheduled` appears | A derived event, such as a championship, has no start yet. It appears in every date-bounded query. |
+
+## Next steps
+
+- [Outcome delivery](/solutions/chainlink-market-engine/overview/outcome-delivery): How outcome data reaches your platform.
+- [Market Catalog API](/solutions/chainlink-market-engine/reference/market-catalog-api): Every parameter, field, and error.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Market Catalog API
+Source: https://docs.chain.link/solutions/chainlink-market-engine/reference/market-catalog-api
+
+The Market Catalog API returns the events and markets in Market Catalog: each market's identity, classification, and resolution criteria, and each event's [status](/solutions/chainlink-market-engine/reference/lifecycle). The API is read-only and catalog-only. It does not return outcome data.
+
+## Endpoints
+
+Base URL: `https://markets.api.chain.link`
+
+| Method | Path                                         | Returns                                                             |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------- |
+| `GET`  | [`/user/v1/taxonomies`](#list-taxonomies)    | The categories, sub-categories, and groupings available as filters. |
+| `GET`  | [`/user/v1/events`](#list-events)            | A page of events in a date range, each with its markets.            |
+| `GET`  | [`/user/v1/openapi.yaml`](#openapi-document) | The OpenAPI 3.0 document for this API, as `application/yaml`.       |
+| `GET`  | [`/user/v1/openapi`](#openapi-document)      | The same document as `text/plain`, so a browser displays it.        |
+
+Data responses are JSON over HTTPS. Markets exist only inside their event's `markets` array; there is no endpoint for a single event or market.
+
+## Authentication
+
+Send your API key in the `Authorization` header with the `ApiKey` prefix. Every endpoint, including the OpenAPI document, uses the same key.
+
+```bash filename="Terminal"
+export MARKETS_API_URL='https://markets.api.chain.link/user/v1'
+export MARKETS_API_KEY='YOUR_API_KEY'
+
+curl --header "Authorization: ApiKey ${MARKETS_API_KEY}" "${MARKETS_API_URL}/taxonomies"
+```
+
+Chainlink Labs issues keys to an organization with Prediction Markets access enabled.
+
+## List taxonomies
+
+**`GET /user/v1/taxonomies`** returns the distinct category, sub-category, and grouping combinations that you can use as filters on [`/events`](#list-events). A **grouping** is a league or competition code, such as `mlb`.
+
+| Parameter | Required | Description                                  |
+| --------- | -------- | -------------------------------------------- |
+| `limit`   | No       | Page size. Default `100`, maximum `100`.     |
+| `offset`  | No       | Rows to skip. Default `0`, maximum `100000`. |
+
+### Example response
+
+```json filename="Response"
+{
+  "taxonomies": [
+    { "category": "sports", "sub_category": "baseball", "grouping": "mlb" },
+    { "category": "sports", "sub_category": "soccer", "grouping": "mls" }
+  ],
+  "total": 2,
+  "limit": 100,
+  "offset": 0
+}
+```
+
+Entries are sorted by `category`, then `sub_category`, then `grouping`. They come from the coverage Chainlink Labs configures, not from existing events: a combination can appear before any of its events exist, and events can remain after coverage ends. Use the entries to build filters, not to confirm that events exist.
+
+## List events
+
+**`GET /user/v1/events`** returns events with their markets.
+
+### Query parameters
+
+| Parameter      | Required | Description                                                                                                                                                                                        |
+| -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`         | Yes      | First UTC date, `YYYY-MM-DD`, inclusive. Alias: `from_date`, ignored when `from` is set.                                                                                                           |
+| `to`           | Yes      | Last UTC date, `YYYY-MM-DD`, inclusive. At most 16 days after `from`. Alias: `to_date`, ignored when `to` is set.                                                                                  |
+| `category`     | No       | Exact match on `category`.                                                                                                                                                                         |
+| `sub_category` | No       | Exact match on `sub_category`. Alias: `subcategory`.                                                                                                                                               |
+| `grouping`     | No       | Exact match on `grouping`.                                                                                                                                                                         |
+| `status`       | No       | Exact match on `event_status`. Repeat the parameter to match several: `status=scheduled&status=live`. See [Event statuses](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses). |
+| `event_type`   | No       | `match`, `championship`, `series`, or `elimination_tournament`. See [Event types](#event-types).                                                                                                   |
+| `market_type`  | No       | Return only events with a market of this type, and only those markets in each event. See [Market types](#market-types).                                                                            |
+| `limit`        | No       | Page size. Default `100`, maximum `100`; larger values return 100. `0` is invalid.                                                                                                                 |
+| `offset`       | No       | Rows to skip. Default `0`, maximum `100000`.                                                                                                                                                       |
+
+How the date range works:
+
+- `from` and `to` select whole UTC days. Set them to the same date to select one day.
+- An event matches when its `scheduled_start` falls in the range.
+- Events with no scheduled start, such as a championship waiting on its deciding round, are always included and sorted after dated events. `total` counts them.
+- Events are sorted by `scheduled_start`, earliest first. There is no sort parameter.
+
+### Example request
+
+```bash filename="Terminal"
+curl --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
+  "${MARKETS_API_URL}/events?from=2026-08-20&to=2026-08-23&grouping=mlb&market_type=moneyline"
+```
+
+### Example response
+
+```json filename="Response"
+{
+  "events": [
+    {
+      "category": "sports",
+      "sub_category": "baseball",
+      "grouping": "mlb",
+      "event_type": "match",
+      "event_status": "scheduled",
+      "name": "Yankees vs Orioles",
+      "slug": "cl-sports-baseball-mlb-260820-nyan",
+      "scheduled_start": "2026-08-20T23:05:00Z",
+      "markets": [
+        {
+          "name": "Will New York Yankees win?",
+          "slug": "cl-sports-baseball-mlb-260820-nyan-winner-nyan",
+          "hash": "cb3ef6b22d09a15c8843765cb36c1c90fff2923caa3c4334ae375aeaf86c8e49",
+          "market_type": "moneyline",
+          "resolution_criteria": "Resolves YES if the New York Yankees win according to SportsDataio and OddsPapi."
+        }
+      ]
+    }
+  ],
+  "total": 1,
+  "limit": 100,
+  "offset": 0
+}
+```
+
+### Response fields
+
+| Field                           | Type    | Description                                                                                                          |
+| ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `events`                        | array   | The events on this page.                                                                                             |
+| `total`                         | integer | Number of matching events across all pages, including undated events.                                                |
+| `limit`, `offset`               | integer | The page returned. To fetch the next page, add `limit` to `offset` until `offset` reaches `total`.                   |
+| `category`                      | string  | Top-level category, such as `sports`.                                                                                |
+| `sub_category`                  | string  | Sport or topic, such as `baseball`.                                                                                  |
+| `grouping`                      | string  | League or competition code, such as `mlb`.                                                                           |
+| `event_type`                    | string  | Event classification. See [Event types](#event-types).                                                               |
+| `event_status`                  | string  | Event lifecycle status. See [Event statuses](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses). |
+| `name`                          | string  | Event display name. It can fall back to the event slug. Not an identifier.                                           |
+| `slug`                          | string  | Stable event identifier.                                                                                             |
+| `scheduled_start`               | string  | UTC start time, RFC 3339. Omitted when the event has no start yet.                                                   |
+| `markets[].name`                | string  | The market's question, such as `Will New York Yankees win?`.                                                         |
+| `markets[].slug`                | string  | Canonical, stable market identifier.                                                                                 |
+| `markets[].hash`                | string  | Alias of the market slug: the lowercase hex SHA-256 of `slug`, 64 characters.                                        |
+| `markets[].market_type`         | string  | Market classification. See [Market types](#market-types).                                                            |
+| `markets[].resolution_criteria` | string  | Display summary of how the market resolves. See [Resolution criteria](#resolution-criteria).                         |
+
+### Event types
+
+| `event_type`             | Event                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `match`                  | The default event type, including ordinary fixtures.                                             |
+| `championship`           | A season or conference champion. Has no `scheduled_start` until its deciding round is scheduled. |
+| `series`                 | A playoff series winner. `scheduled_start` is the latest known start among its games.            |
+| `elimination_tournament` | A tournament or elimination draw.                                                                |
+
+### Market types
+
+| `market_type` | Market                                                                |
+| ------------- | --------------------------------------------------------------------- |
+| `moneyline`   | Winner of a match. In a three-way sport, the draw has its own market. |
+| `draw`        | The match ends in a draw. Used in sports such as soccer.              |
+| `outright`    | Season or tournament winner.                                          |
+| `spread`      | A participant covers the listed line.                                 |
+| `total`       | The combined score is over or under the listed line.                  |
+| `prop`        | A player or team metric against a target.                             |
+| `binary`      | Any other yes/no question.                                            |
+
+### Resolution criteria
+
+`resolution_criteria` is built from the market's question:
+
+- A question that starts with `Will ` becomes `Resolves YES if the …`. Other questions keep their wording.
+- When the event has data providers, the sentence ends with `according to` and their names, such as `SportsDataio`, `OddsPapi`, or `Sportmonks`.
+- When a tie pays out 50/50, it adds `In the event of a tie the market resolves 50/50.`
+- Weather markets return their rules text as written.
+
+The string is a display summary, not a complete rulebook, and its wording can change. Use `slug` to identify a market, not this text.
+
+## Identifiers
+
+- A market's `slug` is its identifier. It never changes, so use it to match a market across requests.
+- `hash` is an alias of `slug`, not a second identifier. Recompute it to check a stored value: `printf '%s' "$SLUG" | shasum -a 256`.
+- Treat a slug as opaque. Read it from the response; do not build it from `name` or other fields.
+- The date in an event slug is part of the identifier, not the schedule. A rescheduled event keeps its slug. Read `scheduled_start` for timing.
+- A change to a market's line can publish a new market with a new slug.
+
+## OpenAPI document
+
+**`GET /user/v1/openapi.yaml`** returns the OpenAPI 3.0 document for this API as `application/yaml`, for code generation and API tools. **`GET /user/v1/openapi`** returns the same document as `text/plain`, so a browser displays it instead of downloading it.
+
+```bash filename="Terminal"
+curl --header "Authorization: ApiKey ${MARKETS_API_KEY}" \
+  "${MARKETS_API_URL}/openapi.yaml" --output openapi-user.yaml
+```
+
+## Errors
+
+| Status | Cause                                                                                                                                                                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Invalid query: missing `from` or `to`, an invalid date, a range over 16 days, an invalid filter value, or an invalid `limit` or `offset`. The body is `{"error": "<message>"}`, such as `{"error": "from and to are required (UTC dates YYYY-MM-DD)"}`. |
+| `401`  | The API key is missing or invalid, or the organization does not have Prediction Markets access. For the second case, the body is `{"error": "prediction-markets access is not enabled for this organization"}`.                                         |
+| `404`  | The path does not exist.                                                                                                                                                                                                                                |
+| `500`  | Unexpected server error.                                                                                                                                                                                                                                |
+| `503`  | `/taxonomies` is called while the service has no coverage store configured. The body is `{"error": "coverage not configured"}`.                                                                                                                         |
+
+## Versioning
+
+The version is part of the path: `/user/v1`. Ignore fields and values you do not recognize, so new fields and enum values do not break your integration.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Market lifecycle
+Source: https://docs.chain.link/solutions/chainlink-market-engine/reference/lifecycle
+
+`event_status` is the only lifecycle signal in the Market Catalog API. The API exposes one status per event. See [Outcome delivery](/solutions/chainlink-market-engine/overview/outcome-delivery) for how outcome data is delivered.
+
+## Event statuses
+
+| `event_status` | Meaning                                                                                                                                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scheduled`    | The event has not started.                                                                                                                                                                                                                                       |
+| `live`         | The event is in progress. No outcome data is ready.                                                                                                                                                                                                              |
+| `postponed`    | The event is delayed and can be rescheduled. A new `scheduled_start` appears when it is.                                                                                                                                                                         |
+| `final`        | The event is over. Outcome evaluation is in progress or complete. The engine produces outcome data where the evidence supports it and keeps checking the rest. `final` does not guarantee that every market has outcome data. Delivery can still be in progress. |
+| `completed`    | Outcome evaluation, and delivery where configured, are complete. This is the reliable done signal.                                                                                                                                                               |
+| `cancelled`    | The event will not occur.                                                                                                                                                                                                                                        |
+
+An ordinary fixture remains `final` while any of its markets await sufficient evidence. A market without sufficient evidence receives no outcome data. The API does not expose per-market status, so `final` does not tell you that every market has outcome data: use `completed` as the done signal. Absent outcome data is not `NO`.
+
+To list events in particular statuses, pass `status` to [`/events`](/solutions/chainlink-market-engine/reference/market-catalog-api#list-events). Repeat it to match several.
+
+## Transitions
+
+![An event moves from scheduled to live when it starts, then to final when it ends, and to completed when outcome evaluation and delivery finish. Scheduled or live events can be postponed, and postponed events return to scheduled when rescheduled. Scheduled, live, or postponed events can be cancelled. An ordinary fixture remains final while any of its markets await sufficient evidence, and a market without sufficient evidence receives no outcome data. Completed and cancelled are terminal.](/images/solutions/chainlink-market-engine/event-status.png)
+
+| From                                | To          | When                                          |
+| ----------------------------------- | ----------- | --------------------------------------------- |
+| `scheduled`                         | `live`      | The event starts.                             |
+| `live`                              | `final`     | The event ends.                               |
+| `final`                             | `completed` | Outcome evaluation and delivery are complete. |
+| `scheduled`                         | `postponed` | The event is delayed.                         |
+| `live`                              | `postponed` | The event is suspended.                       |
+| `postponed`                         | `scheduled` | The event is rescheduled.                     |
+| `scheduled`, `live`, or `postponed` | `cancelled` | The event is cancelled.                       |
+
+An ordinary fixture remains `final` while any of its markets await sufficient evidence. A market without sufficient evidence receives no outcome data.
+
+`completed` and `cancelled` are terminal. If a provider relists a cancelled event under the same fixture, the event returns to the catalog with the same slug. A relisting under a new fixture is a new event with a new slug.
+
+## Rescheduling
+
+A rescheduled event keeps its slug. The date in an event slug is part of the identifier, not the current schedule; read `scheduled_start` for timing. Because `/events` filters by `scheduled_start`, a rescheduled event can move into or out of a date window.
+
+## Outcome data timing
+
+Outcome data follows the real end of the event, not its scheduled start: the engine delivers outcome data once the data providers confirm a final result and agree. Overtime, extra innings, and delays move that point. Outcome data takes longer when providers are slow to mark a result final, or while a market awaits sufficient evidence.
+
+## Next steps
+
+- [Track event status](/solutions/chainlink-market-engine/tutorial/track-event-status): Read these statuses from the API.
+- [Trust and failure handling](/solutions/chainlink-market-engine/overview/trust-and-failure-handling): Why the engine withholds outcome data.
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.
+
+---
+
+# Glossary
+Source: https://docs.chain.link/solutions/chainlink-market-engine/reference/glossary
+
+| Term                    | Meaning                                                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chainlink Market Engine | A managed service, operated by Chainlink Labs, that catalogs markets and supplies outcome data. Its components are Market Catalog and Market Generator AI.                                                                                               |
+| Control plane           | Services operated by Chainlink Labs that run Market Catalog, schedule checks, and monitor outcome data delivery. Designed never to produce outcome data.                                                                                                 |
+| Coverage                | The events and markets in Market Catalog, usually configured per season, tournament, or competition.                                                                                                                                                     |
+| Data provider           | An independent data source that supplies the facts used to produce outcome data.                                                                                                                                                                         |
+| Delivery                | Sending a market's outcome data to a prediction market's platform or contract, as agreed with Chainlink Labs.                                                                                                                                            |
+| DON                     | Decentralized oracle network: the Chainlink nodes that run the outcome workflow. See [Key terms](/cre/key-terms#decentralized-oracle-network-don).                                                                                                       |
+| Event                   | A real-world occurrence with a verifiable result, such as a game or a rate decision. One event can carry many markets.                                                                                                                                   |
+| Event status            | The `event_status` field tracks an event's lifecycle. See [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle).                                                                                                                    |
+| Fail closed             | Delivering no outcome data when evidence is missing, late, or contradictory. A fail-closed market never receives `NO` as a substitute. See [Market lifecycle](/solutions/chainlink-market-engine/reference/lifecycle#event-statuses) for event statuses. |
+| Grouping                | The league or competition an event belongs to, such as `mlb`.                                                                                                                                                                                            |
+| Market                  | One yes/no question about an event, such as "Will the New York Yankees beat the Baltimore Orioles on August 20, 2026?" The unit the engine supplies outcome data for.                                                                                    |
+| Market Catalog          | The catalog of events and markets that Chainlink Labs publishes, read through the Market Catalog API.                                                                                                                                                    |
+| Market Generator AI     | The Chainlink AI workflow delivers complete market definitions and rules for the venue's approval, and multiple frontier models propose the outcome.                                                                                                     |
+| Outcome                 | The result of a market: `YES`, `NO`, or `PUSH` for a tie that pays out 50/50.                                                                                                                                                                            |
+| Outcome data            | What the engine delivers to your platform for a market: `YES`, `NO`, or `PUSH`, as indicative or final data. Your platform uses it to determine the outcome and resolve the market.                                                                      |
+| Outcome evaluation      | The engine evaluating provider evidence on the DON to produce outcome data.                                                                                                                                                                              |
+| Prediction market       | The platform or protocol where traders take positions. It lists markets, resolves them, and settles positions.                                                                                                                                           |
+| Provider agreement      | The requirement that independent providers report the same final value for each fact a market needs.                                                                                                                                                     |
+| Quorum                  | The minimum number of agreeing providers a market requires.                                                                                                                                                                                              |
+| Resolution              | A prediction market determining an outcome and finalizing the market. Your platform resolves markets; the engine supplies outcome data.                                                                                                                  |
+| Resolution criteria     | The `resolution_criteria` field: a one-sentence display summary of how a market resolves. Not a complete rulebook.                                                                                                                                       |
+| Settlement              | A prediction market applying an outcome to its traders' positions.                                                                                                                                                                                       |
+| Slug                    | The stable identifier of an event or market, such as `cl-sports-baseball-mlb-260820-nyan-winner-nyan`.                                                                                                                                                   |
+| Trust plane             | The CRE workflow on the DON. Designed to be the only component that produces outcome data.                                                                                                                                                               |
+
+## Disclaimer
+
+The Chainlink prediction market service provides market information and supporting data to prediction market platforms. A platform’s operation depends on the rules the platform adopts, the availability and performance of data providers, and the platform’s own configuration and integration choices. Platform operators remain solely responsible for the markets they offer, their settlement decisions, and any payments or disputes with their users. Information and data provided through the service support the platform’s process and they do not themselves determine or settle a market. Access to and use of this service are subject to the [Chainlink Terms of Service](https://chain.link/terms). To the extent these terms conflict with an applicable written agreement, the written agreement shall control.

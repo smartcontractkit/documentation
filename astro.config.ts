@@ -30,8 +30,7 @@ config() // Load .env file
 // Prepare set of redirect source URLs to exclude from sitemap
 // This prevents duplicate entries and ensures only canonical URLs are indexed
 const redirectSources = new Set(
-  redirectsJson.redirects
-    .map((r) => r.source)
+  [...redirectsJson.redirects.map((r) => r.source), ...Object.keys(ccipRedirects)]
     .filter((source) => source)
     .map((source) => {
       const normalized = source.startsWith("/") ? source : `/${source}`

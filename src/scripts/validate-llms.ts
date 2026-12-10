@@ -4,7 +4,7 @@ import path from "path"
 import { fileURLToPath } from "node:url"
 import { SUPPORTED_LLM_SECTIONS, LLM_SECTIONS_CONFIG } from "../config/llms.js"
 import { SOLUTIONS, toPagePath, type Solution } from "../config/solutions/index.ts"
-import { SOLUTION_DISCLAIMER } from "../config/solutions/disclaimer.ts"
+import { getSolutionDisclaimer } from "../config/solutions/disclaimer.ts"
 import { solutionLlmsOutputPath } from "../lib/markdown/solutionLlms.js"
 import { renderSunsetNotice } from "../lib/markdown/sunset.js"
 
@@ -71,11 +71,8 @@ export async function validateLlmsFile(file: LlmsFile): Promise<{ errors: string
       errors.push(`${label}: solution pages are missing, duplicated, or out of navigation order`)
     }
     const normalize = (text: string) => text.replace(/\s+/g, " ").trim()
-    const disclaimer = normalize(
-      SOLUTION_DISCLAIMER.beforeTerms +
-        ` [${SOLUTION_DISCLAIMER.termsLabel}](${SOLUTION_DISCLAIMER.termsUrl})` +
-        SOLUTION_DISCLAIMER.afterTerms
-    )
+    // Each solution is checked against its own disclaimer (custom or default).
+    const disclaimer = normalize(getSolutionDisclaimer(solution))
     headers.forEach((header, index) => {
       const page = content.slice(header.index, headers[index + 1]?.index ?? content.length)
       if (!normalize(page).includes(disclaimer)) errors.push(`${label}: complete disclaimer missing from ${header[1]}`)

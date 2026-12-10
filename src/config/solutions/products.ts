@@ -1,5 +1,3 @@
-import type { Sections } from "../../content.config.ts"
-
 /**
  * Sidebar-section key to display label and product landing page.
  * Extend this when a solution declares a product that is not listed yet:
@@ -16,8 +14,4 @@ export const SOLUTION_PRODUCTS: Record<string, { label: string; href: string }> 
   chainlinkFunctions: { label: "Functions", href: "/chainlink-functions" },
   automation: { label: "Automation", href: "/chainlink-automation" },
   vrf: { label: "VRF", href: "/vrf" },
-}
-
-export function productLabel(key: Sections): string {
-  return SOLUTION_PRODUCTS[key]?.label ?? key
 }
