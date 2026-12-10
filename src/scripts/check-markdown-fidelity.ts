@@ -975,6 +975,7 @@ export function analyzeSourceMarkdown(
       if (name === "img") {
         const src = staticAttribute(node, "src")
         const alt = staticAttribute(node, "alt")
+        if (alt.value === "" && !alt.syntax) return SKIP
         if (src.syntax || typeof src.value !== "string" || alt.syntax) {
           addDiagnostic("unverifiable", name, node, "Image URL or label cannot be determined statically")
         } else {

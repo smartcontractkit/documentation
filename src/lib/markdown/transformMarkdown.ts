@@ -370,6 +370,10 @@ export async function transformMarkdown(
           const nodeName = mdxNode.name
           const children = (mdxNode as Parent).children || []
 
+          if (nodeName === "img" && mdxNode.attributes?.some(({ name, value }) => name === "alt" && value === "")) {
+            return replaceNode(mdxNode, parent, index, [])
+          }
+
           if (nodeName === "ol" || (nodeName === "ul" && mdxNode.type === "mdxJsxFlowElement")) {
             return handleHtmlList(mdxNode, parent, index)
           }
