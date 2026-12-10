@@ -32,8 +32,8 @@ export type Solution = {
    * product badges.
    */
   products: Sections[]
-  /** Free-form use-case tags. Not displayed on the site. Keep the vocabulary small. */
-  categories: string[]
+  /** Optional free-form use-case tags. Not displayed on the site or in the exports. Keep the vocabulary small. */
+  categories?: string[]
   /** Public repository for the reference implementation. */
   repoUrl?: string
   /** Hub card image, path under /public. */

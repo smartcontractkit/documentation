@@ -60,7 +60,7 @@ export const yourSolution: Solution = {
   title: "Your Solution",
   description: "One or two sentences. Shown on the hub card and on the landing page.",
   products: ["ccip", "dataStreams"], // see below
-  categories: ["tokenization", "cross-chain"],
+  categories: ["tokenization", "cross-chain"], // optional. Not displayed on the site or in the exports
   repoUrl: "https://github.com/smartcontractkit/your-repo", // optional. Omit it and no "View on GitHub" button renders
   image: "/images/solutions/your-slug.png", // optional. Social preview image for every page of the solution
   datePublished: "2026-10-01", // optional. Orders the hub, newest first. Undated solutions sort last
