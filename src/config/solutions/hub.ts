@@ -10,4 +10,5 @@
  * routes and its "Solutions" entries in the product sidebars. This lets solutions ship
  * one by one.
  */
-export const SOLUTIONS_HUB_ENABLED = false
+
+export const SOLUTIONS_HUB_ENABLED = true
