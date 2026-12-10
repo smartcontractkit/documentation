@@ -640,9 +640,20 @@ Top-of-Book streams are **event-driven**: a new observation is only published wh
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
 
+## Behavior when source data is delayed or unavailable
+
+> **CAUTION: Some streams stop producing reports when source data is unavailable**
+>
+> Whether a Top-of-Book stream stops producing reports or continues with a cached price when its source data is delayed
+> or unavailable **depends on the feed**. Many streams stop producing reports in this case.
+
+For streams that stop producing reports, **no report** is produced until fresh source data is available again, and reports resume once it is. Streams that do not stop continue to produce reports that carry a cached (stale) price in those cases.
+
+The Binance Top-of-Book streams for BNB, BTC, and ETH are examples of streams that stop producing reports when Binance data is delayed or unavailable. Previously, these streams continued to produce reports with a cached price. The following streams currently behave this way and carry a **Data availability** link in the [Cryptocurrency Data Streams](/data-streams/crypto-streams) table:
+
 ## Risk considerations
 
-- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed.
+- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed. Depending on the feed, reports may stop in that case; see [Behavior when source data is delayed or unavailable](#behavior-when-source-data-is-delayed-or-unavailable).
 - **Venue-specific pricing**: Top-of-Book reflects one exchange's order book, which can diverge from prices on other venues, especially during periods of low liquidity or high volatility on the source exchange.
 - **Review [Developer Responsibilities](/data-streams/developer-responsibilities)** before integrating Top-of-Book streams into a production application.
 
@@ -1195,14 +1206,13 @@ Sub-second market data for perpetuals, options, and other latency-sensitive mark
 
 ## Changelog
 
-**Integration** (Dec 6, 2026): [Added support to Data Streams](/changelog/added-support-to-data-streams-d1845)
+**Update** (Dec 11, 2026): [Binance Top of Book streams stop reporting when source data is unavailable](/changelog/binance-top-of-book-streams-stop-reporting-when-source-data-is-unavailable-48487)
 
-New Data Streams available on all [supported networks](https://docs.chain.link/data-streams/crypto-streams):
+On or shortly after **December 11, 2026**, the BTC, BNB, and ETH Binance Top of Book streams will stop producing reports when Binance data is delayed or unavailable. Currently, reports continue with a cached price in those cases.
 
-- [SPG / USDS](https://data.chain.link/streams/spg-usds)
-- [SPG / FDUSD](https://data.chain.link/streams/spg-fdusd)
-- [SPG / GUSD](https://data.chain.link/streams/spg-gusd)
-- [SPG / TUSD](https://data.chain.link/streams/spg-tusd)
+&#x20; Stream Feed ID    BNB Binance Top of Book `0x00035c9310fe33d312e347dcbf4e5ad90f5c04c4c5906e91fe78b53b82116d1b`   BTC Binance Top of Book `0x0003ef42b4d20a19409a187c39670a6f5be7ce17fc78c290d25eb45bbf769d37`   ETH Binance Top of Book `0x0003543336278a459ac24c2f239ffa36f279cadc71f4babc9f8126c6ff10011d`&#x20;
+
+See [Behavior when source data is delayed or unavailable](https://docs.chain.link/data-streams/concepts/crypto-top-of-book-and-mark-price#behavior-when-source-data-is-delayed-or-unavailable) for details.
 
 ---
 

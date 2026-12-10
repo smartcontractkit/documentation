@@ -490,23 +490,23 @@ These quotas apply to each individual workflow.
 
 # Network Upgrades
 Source: https://docs.chain.link/cre/network-upgrades
-Last Updated: 2026-10-22
+Last Updated: 2026-12-09
 
 Blockchain networks periodically upgrade their protocol. Most upgrades do not affect CRE workflows, but some change how transactions are priced or executed. This page tracks upcoming upgrades that may require action from workflow developers.
 
 ## Ethereum Glamsterdam
 
-Ethereum is upgrading to [Glamsterdam](https://ethereum.org/roadmap/glamsterdam/) during Q4 2026. The Ethereum Sepolia upgrade took place on 6 October 2026 at 13:53:36 UTC. Ethereum Hoodi and Mainnet activation dates are still to be confirmed.
+Ethereum is upgrading to [Glamsterdam](https://ethereum.org/roadmap/glamsterdam/) during Q4 2026. The Ethereum Sepolia upgrade took place on 6 October 2026 at 13:53:36 UTC. The Ethereum Hoodi upgrade is scheduled for 15 December 2026 at 19:12:24 UTC. The Ethereum Mainnet activation date is still to be confirmed.
 
 Glamsterdam changes the gas model of the chain. **You do not need to do anything unless your workflow sets a gas limit**, in which case see [Preparation](#preparation) below.
 
 ### Timelines
 
-| Network              | Timing                                                 | Impact                                                                                         |
-| -------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| **Ethereum Sepolia** | 6 October 2026, 13:53:36 UTC (completed)               | Workflows writing to Ethereum Sepolia may have failed 30 minutes before and after the upgrade. |
-| **Ethereum Hoodi**   | To be confirmed (26 October 2026 activation postponed) | Workflows writing to Ethereum Hoodi may fail 30 minutes before and after the upgrade.          |
-| **Ethereum Mainnet** | To be confirmed                                        | Workflows writing to Ethereum Mainnet may fail 30 minutes before and after the upgrade.        |
+| Network              | Timing                                   | Impact                                                                                         |
+| -------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Ethereum Sepolia** | 6 October 2026, 13:53:36 UTC (completed) | Workflows writing to Ethereum Sepolia may have failed 30 minutes before and after the upgrade. |
+| **Ethereum Hoodi**   | 15 December 2026, 19:12:24 UTC           | Workflows writing to Ethereum Hoodi may fail 30 minutes before and after the upgrade.          |
+| **Ethereum Mainnet** | To be confirmed                          | Workflows writing to Ethereum Mainnet may fail 30 minutes before and after the upgrade.        |
 
 > **NOTE: Writes may fail during the upgrade window**
 >
@@ -519,7 +519,7 @@ If your workflows set a gas limit, you may need to adjust it once the hardfork t
 To best prepare:
 
 1. **For Ethereum Sepolia**, if your workflows wrote to Sepolia around the 6 October 2026 upgrade, confirm their transactions still succeed. If you still have a gas limit set and your transactions are reverting due to out of gas, increase your gas limit well above the previous Fusaka limit of 16,777,216.
-2. **Ahead of the Ethereum Hoodi and Mainnet upgrades** (dates to be confirmed), apply the same steps as Ethereum Sepolia: add extra gas headroom or unset the gas limit, and confirm your workflows still succeed.
+2. **Ahead of the Ethereum Hoodi upgrade** (15 December 2026 at 19:12:24 UTC), apply the same steps as Ethereum Sepolia: add extra gas headroom or unset the gas limit, and confirm your workflows still succeed. Apply the same steps ahead of the Ethereum Mainnet upgrade once its date is confirmed.
 
 For details on configuring gas limits in your workflows, see [Configuring gas limits](/cre/guides/workflow/using-evm-client/onchain-write/using-write-report-helpers#configuring-gas-limits) and [Writing data onchain](/cre/guides/workflow/using-evm-client/onchain-write/writing-data-onchain).
 
@@ -585,13 +585,21 @@ To help us assist you faster, please include:
 
 # Release Notes
 Source: https://docs.chain.link/cre/release-notes
-Last Updated: 2026-12-01
+Last Updated: 2026-12-09
 
 This page provides detailed release notes for CRE. It includes information on new features, significant changes, and known limitations.
 
 > **CAUTION: Ethereum Glamsterdam upgrade**
 >
-> Ethereum is upgrading to Glamsterdam during Q4 2026, which changes the gas model of the chain. **No action is required unless your workflow sets a gas limit.** Ethereum Hoodi and Mainnet activation dates are still to be confirmed. Onchain writes may fail for roughly 30 minutes before and after each upgrade. See [Network Upgrades](/cre/network-upgrades) for timelines and preparation steps.
+> Ethereum is upgrading to Glamsterdam during Q4 2026, which changes the gas model of the chain. **No action is required unless your workflow sets a gas limit.** The Ethereum Hoodi upgrade is scheduled for 15 December 2026 at 19:12:24 UTC; the Ethereum Mainnet activation date is still to be confirmed. Onchain writes may fail for roughly 30 minutes before and after each upgrade. See [Network Upgrades](/cre/network-upgrades) for timelines and preparation steps.
+
+## Ethereum Glamsterdam Hoodi Upgrade - December 15, 2026
+
+**Ethereum activates Glamsterdam on Hoodi on December 15, 2026 at 19:12:24 UTC.** Glamsterdam changes the gas model of the chain, so review your gas limits before then.
+
+- **Action required only if your workflow sets a gas limit**: Add extra gas headroom or unset the limit, then confirm your workflows still succeed. See [Network Upgrades](/cre/network-upgrades#preparation) for preparation steps.
+- **Expect brief write failures**: Onchain writes to Ethereum Hoodi may fail for roughly 30 minutes before and after the upgrade. If a write fails during this window, retry it after the upgrade completes.
+- **Ethereum Mainnet date still pending**: The Mainnet activation date has not been announced. [Network Upgrades](/cre/network-upgrades) will be updated when it is.
 
 ## CLI v1.42.0 - November 27, 2026
 
@@ -24163,13 +24171,13 @@ CRE is the orchestration layer for onchain applications. You write workflows in 
 
 ## Changelog
 
-**Release** (Nov 27, 2026): [CRE CLI v1.42.0 — Maintenance Release](/changelog/cre-cli-v1-42-0-maintenance-release-7e8be)
+**Update** (Dec 9, 2026): [Ethereum Glamsterdam activates on Hoodi December 15](/changelog/ethereum-glamsterdam-activates-on-hoodi-december-15-df03e)
 
-CRE CLI version 1.42.0 is a maintenance release that updates internal dependencies.
+Ethereum activates the Glamsterdam upgrade on Hoodi on **December 15, 2026 at 19:12:24 UTC**. Glamsterdam changes the gas model of the chain, so workflows that set a gas limit may need adjustment.
 
-Update your CLI by running `cre update` when prompted, or follow the [CLI Installation guide](https://docs.chain.link/cre/getting-started/cli-installation) for fresh installations.
+Onchain writes to Ethereum Hoodi may fail for roughly 30 minutes before and after the upgrade; retry failed writes after it completes. The Ethereum Mainnet activation date has not been announced.
 
-[See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.41.0...v1.42.0)
+See [Network Upgrades](https://docs.chain.link/cre/network-upgrades) for the timeline and preparation steps.
 
 ---
 
