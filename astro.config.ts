@@ -111,7 +111,7 @@ export default defineConfig({
         const pathname = new URL(page).pathname
         const cleanPath = pathname.endsWith("/") && pathname !== "/" ? pathname.slice(0, -1) : pathname
 
-        // Sunset pages send noindex and have no Markdown variant, so they are not listed.
+        // Sunset pages send noindex, so they are not listed. Their Markdown variant is only a deprecation notice.
         if (!SUNSET_PAGES_STAY_IN_SITEMAP && isSunsetDocsPath(cleanPath)) {
           return false
         }
