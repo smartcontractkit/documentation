@@ -3,7 +3,7 @@
     "id": "ccip-tools:Unreleased",
     "category": "release",
     "date": null,
-    "description": "- SDK (EVM): CCIP 2.0 `getVerifications` rebuilds CommitteeVerifier `ccvData` from current signers across all sources, so messages signed before a signer removal can execute\n- CLI: `token` takes `--wallet` (`-w`) and reads the address from it; without `--holder` and `--wallet`, it uses the wallet from env vars. The output `holder` is the address in its standard form\n- CLI: a Ledger wallet waits up to 2 minutes for the device to be connected and unlocked, and opens the network's app on the device, instead of failing",
+    "description": "- SDK (EVM): `getLaneFeatures` reads `getAllowedFinalityConfig` from the lane's CCVs and default executor, and intersects them with the token pool's finality: safe stays allowed only when all allow it, and a zero depth on any side disables non-zero depths\n- SDK (EVM): CCIP 2.0 `getVerifications` rebuilds CommitteeVerifier `ccvData` from current signers across all sources, so messages signed before a signer removal can execute\n- CLI: `token` takes `--wallet` (`-w`) and reads the address from it; without `--holder` and `--wallet`, it uses the wallet from env vars. The output `holder` is the address in its standard form\n- CLI: a Ledger wallet waits up to 2 minutes for the device to be connected and unlocked, and opens the network's app on the device, instead of failing\n- Solana: make cleanup opt-in, restrict it to validated OffRamps, and verify accounts before signing\n- Canton SDK, CLI: `externalEdsUrlsByOwner` accepts a list of URLs per key, tried in order: a network error, a 10s timeout or a 5xx response fails over to the next URL. Testnet defaults now fail over across `eds`, `eds-external-1` and `eds-external-2`",
     "title": "Unreleased",
     "topic": "CCIP",
     "product": "ccip-tools",
@@ -26,6 +26,20 @@
     "version": "2.26.0",
     "sourceUrl": "https://github.com/smartcontractkit/chainlink/blob/develop/CHANGELOG.md#2260---unreleased",
     "unreleased": true
+  },
+  {
+    "id": "chainlink-ccv:0.24.1",
+    "category": "release",
+    "date": "2026-12-11",
+    "description": "### Bug Fixes\n\n* **deps:** downgrade github.com/prometheus/common to v0.74.0 and exclude retracted tag ([#1653](https://github.com/smartcontractkit/chainlink-ccv/issues/1653)) ([81508e0](https://github.com/smartcontractkit/chainlink-ccv/commit/81508e03e96d63091b01bcff369550268761240c))\n* **executor:** add not_default_executor reason for skip ([#1665](https://github.com/smartcontractkit/chainlink-ccv/issues/1665)) ([f019bd3](https://github.com/smartcontractkit/chainlink-ccv/commit/f019bd3483868d942ed81a2bfd76ca7990b3b44f))",
+    "title": "0.24.1",
+    "topic": "CCIP",
+    "product": "chainlink-ccv",
+    "productName": "Chainlink CCV",
+    "repository": "smartcontractkit/chainlink-ccv",
+    "version": "0.24.1",
+    "sourceUrl": "https://github.com/smartcontractkit/chainlink-ccv/blob/main/CHANGELOG.md#0241httpsgithubcomsmartcontractkitchainlink-ccvcomparev0240v0241-2026-12-11",
+    "unreleased": false
   },
   {
     "id": "ccip-tools:1.18.1",
@@ -2408,6 +2422,20 @@
     "unreleased": false
   },
   {
+    "id": "chainlink:2.77.0",
+    "category": "release",
+    "date": null,
+    "description": "### Minor Changes\n\n- [#24184](https://github.com/smartcontractkit/chainlink/pull/24184) [`07b9fa4`](https://github.com/smartcontractkit/chainlink/commit/07b9fa4ce8ff31e847e9ade990c10beab4f0187a) - #internal Minor bump to start next version\n\n### Patch Changes\n\n- [#24336](https://github.com/smartcontractkit/chainlink/pull/24336) [`2b7faff`](https://github.com/smartcontractkit/chainlink/commit/2b7fafffb77a5387ac20980300b145e173f2cc62) - #changed Gateway HTTP action response cache is bounded by entry count, per-entry size and total size, evicting the oldest entries first, and the response size read per HTTP action is capped. The limits are CRE settings: `GatewayHTTPActionResponseSizeLimit` (default 5mb), `GatewayHTTPActionCacheSizeLimit` (256mb), `GatewayHTTPActionCacheEntrySizeLimit` (7mb) and `GatewayHTTPActionCacheEntryLimit` (100000). The gateway HTTP client also caps response headers with `MaxResponseHeaderBytes` (default 1 MB, previously net/http's 10 MiB).\n\n- [#24329](https://github.com/smartcontractkit/chainlink/pull/24329) [`760c3db`](https://github.com/smartcontractkit/chainlink/commit/760c3db07ddfc9d1ed8134edd4f080578246cf6b) - #bugfix The health of a standard capability job follows its plugin process after a good start, so a plugin that crashes or hangs is reported unhealthy.\n\n- [#24206](https://github.com/smartcontractkit/chainlink/pull/24206) [`6996e8b`](https://github.com/smartcontractkit/chainlink/commit/6996e8b150f9dc8af71f57606a70fc38d24fe600) - #bugfix The node no longer fails to boot with `misconfigured check \"\"` when `[AuditLogger] Enabled = true`. The forwarder now reports a name for health-check registration.\n\n- [#24340](https://github.com/smartcontractkit/chainlink/pull/24340) [`7fe260b`](https://github.com/smartcontractkit/chainlink/commit/7fe260b48f8bb4a65aaeaeaf97e63a276f728c87) - #bugfix Consensus queue: a node that sat out rounds while catching up through state sync kept the trigger events decided in those rounds, and observed them again every round until they expired, so its local queue could grow without bound.\n\n- [#24268](https://github.com/smartcontractkit/chainlink/pull/24268) [`f3e5b28`](https://github.com/smartcontractkit/chainlink/commit/f3e5b286e511df068986f76bebe190786b3d3162) - #bugfix Vault gateway rejects secrets requests whose params the Vault nodes would re-derive differently (fields the request type does not define, a missing namespace, or a request_id other than the request ID) before authorizing them, instead of forwarding requests that no node can authorize\n\n- [#24341](https://github.com/smartcontractkit/chainlink/pull/24341) [`491bddb`](https://github.com/smartcontractkit/chainlink/commit/491bddba005bca0b484c86c02eae1ab1f8cabcba) - #bugfix Gateway user message metrics record any method the service's handler does not list in `Methods()` as `<service>.unsupported` (e.g. `vault.unsupported`) instead of the caller-chosen method name, so callers cannot create unbounded metric series; the original method name is logged with the request ID\n\n- [#24347](https://github.com/smartcontractkit/chainlink/pull/24347) [`e5a8334`](https://github.com/smartcontractkit/chainlink/commit/e5a8334592788ef0cf4b77dbdf6ffffd74e0feef) - #bugfix `platform_vault_capability_requests_received_total` now also counts GetSecrets requests served by the direct read path (without OCR), and carries `method` (e.g. `vault.secrets.get`) and `path` (`ocr` or `direct`) attributes so the request rate can be grouped by method\n\n- [#24351](https://github.com/smartcontractkit/chainlink/pull/24351) [`a0594dd`](https://github.com/smartcontractkit/chainlink/commit/a0594dd8001be4186991ff7d350f96f6c4efd99e) - #changed WASM workflow `await_capabilities` and `await_secrets` calls are limited to a batch of IDs per call, controlled by the CRE settings `PerWorkflow.CapabilityAwaitBatchLimit` (default 100) and `PerWorkflow.SecretsAwaitBatchLimit` (default 10). Oversized requests are rejected before the host reads them.\n\n- [#24349](https://github.com/smartcontractkit/chainlink/pull/24349) [`9e39dc9`](https://github.com/smartcontractkit/chainlink/commit/9e39dc9b8c9a4c048a396ec13bfac150b89d5a5e) - #internal Add workflow syncer boot-time metrics: `platform_workflow_registry_syncer_initial_sync_duration_ms`, `platform_workflow_registry_syncer_module_create_duration_ms` and `platform_workflow_registry_syncer_engine_init_duration_ms`.",
+    "title": "2.77.0",
+    "topic": "Nodes",
+    "product": "chainlink",
+    "productName": "Chainlink Node",
+    "repository": "smartcontractkit/chainlink",
+    "version": "2.77.0",
+    "sourceUrl": "https://github.com/smartcontractkit/chainlink/blob/develop/CHANGELOG.md#2770",
+    "unreleased": false
+  },
+  {
     "id": "chainlink:2.76.0",
     "category": "release",
     "date": null,
@@ -3035,6 +3063,20 @@
     "repository": "smartcontractkit/chainlink",
     "version": "2.27.0",
     "sourceUrl": "https://github.com/smartcontractkit/chainlink/blob/develop/CHANGELOG.md#2270",
+    "unreleased": false
+  },
+  {
+    "id": "cre-cli:1.40.0",
+    "category": "release",
+    "date": null,
+    "description": "### Minor Changes\n\n- [#659](https://github.com/smartcontractkit/cre-cli/pull/659) [`3c55ece`](https://github.com/smartcontractkit/cre-cli/commit/3c55ecee26a9b8265de679fdef84245586b28bb2) Thanks [@Krish-vemula](https://github.com/Krish-vemula)! - Add zksync-testnet (chain 312) to the simulator's supported chains. Bump cre-sdk-go to v1.22.0, cre-sdk-go/capabilities/blockchain/evm to v1.0.0-beta.21, chain-selectors to v1.0.114 and @chainlink/cre-sdk to ^1.25.0\n\n- [#660](https://github.com/smartcontractkit/cre-cli/pull/660) [`a137091`](https://github.com/smartcontractkit/cre-cli/commit/a137091a006638b1d3864a9134621561c005258b) Thanks [@akcll](https://github.com/akcll)! - Bump cre-sdk-go to v1.23.0, replacing the v1.22.1-capdev.1 prerelease pin, so new Go workflows and `cre generate-bindings` use the stable release. @chainlink/cre-sdk remains at ^1.25.0.\n\n- [#648](https://github.com/smartcontractkit/cre-cli/pull/648) [`5248b66`](https://github.com/smartcontractkit/cre-cli/commit/5248b66c678c9d9cda424c01ee869cd726ab8a87) Thanks [@russell-stern](https://github.com/russell-stern)! - Add `--no-minify` to `workflow build`, `workflow simulate`, `workflow deploy`, and `workflow hash`. The flag passes `--no-minify` to `cre-compile` for TypeScript workflows, which keeps the generated JavaScript readable and byte-stable instead of minifying it by default.\n\n  Bump `@chainlink/cre-sdk` in the TypeScript workflow template to `^1.24.0`, which adds the `--no-minify` support that the flag relies on.\n\n- [#641](https://github.com/smartcontractkit/cre-cli/pull/641) [`2989350`](https://github.com/smartcontractkit/cre-cli/commit/2989350d1dca35d5fe80193830fac674116e6145) Thanks [@j-nowak](https://github.com/j-nowak)! - Add `cre quotas`, `cre quotas org`, `cre quotas registry`, and `cre quotas owners`, which show how much of your organization's service quotas you are using. `cre quotas registry` shows active workflows per DON family for every registry, and `cre quotas owners` shows active workflows per linked owner. Supports `--json`. If part of the quotas cannot be read, the rest is still shown with a warning. `cre registry list` now points to `cre quotas`.\n\n### Patch Changes\n\n- [#657](https://github.com/smartcontractkit/cre-cli/pull/657) [`b2e3b14`](https://github.com/smartcontractkit/cre-cli/commit/b2e3b144745eb32d0c8ef5b90fa67cbeea463713) Thanks [@akcll](https://github.com/akcll)! - Fix `workflow simulate --limits none` intermittently growing to several GB of memory and being OOM-killed. The simulator's workflow engine sized its user log channel buffer directly from the log event limit, so the effectively unbounded limit used by `--limits none` preallocated a ~16 GiB buffer per trigger subscription and per execution. Bump the embedded `chainlink` engine to a version that caps that buffer. The log event limit is still enforced per log line.\n\n- [#654](https://github.com/smartcontractkit/cre-cli/pull/654) [`a9c952f`](https://github.com/smartcontractkit/cre-cli/commit/a9c952f4b1a73251866f9d9a4b116437292b4c4c) Thanks [@akcll](https://github.com/akcll)! - Update dependencies: bump `github.com/pion/dtls/v3` to v3.1.14 and pin `cross-spawn` to 7.1.2 in the release tooling.\n\n- [#628](https://github.com/smartcontractkit/cre-cli/pull/628) [`85ddf4f`](https://github.com/smartcontractkit/cre-cli/commit/85ddf4fa22d8b8a9970d1cf31adb88440d9b4df9) Thanks [@anirudhwarrier](https://github.com/anirudhwarrier)! - Fix intermittent \"unable to retrieve organization info\" errors during credential validation. Non-2xx responses from the CRE API are now reported with their HTTP status instead of being decoded as empty organization data, transient failures (429, 5xx, connection resets, timeouts) are retried with jittered backoff, and the error now states which organization fields were missing.\n\n- [#644](https://github.com/smartcontractkit/cre-cli/pull/644) [`c5f27e3`](https://github.com/smartcontractkit/cre-cli/commit/c5f27e362923f1fb2194d83aa759cfe6c3a82a51) Thanks [@timothyF95](https://github.com/timothyF95)! - Point the development and staging environments at the new Vault DON gateway hostname, `public-gateway.zone-a.stage.cre.chain.link`, replacing `cre-gateway-one-zone-a.main.stage.cldev.sh`, which is being deprecated.\n\n- [#639](https://github.com/smartcontractkit/cre-cli/pull/639) [`ffe77b4`](https://github.com/smartcontractkit/cre-cli/commit/ffe77b43e892b3fa151b7ff7ef2effcd84195b62) Thanks [@timothyF95](https://github.com/timothyF95)! - Warn about private-key (EOA) ownership on every command that signs with `CRE_ETH_PRIVATE_KEY`, not just `workflow deploy`. `workflow pause`, `workflow activate`, `workflow delete`, `account link-key`, and `secrets create/update/delete/list` now print a warning that suggests multi-sig ownership with `--unsigned` or `--changeset`.",
+    "title": "1.40.0",
+    "topic": "CRE",
+    "product": "cre-cli",
+    "productName": "CRE CLI",
+    "repository": "smartcontractkit/cre-cli",
+    "version": "1.40.0",
+    "sourceUrl": "https://github.com/smartcontractkit/cre-cli/blob/main/CHANGELOG.md#1400",
     "unreleased": false
   },
   {
