@@ -8010,7 +8010,11 @@ Tokenized equity feeds behave differently from standard crypto price feeds due t
 
 See the [Provider Catalog](/data-feeds/tokenized-equity-feeds/providers) to view available feeds and issuer-specific implementations.
 
-For a select set of assets, [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7) also keep publishing on weekends and US market holidays using an off-hours price derived from perpetual futures markets. The rest of this page describes 24/5 feeds.
+For a select set of assets, [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7) also keep publishing on weekends and US market holidays using an off-hours price derived from perpetual futures markets.
+
+Some tokenized equity feeds serve **regular US trading hours only** (09:30 – 16:00 ET). These feeds do not cover the pre-market, post-market, or overnight sessions, and they do not publish while the market is closed, including heartbeat updates. See [Regular-hours-only feeds](#regular-hours-only-feeds) for details.
+
+Unless noted otherwise, the rest of this page describes 24/5 feeds.
 
 ![Image](/images/data-feed/tokenized-equity/tokenized-equity-diagram.png)
 
@@ -8045,6 +8049,8 @@ US equity markets exhibit distinct liquidity regimes throughout the 24-hour cycl
 | Post-Market     | 16:00 – 20:00         | Declining | Reduced liquidity, wider spreads              |
 | Overnight       | 20:00 – 04:00         | Thin      | Limited venues, potential for price spikes    |
 | Weekend         | Fri 20:00 – Sun 20:00 | Zero      | Traditional markets closed                    |
+
+[Regular-hours-only feeds](#regular-hours-only-feeds) publish during the Regular Trading session only.
 
 ### Session-aware smoothing
 
@@ -8098,6 +8104,8 @@ The reliability and accuracy of tokenized equity feeds varies by trading session
 | Extended  | Moderate     | Multiple providers                                       | Moderate         |
 | Overnight | Lower        | Multiple providers[¹](#overnight-provider-coverage-note) | Lower            |
 | Weekend   | N/A          | No traditional trading                                   | Stale            |
+
+[Regular-hours-only feeds](#regular-hours-only-feeds) publish during the Regular session only.
 
 ¹ Overnight liquidity is concentrated in a single venue. See [Concentrated venue coverage during overnight
 sessions](#concentrated-venue-coverage-during-overnight-sessions).
@@ -8190,6 +8198,8 @@ Traditional equity markets are closed on weekends and holidays. During these per
 
 This reflects true underlying market inactivity rather than an outage or failure.
 
+Regular-hours-only feeds also stop publishing outside regular trading hours on every trading day. See [Regular-hours-only feeds](#regular-hours-only-feeds).
+
 [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7) are available for a select set of assets and continue to update through weekends and holidays. They carry their own risks, described on that page.
 
 #### Mitigation
@@ -8198,6 +8208,33 @@ This reflects true underlying market inactivity rather than an outage or failure
 - Options include: pausing operations, allowing restricted trading within bounded ranges, or referencing tokenized asset prices on secondary markets
 - Incorporate authoritative exchange holiday calendars (NYSE/NASDAQ for US equities) into your integration
 - Define deterministic behaviors for these periods before deployment
+
+### Regular-hours-only feeds
+
+Some tokenized equity feeds serve regular US trading hours only (09:30 – 16:00 ET, on trading days). Outside that window these feeds do not print. This covers the pre-market, post-market, and overnight periods that 24/5 feeds cover, in addition to weekends and holidays. These feeds do not publish updates, including heartbeat updates, while the market is closed.
+
+The following tokenized equity feeds are regular-hours-only today:
+
+> **CAUTION: A stale timestamp overnight is expected**
+>
+> These feeds stop updating at 16:00 ET and do not send heartbeat updates until the next regular session opens, so a
+> staleness check sized from the feed heartbeat will trip every night and every weekend. Make staleness checks
+> session-aware using an authoritative exchange calendar (NYSE/NASDAQ for US equities), or use a 24/5 feed or a [24/7
+> Smoothed Tokenized Equity Feed](/data-feeds/tokenized-equity-feeds/24-7) when you need continuous pricing.
+
+- The feed reports the last onchain value published before the market closed. Its timestamp stays at that value until the next regular session opens.
+- A stale timestamp outside regular hours is expected behavior, not an outage. It happens every trading day, not only on weekends and holidays.
+- Corporate actions, earnings, and other news released outside regular hours are not reflected until the next regular session opens. The first update of the session may be a large move.
+
+#### Mitigation
+
+- Do not rely on a fixed heartbeat-based staleness check for these feeds. It will trigger every night. Make staleness checks session-aware using an authoritative exchange calendar (NYSE/NASDAQ for US equities).
+- Define deterministic protocol behavior for the closed window before deployment, such as pausing operations, allowing restricted trading within bounded ranges, or referencing tokenized asset prices on secondary markets.
+- If you need continuous pricing outside regular hours, use a 24/5 feed or a [24/7 Smoothed Tokenized Equity Feed](/data-feeds/tokenized-equity-feeds/24-7) instead.
+
+To check whether a feed is regular-hours-only, look at its `Market hours` value in
+[Price Feed Addresses](/data-feeds/price-feeds/addresses): `NYSE` means the feed covers the regular session only, while
+`us_equities_24/5` means it also covers pre-market, post-market, and overnight sessions.
 
 ### Corporate actions
 
@@ -8339,6 +8376,7 @@ Token Price = Underlying Equity Market Price × Multiplier (sValue)
 Where:
 
 - **Underlying Equity Market Price**: Sourced from Chainlink's 24/5 equity price feeds, which aggregate data across regular, pre-market, post-market, and overnight trading sessions
+  Some Ondo feeds, such as FLHYon, STRCon, and USFRon, use regular-hours-only streams instead and stop publishing outside 09:30–16:00 ET. See [Regular-hours-only feeds](/data-feeds/tokenized-equity-feeds#regular-hours-only-feeds).
 - **Multiplier (`sValue`)**: Sourced from Ondo's `SyntheticSharesOracle` contract, which tracks dividend reinvestments and corporate action adjustments (see [Corporate action handling](#corporate-action-handling) below).
 
 This approach ensures that the token price reflects the total return of the underlying equity, including dividend reinvestments and corporate action adjustments, rather than just the current market price per share.

@@ -4,6 +4,7 @@ import {
   is247TokenizedEquityFeed,
   is247USEquitiesStream,
   isApacEquitiesStreamFeed,
+  isRegularHoursOnlyFeed,
   normalizeCategoryKey,
 } from "./feedMetadata.ts"
 import { is247Stream } from "./twentyFourSeven.ts"
@@ -166,6 +167,8 @@ export interface FeedVisibilityOptions {
   show247USEquities?: boolean
   /** When set, include 24/7 Tokenized Equity Data Feeds on the dedicated page. */
   show247TokenizedEquity?: boolean
+  /** When set, only show tokenized equity feeds that publish during regular US trading hours. */
+  showRegularHoursOnly?: boolean
 }
 
 /**
@@ -271,11 +274,17 @@ export function isFeedVisible(
     // carry assetClass "TokenizedEquities" rather than "Equity"/"Equities".
     const assetClass = feed.docs?.assetClass
     const is247TokenizedEquity = options.show247TokenizedEquity === true && is247TokenizedEquityFeed(feed)
-    isVisible =
-      is247TokenizedEquity ||
-      ((assetClass === "Equity" || assetClass === "Equities" || assetClass === "TokenizedEquities") &&
-        feed.contractType !== "verifier" &&
-        feed.docs?.productTypeCode === "primaryTokenizedPrice")
+    const isTokenizedProduct =
+      (assetClass === "Equity" || assetClass === "Equities" || assetClass === "TokenizedEquities") &&
+      feed.contractType !== "verifier" &&
+      feed.docs?.productTypeCode === "primaryTokenizedPrice"
+    // Sparse RDD records (for example wTBLLx) carry only the attribute type.
+    // Keep them on the page until their product taxonomy is filled in.
+    const isRegularHoursTokenized = feed.docs?.attributeType === "regular_hours_equity"
+
+    isVisible = options.showRegularHoursOnly
+      ? isRegularHoursOnlyFeed(feed)
+      : is247TokenizedEquity || isTokenizedProduct || isRegularHoursTokenized
   } else if (isExtendedHours) {
     const proxy = feed.proxyAddress?.toLowerCase()
     isVisible = ALL_EXTENDED_HOURS_PROXY_ADDRESSES.has(proxy)
