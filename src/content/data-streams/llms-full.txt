@@ -640,9 +640,20 @@ Top-of-Book streams are **event-driven**: a new observation is only published wh
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
 
+## Behavior when source data is delayed or unavailable
+
+> **CAUTION: Some streams stop producing reports when source data is unavailable**
+>
+> Whether a Top-of-Book stream stops producing reports or continues with a cached price when its source data is delayed
+> or unavailable **depends on the feed**. Many streams stop producing reports in this case.
+
+For streams that stop producing reports, **no report** is produced until fresh source data is available again, and reports resume once it is. Streams that do not stop continue to produce reports that carry a cached (stale) price in those cases.
+
+The Binance Top-of-Book streams for BNB, BTC, and ETH are examples of streams that stop producing reports when Binance data is delayed or unavailable. Previously, these streams continued to produce reports with a cached price. The following streams currently behave this way and carry a **Data availability** link in the [Cryptocurrency Data Streams](/data-streams/crypto-streams) table:
+
 ## Risk considerations
 
-- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed.
+- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed. Depending on the feed, reports may stop in that case; see [Behavior when source data is delayed or unavailable](#behavior-when-source-data-is-delayed-or-unavailable).
 - **Venue-specific pricing**: Top-of-Book reflects one exchange's order book, which can diverge from prices on other venues, especially during periods of low liquidity or high volatility on the source exchange.
 - **Review [Developer Responsibilities](/data-streams/developer-responsibilities)** before integrating Top-of-Book streams into a production application.
 
@@ -906,7 +917,7 @@ Chainlink Data Streams source pricing data from multiple independent aggregators
 # Deprecation of Chainlink Data Streams
 Source: https://docs.chain.link/data-streams/deprecating-streams
 
-
+> **Automate deprecation notifications:** Subscribe to the [changelog RSS feed](/changelog/rss.xml) and filter by `change:deprecation` and `topic:Data Streams`. See [Changelog RSS and automation](/resources/changelog-rss) for filters and example code.
 
 ---
 
@@ -6869,7 +6880,7 @@ Used by [APAC Equities](/data-streams/rwa-streams/apac-equities) and any v11 fee
 
 During closing auction periods and daily lunch breaks on APAC exchanges, `marketStatus` is `5` (Closed) even though the exchange trading day has not fully ended. See [Market Hours (APAC Equities)](/data-streams/market-hours#apac-equities) for session schedules.
 
-#### 24/5 US Equities feeds
+#### 24/5 US Equities feeds&#x20;
 
 Used by [24/5 US Equities](/data-streams/rwa-streams/24-5-us-equities-user-guide) streams with extended and overnight sessions.
 
@@ -6903,7 +6914,7 @@ Used by [24/5 US Equities](/data-streams/rwa-streams/24-5-us-equities-user-guide
 > See [Market Hours](/data-streams/market-hours) for current session schedules and the [changelog](/changelog) for the
 > latest updates.
 
-#### 24/7 US Equities feeds
+#### 24/7 US Equities feeds&#x20;
 
 Used by the v11 [24/7 Perpetual Markets and Lending streams](/data-streams/rwa-streams/24-7-us-equities). The values are the same as the 24/5 mapping above, with one difference: when `marketStatus` is `5` (Closed), the stream keeps publishing an off-hours price derived from perpetual futures markets.
 

@@ -1,0 +1,82 @@
+name: Update product changelogs
+
+# Regenerates public/product-changelogs.json and public/release-notes.json from the
+# repositories allowlisted in src/data/changelog-products.json, then opens or refreshes
+# one bot pull request. public/changelog.json (documentation-owned notices) is never
+# touched here; the site merges both sources at build time.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+  # Product repositories may send this after a changelog merge or release to rebuild
+  # sooner. It carries no data: this job still fetches every allowlisted source itself.
+  repository_dispatch:
+    types:
+      - product-changelog-updated
+
+concurrency:
+  group: product-changelogs
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out documentation repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Aggregate product changelogs
+        id: build
+        run: npm run changelog:aggregate
+        env:
+          SOURCE_GITHUB_TOKEN: ${{ secrets.SOURCE_GITHUB_TOKEN || github.token }}
+          # Read-only token scoped to the opted-in internal product repositories.
+          # Deliberately no fallback: github.token cannot read them.
+          INTERNAL_SOURCE_GITHUB_TOKEN: ${{ secrets.INTERNAL_SOURCE_GITHUB_TOKEN }}
+
+      # Fails the run, rather than opening a PR, if the merged site data would not build.
+      - name: Validate merged changelog
+        run: npm run validate:changelog
+
+      - name: Show feed changes
+        run: git diff --stat -- public/product-changelogs.json public/release-notes.json
+
+      # Only main publishes. A manual run on another branch is a dry run.
+      - name: Open or update product changelog pull request
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0 # v8.1.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/product-changelogs
+          delete-branch: true
+          commit-message: 'chore: update product changelogs'
+          title: 'Changelog: update product changelogs'
+          body: |
+            Automated update from product `CHANGELOG.md` files and published GitHub Releases
+            (see `src/data/changelog-products.json`). Only entries dated on or after each product's
+            `since` cutover appear on /changelog.
+
+            ${{ steps.build.outputs.skipped-products && format('**Warning:** not refreshed in this run, so their previously published entries were kept: {0}. See the workflow run warnings for the cause.', steps.build.outputs.skipped-products) || '' }}
+          add-paths: |
+            public/product-changelogs.json
+            public/release-notes.json

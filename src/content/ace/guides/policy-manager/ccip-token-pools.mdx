@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Use Chainlink ACE policies with CCIP AdvancedPoolHooks to enforce rules before cross-chain tokens leave the source chain or reach recipients on the destination chain."
   datePublished: "2026-09-23"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-01"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -25,7 +25,7 @@ If you are new to ACE Policy Manager, start with the [Policy Manager Quick Start
 
 For the broader CCIP architecture, supported capabilities, and hook lifecycle, read [Advanced Pool Hooks](/ccip/concepts/cross-chain-token/advanced-pool-hooks).
 
-You should also understand how [CCIP Token Pools](/ccip/concepts/cross-chain-token/evm/token-pools) lock or burn tokens on the source chain and release or mint tokens on the destination chain.
+You should also understand how [CCIP Token Pools](/ccip/concepts/cross-chain-token/token-issuer-guide) lock or burn tokens on the source chain and release or mint tokens on the destination chain.
 
 For each EVM chain where you want to enforce policies, you need:
 
@@ -93,6 +93,13 @@ A Policy Engine can manage targets of different contract types. You assign the `
 Configure each `AdvancedPoolHooks` deployment with the Policy Engine address from the same chain. You can set the address when you deploy the hook or the hook owner can call `setPolicyEngine` afterward.
 
 When the hook connects to the engine, it calls `PolicyEngine.attach()`. This onchain attachment starts ACE target detection. Do not register the hook manually as a second target.
+
+<Aside type="caution" title="Transfers through the pool revert until you open the target">
+  The detected target inherits the policy engine's default, which is `false` unless you changed it. Once the hook is
+  attached, every `preflightCheck` and `postflightCheck` call reverts unless a policy explicitly allows it, so CCIP
+  transfers through the pool fail. Configure your protections, then set the target's `desired_default_allow` to `true`.
+  See [Recommended setup flow](/ace/guides/policy-manager/manage-targets#recommended-setup-flow).
+</Aside>
 
 ### Verify the detected target
 

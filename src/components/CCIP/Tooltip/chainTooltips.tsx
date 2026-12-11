@@ -45,7 +45,7 @@ export const CHAIN_TOOLTIPS: Record<string, ChainTooltipConfig> = {
     content: (
       <>
         Before using or integrating HyperEVM on CCIP, it is recommended to review{" "}
-        <a href="/ccip/service-limits/network-specific-limits">Network-Specific Service Limits</a>.
+        <a href="/ccip/evm/service-limits/hyperevm">Network-Specific Service Limits</a>.
       </>
     ),
   },
@@ -64,7 +64,7 @@ export const CHAIN_TOOLTIPS: Record<string, ChainTooltipConfig> = {
     content: (
       <>
         Memento is a private/permissioned network. Please make sure to understand the implications before proceeding.{" "}
-        <a href="/ccip/service-limits/evm#private--permissioned-network-limitations">Learn More</a>.
+        <a href="/ccip/evm/service-limits#private--permissioned-network-limitations">Learn More</a>.
       </>
     ),
   },
@@ -72,7 +72,7 @@ export const CHAIN_TOOLTIPS: Record<string, ChainTooltipConfig> = {
     content: (
       <>
         Henesys is a private/permissioned network. Please make sure to understand the implications before proceeding.{" "}
-        <a href="/ccip/service-limits/evm#private--permissioned-network-limitations">Learn More</a>.
+        <a href="/ccip/evm/service-limits#private--permissioned-network-limitations">Learn More</a>.
       </>
     ),
   },

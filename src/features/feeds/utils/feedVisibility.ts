@@ -8,6 +8,7 @@ import {
   normalizeCategoryKey,
 } from "./feedMetadata.ts"
 import { is247Stream } from "./twentyFourSeven.ts"
+import { isSvrFeed } from "./svrTypes.ts"
 
 /**
  * Proxy addresses (lowercase) for feeds that should display the contact email
@@ -74,6 +75,22 @@ export function isCoinbaseTokenizedEquityFeed(feed: any): boolean {
 }
 
 /**
+ * Returns true for the 24/5 wrapped xStocks tokenized equity feeds, which the
+ * RDD publishes under the `primaryTokenizedPrice` product type as
+ * "Wrapped <Asset> xStock" on X Layer, Monad, and Ink.
+ *
+ * The product type check keeps out related xStocks products that also carry
+ * "xStock" in the asset name: the 24/7 feeds (`247`) on Optimism and the
+ * Datalink multiplier feeds (`TokenizedPrice`) on Arbitrum.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function isXstocksTokenizedEquityFeed(feed: any): boolean {
+  if (feed.docs?.productTypeCode !== "primaryTokenizedPrice") return false
+  const assetName = (feed.assetName || feed.docs?.assetName || "").toLowerCase()
+  return assetName.includes("xstock")
+}
+
+/**
  * Returns true when the feed's contract address should be hidden and replaced
  * with the data-feeds contact email in the UI.
  */
@@ -100,6 +117,7 @@ export function shouldHideAddress(feed: any, riskTier?: string | null): boolean 
  * Feature flag for the 24/7 stream family (24/7 TWAP and 24/7 Perpetual Markets).
  * While true, their feed IDs render as a "Contact us" link instead of the ID.
  * Flip to false when these streams are publicly launched and the IDs can ship.
+ * 24/7 US Equities streams are launched, so they are excluded below.
  */
 export const HIDE_247_STREAM_FEED_IDS = true
 
@@ -110,9 +128,11 @@ export const HIDE_247_STREAM_FEED_IDS = true
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function shouldHideStreamFeedId(feed: any): boolean {
-  return (
-    isApacEquitiesStreamFeed(feed) || is247USEquitiesStream(feed) || (HIDE_247_STREAM_FEED_IDS && is247Stream(feed))
-  )
+  // 24/7 US Equities streams are live on the 24/7 US Equities page, so their
+  // feed IDs are published even while other 24/7 streams stay behind contact.
+  if (is247USEquitiesStream(feed)) return false
+
+  return isApacEquitiesStreamFeed(feed) || (HIDE_247_STREAM_FEED_IDS && is247Stream(feed))
 }
 
 /**
@@ -247,10 +267,11 @@ export function isFeedVisible(
   } else if (isRates) {
     isVisible = feed.docs?.productType === "Rates" || feed.docs?.productSubType === "Realized Volatility"
   } else if (isTokenizedEquity) {
-    // Tokenized equity feeds (Ondo and other providers)
+    // Tokenized equity feeds (Ondo, Robinhood, Coinbase, xStocks)
     // Only show true tokenized equity feeds (primaryTokenizedPrice) on this page.
     // Generic equity price feeds (e.g. RefPrice) are excluded — they are not
-    // tokenized equity instruments and should not appear here.
+    // tokenized equity instruments and should not appear here. xStocks feeds
+    // carry assetClass "TokenizedEquities" rather than "Equity"/"Equities".
     const assetClass = feed.docs?.assetClass
     const is247TokenizedEquity = options.show247TokenizedEquity === true && is247TokenizedEquityFeed(feed)
     const isTokenizedProduct =
@@ -271,8 +292,9 @@ export function isFeedVisible(
       isVisible = EXTENDED_HOURS_FEED_CATEGORIES[options.extendedHoursCategory].has(proxy)
     }
   } else if (isSvr) {
-    // SVR feeds are identified by having a secondaryProxyAddress
-    isVisible = !!feed.secondaryProxyAddress
+    // SVR 2.0 cutovers remove secondaryProxyAddress, so detection also uses
+    // the RDD SVR label and the -svr / -v2-svr path suffixes.
+    isVisible = isSvrFeed(feed)
   } else {
     isVisible =
       !feed.docs?.porType &&
@@ -347,6 +369,10 @@ export function isFeedVisible(
 
     if (provider === "coinbase") {
       if (!isCoinbaseTokenizedEquityFeed(feed)) return false
+    }
+
+    if (provider === "xstocks") {
+      if (!isXstocksTokenizedEquityFeed(feed)) return false
     }
   }
 

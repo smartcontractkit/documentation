@@ -1351,6 +1351,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
                     { title: "Ondo Finance", url: "data-feeds/tokenized-equity-feeds/ondo" },
                     { title: "Robinhood", url: "data-feeds/tokenized-equity-feeds/robinhood" },
                     { title: "Coinbase", url: "data-feeds/tokenized-equity-feeds/coinbase" },
+                    { title: "xStocks", url: "data-feeds/tokenized-equity-feeds/xstocks" },
                   ],
                 },
               ],
@@ -2860,6 +2861,13 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
     },
   ],
   [SIDEBAR_SECTIONS.GLOBAL]: [
+    {
+      section: "Changelog & Deprecations",
+      contents: [
+        { title: "Changelog", url: "changelog" },
+        { title: "Changelog RSS and automation", url: "resources/changelog-rss" },
+      ],
+    },
     AI_AGENT_RESOURCES_SECTION,
     {
       section: "General Documentation",
