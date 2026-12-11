@@ -21,6 +21,7 @@ const disclaimerHtml = marked.parseInline(getSolutionDisclaimer(Astro.props.solu
     <img src={alertIcon.src} alt="" class="solution-disclaimer__icon" />
     <h2 class="solution-disclaimer__title">Disclaimer</h2>
   </div>
+  {/* set:html content does not carry Astro scope attributes: style its links with :global(). */}
   <p class="solution-disclaimer__text" set:html={disclaimerHtml} />
 </aside>
 
@@ -63,17 +64,17 @@ const disclaimerHtml = marked.parseInline(getSolutionDisclaimer(Astro.props.solu
     text-align: justify;
   }
 
-  .solution-disclaimer__text a {
+  .solution-disclaimer__text :global(a) {
     color: var(--color-text-link, #0847f7);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
 
-  .solution-disclaimer__text a:hover {
+  .solution-disclaimer__text :global(a:hover) {
     color: var(--color-text-link-hover, #0639c7);
   }
 
-  .solution-disclaimer__text a:focus-visible {
+  .solution-disclaimer__text :global(a:focus-visible) {
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
