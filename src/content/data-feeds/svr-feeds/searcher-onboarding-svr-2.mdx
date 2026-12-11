@@ -1,0 +1,803 @@
+---
+section: dataFeeds
+date: Last Modified
+title: "SVR Searcher Onboarding: SVR 2.0"
+whatsnext:
+  {
+    "SVR Feeds Overview": "/data-feeds/svr-feeds",
+    "SVR Searcher Onboarding: Atlas": "/data-feeds/svr-feeds/searcher-onboarding-atlas",
+    "SVR Searcher Onboarding: Ethereum Mainnet": "/data-feeds/svr-feeds/searcher-onboarding-ethereum",
+    "Data Feeds API Reference": "/data-feeds/api-reference",
+  }
+---
+
+import { Svr2ContractsTable } from "~/features/feeds/components/Svr2ContractsTable.tsx"
+import { Svr2FeedTable } from "~/features/feeds/components/Svr2FeedTable.tsx"
+
+[Chainlink Smart Value Recapture (SVR)](https://docs.chain.link/data-feeds/svr-feeds) on L2s is moving from
+Atlas to a new auction system, **SVR 2.0**. This guide gives searchers the technical specifications and
+integration requirements for participating in SVR 2.0 auctions. The example client referenced here is a
+**sample** that illustrates the flow described below; it is not production code.
+
+## Core Components
+
+- **Data Streams price reports**: Signed Chainlink Data Streams **v3** full reports. They are the auction's
+  input and are written on-chain as part of the winning bid.
+- **DON** ("the DON"): Decentralized oracle network. A Chainlink oracle network that runs the auction off-chain (collects bids, ranks them,
+  simulates them) and transmits the result on-chain.
+- **Searcher Gateway**: A WebSocket JSON-RPC endpoint that pushes auction state to searchers and accepts bids.
+- **AuctionEntrypoint**: The on-chain contract that verifies bids, writes the prices and calls the searcher
+  contract.
+- **AuctionEscrow**: The on-chain contract that holds each searcher's deposit, used to pay the gas for its bids.
+- **HandlerDS / DataFeedsStore**: Verifies the Data Streams reports and stores the prices under an SVR-specific
+  data ID that SVR-enabled protocols read.
+
+## Terminology
+
+| Term                         | Meaning                                                                                                                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Searcher**                 | The bidder. Same role as the Atlas "solver".                                                                                                                                              |
+| **Auction**                  | One round, identified by a 32-byte `auction_id`. A new auction opens when the price interval elapses or right after the previous auction closes; see [Auction Cadence](#auction-cadence). |
+| **Bid**                      | An ABI-encoded, EIP-191-signed message: "write these price reports, then call my contract with this payload; I will pay `estimatedValue`".                                                |
+| **Sender**                   | The EOA that signs the bid. Its escrow deposit pays the bid's gas.                                                                                                                        |
+| **`to` / searcher contract** | The contract the entrypoint calls (`svrSearcherCall`) with the bid's sender and `payload`.                                                                                                |
+| **svrPathId**                | A 2-byte ID for the SVR lane (protocol integration). It decides which on-chain feed the prices are written to and who receives the protocol's share.                                      |
+| **Report ID**                | `keccak256(rawReportBytes)`. Bids reference and sign report IDs, not report bytes.                                                                                                        |
+
+## Operational Recommendations
+
+- **Escrow deposit**: Keep enough of the chain's native token (ETH on Arbitrum) in escrow for many bids. On
+  Arbitrum each attempted bid costs about **0.00005 ETH** at a recent gas price (~0.04 gwei), with `gasLimit` =
+  500,000 and one report. See [Escrow Charge Rules](#escrow-charge-rules).
+- **Simulate before you submit**: Call `simulateAuction` with `eth_call` (see
+  [Simulation and Execution](#simulation-and-execution)). Bids that fail the DON's simulation are dropped.
+
+## Supported Protocols
+
+| Chain            | Protocols |
+| ---------------- | --------- |
+| Arbitrum (42161) | TBD       |
+
+## Contract References
+
+### Arbitrum mainnet (42161)
+
+<Svr2ContractsTable client:visible />
+
+**Bid asset**: native ETH. The escrow asset is also native ETH.
+
+### svrPathId Registry (Arbitrum)
+
+| svrPathId | Registered | Payout                                       |
+| --------- | ---------- | -------------------------------------------- |
+| `0x0001`  | yes        | `0x52b93FCA1F672800B5FdBCbDAF7c76646470C506` |
+
+## Feed Addresses
+
+> **NOTE**
+>
+> Only ARB and LINK have been switched from Atlas to SVR 2.0. Searchers cannot bid on other reports because
+> lending protocols are not using the other assets' prices from SVR 2.0.
+>
+> In SVR 2.0, searchers do **not** listen to an aggregator for transmissions. Prices arrive as Data Streams
+> reports in the gateway's `state_update` message.
+
+{/* TODO: rendered from SVR2_FEEDS (consumer-side list). Replace with FeedList (dataFeedType="svr2") once the feed config exposes the SVR 2.0 auction feed set. */}
+
+<Svr2FeedTable client:visible />
+
+Use these IDs to match the `price_reports` in each `state_update`, filter auctions, and select reports when
+building a bid.
+
+The gateway sends one report per feed on every `state_update`.
+
+## Guide
+
+### High-Level
+
+Every few seconds the DON opens an auction. It pushes the latest Data Streams price reports and the
+current gas price to all connected searchers. A searcher that can profit from those prices (for example a
+liquidation that becomes possible at the new price) submits a **bid** specifying:
+
+- Which reports to put on-chain.
+- Which contract to call, with what `payload` and gas limit.
+- How much it will pay (`estimatedValue`).
+
+The DON ranks bids by `estimatedValue`, highest first, and simulates them. It then transmits the winner(s) to the
+**AuctionEntrypoint**. In one transaction the entrypoint:
+
+1. verifies the reports and writes the prices (`HandlerDS.verifyAndReport`),
+2. calls `svrSearcherCall(bid.sender, bid.payload)` on `bid.to`, forwarding exactly `bid.gasLimit`. `bid.sender`
+   is the address that signed the bid; the entrypoint verifies the signature before the call,
+3. checks that its own balance grew by at least `estimatedValue`,
+4. charges the sender's escrow for the gas and splits the recaptured value between the Chainlink network and
+   the svrPathId's payout address.
+
+If a bid reverts, the whole bid is rolled back, **including the price update**. The entrypoint then tries the
+next bid in the list.
+
+> **CAUTION: Important**
+>
+> - Searchers must have a **deposit of the chain's native token in AuctionEscrow** (ETH on Arbitrum) for the
+>   bid's `sender`. All gas for a bid is paid from this deposit; the searcher does not send a separate gas
+>   payment.
+> - One charge covers the whole bid: **both the price update and the call to your contract**. It is a fixed
+>   formula, computed by the DON before execution:
+>   `(BidOverheadGas + gasLimit + PerReportGas × len(reportIds) + PerBytePayloadGas × len(payload)) × gas_price`.
+>   The gas constants are chain-dependent; read them from `auction_config` in each `state_update`.
+> - The charge is based on the declared `gasLimit`, **not on the gas actually used**. Unused gas is not
+>   refunded.
+> - The charge is taken for every bid the entrypoint attempts, **whether the bid succeeds or reverts**. A bid
+>   the entrypoint does not attempt is not charged: a bid the DON did not select, a bid skipped on-chain, or a
+>   selected bid that comes after one that already succeeded. See
+>   [Escrow Charge Rules](#escrow-charge-rules).
+> - The gas price is chosen by the DON and pushed in `state_update.gas_price`. The bid does not carry a gas
+>   price; the escrow charge uses the DON's price.
+> - `gasLimit` must be within `[MinGasLimit, MaxGasLimit]`. Both bounds are chain-dependent; read them from
+>   `auction_config` in each `state_update`.
+> - A marshaled bid must not exceed `MaxBidLength` bytes. The limit is chain-dependent; read it from
+>   `auction_config` in each `state_update`.
+> - A bid may reference at most `MaxReportsPerBid` reports, with no duplicates. The limit is chain-dependent;
+>   read it from `auction_config` in each `state_update`.
+> - Long-lived WebSocket connections will be dropped. Implement **auto-reconnect**. On (re)connect the gateway
+>   does **not** replay the current auction: it sends `subscribed` and then only live `state_update`s, so expect
+>   to wait up to one auction period before the first one.
+
+### Endpoints
+
+> **NOTE: API key required**
+>
+> Gateway access requires an **API key** (`x-api-key` header); without it the gateway returns HTTP `403`.
+> If you need an API key, contact devrel@smartcontract.com.
+
+| Endpoint         | URL                                    | Chains                   |
+| ---------------- | -------------------------------------- | ------------------------ |
+| Searcher Gateway | `wss://svr.chain.link/ws?chains=42161` | Arbitrum mainnet (42161) |
+
+- **Authentication**: send the API key in the `x-api-key` HTTP header of the WebSocket handshake.
+- **Chain selection**: `?chains=` takes a comma-separated list of chain IDs. An unknown chain returns HTTP `400 unknown chain_ids`.
+
+### WebSocket Connection
+
+There is **no subscribe call**. After the handshake the gateway sends a `subscribed` notification for each requested chain. After that it sends a `state_update` notification every time the auction state changes.
+
+**Example `subscribed` notification:**
+
+```json
+{ "jsonrpc": "2.0", "method": "subscribed", "params": { "chain_id": "42161" } }
+```
+
+**Example `state_update` notification** (real capture from Arbitrum, 42161; 9 of the 10 reports elided below):
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "state_update",
+  "params": {
+    "auction_config": {
+      "AuctionDuration": 2000000000,
+      "MaxWinners": 2,
+      "MaxReportsPerBid": 10,
+      "MaxBidsPerSender": 10,
+      "MaxBidsPerIdentity": 20,
+      "MaxBidsPerAuction": 2000,
+      "PricesInterval": 5000000000,
+      "MaxBidLength": 45000,
+      "MinGasLimit": 21000,
+      "MaxGasLimit": 15000000,
+      "BidOverheadGas": 800000,
+      "TxOverheadGas": 25000,
+      "PerReportGas": 120000,
+      "PerBytePayloadGas": 10
+    },
+    "auction_id": "nTkdFsYaU7ryhLQHdjp6PPzQ6gv+Wg+swBItNAAABfc=",
+    "chain_id": "42161",
+    "gas_price": "38049400",
+    "price_reports": [
+      "AAlLrr/am4doDY5ZqiCj5WUSZkDufK6rPNll5VaLF+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABEMsTwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAEBAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABIAADCrfQL7upxjBPmIJFJEB7H0lHQRdDIM/Reiwi7sHeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGsHmu8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAawea7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqx3QmFEKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHvclB2OaecAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAay8n7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWq0Zy7xl4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZZy3A4h5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABltWFXDVQJgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGQbHi25YkOsty9FIiY9AGx8wcaQKQ9NGCCWtAbGE6G0KfvP9QQLpwRVQgOXDAthuRUf+L8RvVgJky3U9n2azntnvcF6w2O+7B/68Wh/iXEuD6p2Bw2MLlr9coIL6bVa/BQzunqso9dwAH6nvec0tXWI3ZPdiBL6zwwY3DF8n/3+S9TEnifgVOrT+sGCZHU7bUfGRSS0wbKC+Sq+2DebOXUyVjhCUGX5u4qjm/ZbzWXVRy1wtFpnjq72eKRsqqXWylAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYpmrI3k2GmsTif0MIN9cD9JlvmADeKOohCu20rPMbiNRJQrhBnnQHVK/uI0cZsxVEuO9fZTU2RpExz1qlIy1TOYNFEa5T8BuhKPDojgQpJKAarBd4vnza0St8xr+dXxd1Mx0nrPGTNtJuEc/m5NVrfUraztfbzmZWyBIjJt6d7/DWvBkE4xg7NIlqgFXIf3pbcG8OYJCNpRhFsj8vhh4iMCco+xTiAfNgWPOmVz+9Qjkvyub6UIMQzQZ6+PVoTPT8=",
+      "... 9 more base64 reports, one per feed ..."
+    ],
+    "winners": null
+  }
+}
+```
+
+| Field            | Description                                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auction_config` | The on-chain auction config (limits and gas constants).                                                                                                                                                                                                                              |
+| `auction_id`     | Base64, 32 bytes. Bids must sign this exact ID.                                                                                                                                                                                                                                      |
+| `chain_id`       | Decimal string.                                                                                                                                                                                                                                                                      |
+| `gas_price`      | Decimal wei string. The DON uses it to compute the escrow charge.                                                                                                                                                                                                                    |
+| `price_reports`  | Base64 Data Streams v3 full reports.                                                                                                                                                                                                                                                 |
+| `winners`        | Base64 marshaled bids that the DON selected. Non-empty only for an auction that **closed with at least one winner**. Empty or `null` otherwise: the auction is still open, or it closed and no winner was selected. An empty list therefore does not prove that the auction is open. |
+
+> **NOTE**
+>
+> An auction that closes **without a winner** is not announced. The gateway only broadcasts a `state_update` when
+> its content changes, and closing with no winner changes nothing. The next message you receive is the next
+> auction's `state_update`, with a new `auction_id`.
+
+#### How the Sample Client Decodes Reports
+
+**SDK**: [`github.com/smartcontractkit/data-streams-sdk/go`](https://github.com/smartcontractkit/data-streams-sdk)
+**v1.2.4**, the official Chainlink Data Streams Go SDK. The SVR 2.0 DON uses the same SDK and version to decode the
+same reports, so the bot reads them exactly as the DON does.
+
+```bash
+go get github.com/smartcontractkit/data-streams-sdk/go@v1.2.4
+```
+
+**Three layers**, from the gateway message to a price:
+
+| Layer          | Input                                      | Output                                                                | Done by                                                            |
+| -------------- | ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 0. Transport   | `price_reports[i]` (base64 string in JSON) | the raw bytes of the **full report**                                  | `encoding/json` (a `[]byte` field is base64-decoded automatically) |
+| 1. Full report | full report bytes                          | `reportContext`, `reportBlob`, `rawRs`, `rawSs`, `rawVs`              | SDK `report.Decode`, first ABI unpack                              |
+| 2. Report blob | `reportBlob`                               | v3 fields: `feedId`, timestamps, fees, `benchmarkPrice`, `bid`, `ask` | SDK `report.Decode`, second ABI unpack with the `v3.Data` schema   |
+
+The **report ID** is `keccak256` over the layer-0 output (the whole full report), not over the blob.
+
+Layers 1 and 2 are plain ABI encoding. The SDK defines them in `report/report.go` (outer schema) and
+`report/v3/data.go` (v3 schema). The schema version comes from the first two bytes of `feedId` (`0x0003` = v3);
+HandlerDS checks it the same way on-chain. Other feed types use other versions (`v4` … `v13`), each with its own
+`Data` type in the SDK, so `Decode[v3.Data]` fails on them.
+
+**Layer 0 — JSON / base64** (`gateway.go`, `decodeStateUpdate`):
+
+```go
+var p struct {
+	ChainID       json.RawMessage `json:"chain_id"`
+	AuctionID     []byte          `json:"auction_id"`     // base64 → 32 bytes
+	GasPrice      string          `json:"gas_price"`
+	PriceReports  [][]byte        `json:"price_reports"`  // each base64 string → raw full report
+	Winners       [][]byte        `json:"winners"`
+	AuctionConfig *AuctionConfig  `json:"auction_config"`
+}
+if err := json.Unmarshal(params, &p); err != nil {
+	return nil, err
+}
+for _, raw := range p.PriceReports {
+	r, err := DecodePriceReport(raw) // layers 1 + 2
+	if err != nil {
+		su.BadReports++ // e.g. a non-v3 report; counted, not fatal
+		continue
+	}
+	su.PriceReports = append(su.PriceReports, r)
+}
+```
+
+**Layers 1 and 2 — the SDK** (`reports.go`):
+
+```go
+import (
+	"github.com/ethereum/go-ethereum/crypto"
+	streamsReport "github.com/smartcontractkit/data-streams-sdk/go/report"
+	v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+)
+
+type PriceReport struct {
+	Raw  []byte   // full report bytes, needed again for simulateAuction
+	ID   [32]byte // keccak256(Raw): what a bid references and signs
+	Data *v3.Data // decoded v3 fields
+}
+
+func DecodePriceReport(raw []byte) (*PriceReport, error) {
+	r, err := streamsReport.Decode[v3.Data](raw) // unpacks layer 1, then layer 2 into r.Data
+	if err != nil {
+		return nil, fmt.Errorf("decode full report: %w", err)
+	}
+	return &PriceReport{Raw: raw, ID: crypto.Keccak256Hash(raw), Data: &r.Data}, nil
+}
+```
+
+`streamsReport.Decode` in the SDK does the two unpacks itself (`report/report.go`, abridged):
+
+```go
+func Decode[T Data](fullReport []byte) (r *Report[T], err error) {
+	values, err := schema.Unpack(fullReport)        // layer 1: (bytes32[3], bytes, bytes32[], bytes32[], bytes32)
+	...
+	dataValues, err := r.Data.Schema().Unpack(r.ReportBlob) // layer 2: v3 fields
+	...
+}
+```
+
+**Using the result** (`reports.go`, `String`):
+
+```go
+r.Data.FeedID                  // feed.ID (32 bytes), e.g. 0x00039d9e… = BTC / USD
+r.Data.BenchmarkPrice          // *big.Int, 18 decimals → 59840189764000000000000 = 59,840.19
+r.Data.Bid, r.Data.Ask         // *big.Int, 18 decimals
+r.Data.ObservationsTimestamp   // uint32 unix seconds
+r.Data.ExpiresAt               // uint32 unix seconds
+r.ID                           // report ID to put in the bid
+```
+
+> **NOTE: SVR feeds use `benchmarkPrice`**
+>
+> A v3 report carries three prices: `benchmarkPrice`, `bid` and `ask`. The SVR feeds expose
+> **`benchmarkPrice`**. Use `benchmarkPrice` to evaluate liquidations, not `bid` or `ask`.
+
+Without Go, any ABI library can decode both layers with the two type lists above. For example, with Foundry
+(`$REPORT` is the hex of one base64-decoded `price_reports` entry; `$BLOB` is the second value that the
+layer 1 command prints, the `reportBlob`):
+
+```bash
+cast abi-decode --input 'f(bytes32[3],bytes,bytes32[],bytes32[],bytes32)' $REPORT     # layer 1
+cast abi-decode --input 'f(bytes32,uint32,uint32,uint192,uint192,uint32,int192,int192,int192)' $BLOB  # layer 2
+cast keccak $REPORT                                                                      # report ID
+```
+
+### Simulation and Execution
+
+Bids that fail the DON's simulation are not sent on-chain and are not charged. You can run the same check
+yourself, for free, with an `eth_call` to `AuctionEntrypoint.simulateAuction` from `address(0)`:
+
+```solidity
+struct CompressedBid {
+  uint256 chainId;
+  uint256 auctionId;
+  bytes2  svrPathId;
+  bytes   priceIndexes;   // one byte per report: index into priceReports
+  address sender;
+  address to;
+  uint256 estimatedValue;
+  uint256 gasLimit;
+  bytes   payload;
+  bytes   signature;
+}
+
+function simulateAuction(
+  bytes[] calldata priceReports,      // raw reports from state_update.price_reports
+  CompressedBid[] calldata bids,
+  uint256[] calldata escrowToCharge,  // see Escrow Charge Rules
+  bool skipSignature
+) external returns (SimulatedBidResult[] memory results);  // must be called from address(0)
+```
+
+`simulateAuction` checks the chain ID, the price reports, the signature and the effective escrow balance. It
+then runs the full `processBid` path: write the prices, call `svrSearcherCall(bid.sender, bid.payload)` on your
+contract, and check the payment. Each result reports success, the recaptured value, and the 4-byte error
+selector on failure. Pass `skipSignature = false` so that the signature is checked as it is on-chain.
+
+`priceReports` takes the full report bytes, exactly as received in `state_update.price_reports`
+(base64-decoded). A bid references reports by ID only, so keep the raw bytes after decoding.
+
+### Signing the Bid
+
+A bid is the ABI-encoded tuple:
+
+```solidity
+(uint256 chainId, uint256 auctionId, bytes2 svrPathId, bytes32[] reportIds,
+ address sender, address to, uint256 estimatedValue, uint256 gasLimit,
+ bytes payload, bytes signature)
+```
+
+The signature is an [EIP-191](https://eips.ethereum.org/EIPS/eip-191) personal-message signature over the
+following ABI encoding. Note that **`auctionId` comes before `chainId`** here:
+
+```solidity
+abi.encode(auctionId, chainId, svrPathId, reportIds, sender, to, estimatedValue, gasLimit, payload)
+```
+
+The signature is 65 bytes `r || s || v` with `v ∈ {27, 28}`. The geth helpers are
+[accounts.TextHash](https://github.com/ethereum/go-ethereum/blob/master/accounts/accounts.go) and
+`crypto.Sign`. Add 27 to the last byte. In ethers.js, use `signer.signMessage(bytes)` on the encoded bytes.
+
+- `auctionId` is the 32-byte `state_update.auction_id`, read as a big-endian `uint256`.
+- `reportIds[i] = keccak256(rawReport_i)`.
+- `sender` must be the address that signs the bid. The entrypoint passes it to your contract as `bidSender`, so
+  it must be an address your contract accepts. Otherwise the bid reverts and the escrow is still charged.
+- The **bid ID** used by the DON is `sha256(marshaledBid)`.
+
+### Submitting a Bid
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "submit_bid",
+  "params": {
+    "chain_id": "42161",
+    "raw_bid": "<base64 of the ABI-encoded, signed bid>"
+  }
+}
+```
+
+**Example response:**
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "accepted": true } }
+```
+
+`"accepted": true` only means that the gateway queued the bid to **at least one oracle**. It does not mean that
+the bid was delivered to the DON, admitted into the auction, or will be considered when winners are selected.
+To learn the outcome, see [Tracing Bid Results](#tracing-bid-results).
+
+> **CAUTION**
+>
+> Always set an `id`. A request without one is treated as a notification and the gateway sends no response, so
+> you cannot tell whether the bid was queued or rejected.
+
+**Error codes:**
+
+| Code     | Meaning                                                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-32700` | Parse error (invalid JSON).                                                                                                                                                                 |
+| `-32600` | Invalid request.                                                                                                                                                                            |
+| `-32601` | Unknown method.                                                                                                                                                                             |
+| `-32602` | Invalid params: malformed params, missing or unknown `chain_id`, invalid base64 `raw_bid`.                                                                                                  |
+| `-32000` | Bid rejected. Messages include `invalid bid: …` (decode, signature, size or gas-limit validation), `rate limited`, `no current auction`, `mismatching bid auction ID` and `bid not queued`. |
+
+## Deposit Native ETH into the Auction Escrow
+
+### About the Escrow
+
+The SVR 2.0 DON submits the auction transaction and pays its gas. Each bid reimburses the gas through a charge
+against the **sender's** escrow deposit. You do not send a payment for gas. The entrypoint calls
+`AuctionEscrow.deductEscrow(sender, escrowToCharge)`.
+
+### Escrow Charge Rules
+
+The charge for a bid is fixed **before** execution. It is not based on the gas actually used:
+
+```
+escrowToCharge = (BidOverheadGas + gasLimit + PerReportGas × len(reportIds) + PerBytePayloadGas × len(payload)) × gas_price
+```
+
+For example, take a bid with `gasLimit` = 100,000, one report and a 68-byte payload, at a `gas_price` of
+38,140,600 wei (~0.038 gwei), on a chain where `BidOverheadGas` is 800,000, `PerReportGas` is 120,000 and
+`PerBytePayloadGas` is 10:
+
+```
+gas    = 800,000 + 100,000 + 120,000 × 1 + 10 × 68 = 1,020,680
+charge = 1,020,680 × 38,140,600 wei = 38,929,347,608,000 wei ≈ 0.000039 ETH
+```
+
+The charge is based on the declared `gasLimit`, not on gas used. The gas constants are chain-dependent; read
+them from `auction_config`.
+
+| Outcome                                                                                                           | Escrow charged   |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Bid not selected by the DON (lower value, failed off-chain simulation, duplicate sender)                          | Nothing          |
+| Bid skipped on-chain (wrong chain or auction, invalid signature, reports not resolved, insufficient total escrow) | Nothing          |
+| Bid selected, but an earlier bid in the list already succeeded (the entrypoint stops at the first success)        | Nothing          |
+| Bid attempted and succeeded                                                                                       | `escrowToCharge` |
+| Bid attempted and reverted (including `BelowEstimatedValue`)                                                      | `escrowToCharge` |
+
+### Deposit and Withdrawal Steps
+
+#### 1. Select an Account
+
+The account that deposits must be the account that signs the bids (the bid's `sender`).
+
+> **NOTE**
+>
+> The DON selects **at most one bid per sender** per auction. To have more than one bid in the winners list,
+> use more than one funded EOA.
+
+#### 2. Deposit
+
+For the native escrow, call `depositEscrow` with `amount = 0` and send the native token (ETH on Arbitrum) as
+`msg.value`:
+
+```solidity
+interface IAuctionEscrow {
+    function depositEscrow(uint256 amount) external payable;
+    function getEscrowStatus(address searcher) external view returns (
+        uint256 total,                // total deposit
+        uint256 effective,            // usable for bids: total minus the pending withdrawal request
+        uint256 withdrawalRequested,  // amount of the pending withdrawal request
+        uint256 withdrawalTimestamp   // when that request was made (0 if none)
+    );
+}
+
+address escrow = 0xeA5663152cC7bAba3cb9C620A1F63ECe23F1631F; // AuctionEscrow on Arbitrum
+IAuctionEscrow(escrow).depositEscrow{ value: 0.005 ether }(0);
+```
+
+> **CAUTION**
+>
+> **The deposit is credited to the function caller.** Make sure you call from the signing EOA.
+
+#### 3. Withdrawal
+
+Withdrawal is a two-step process:
+
+1. Call `requestWithdrawal(amount)`, then wait the lock period. Read it from
+   `getWithdrawalLockPeriodSeconds()`.
+2. Call `withdrawEscrow()`.
+
+`cancelWithdrawal(amount)` cancels a pending request. Funds under a pending request do not count toward the
+**effective** escrow used to accept bids.
+
+```solidity
+interface IAuctionEscrow {
+    function requestWithdrawal(uint256 amount) external;
+    function withdrawEscrow() external;
+    function getWithdrawalLockPeriodSeconds() external view returns (uint32);
+}
+```
+
+## Searcher Contract Requirements
+
+The searcher's execution logic must live in a contract that the entrypoint calls during the auction
+transaction. The contract must pay the bid before its call returns.
+
+The contract must implement `ISearcherContract`. The entrypoint executes a bid by calling `svrSearcherCall` on
+`bid.to`, with exact gas (`bid.gasLimit`) and `msg.value = 0`. It never calls any other function on the
+contract:
+
+```solidity
+interface ISearcherContract {
+  function svrSearcherCall(address bidSender, bytes calldata payload) external;
+}
+```
+
+- `bidSender` is the address that signed the bid (`bid.sender`). The entrypoint verifies the signature before
+  the call.
+- `payload` is the bid's `payload` field, passed through unchanged. Its format is up to the searcher.
+
+By the time `svrSearcherCall` runs, the new SVR prices are already written on-chain.
+
+> **CAUTION: Check both the caller and the bid sender**
+>
+> The entrypoint is the `msg.sender` of every bid, for every searcher. Checking `msg.sender` alone is therefore
+> not enough: without a check on `bidSender`, anyone can sign a bid that targets your contract with a payload of
+> their choice.
+>
+> ```solidity
+> function svrSearcherCall(address bidSender, bytes calldata payload) external {
+>   if (msg.sender != AUCTION_ENTRYPOINT) revert NotEntrypoint();
+>   if (bidSender != owner) revert InvalidBidSender();   // or an allowlist of your signing addresses
+>   // decode payload, run the liquidation, pay the entrypoint
+> }
+> ```
+
+Before the call returns, the contract **must**:
+
+- Pay at least `estimatedValue` to the **entrypoint** (`msg.sender`) in the bid asset. Otherwise the bid
+  reverts with `BelowEstimatedValue`. For the native token, send value to `msg.sender`; the entrypoint has a `receive()`. For an
+  ERC-20 bid token, transfer it to `msg.sender`. The entrypoint measures its own balance increase across the
+  call. Everything it receives is kept and counted as recaptured value, including any amount above the estimate.
+- Not revert. A revert rolls back the price update and the bid, and the escrow is still charged.
+- Not be one of the forbidden targets: the entrypoint, escrow, handler or bid token (`InvalidBidTarget`).
+
+## How to Participate in Auctions
+
+After depositing into escrow and deploying a contract, searchers participate by talking to the Searcher
+Gateway. The examples use Go with [gorilla/websocket](https://github.com/gorilla/websocket),
+[go-ethereum](https://github.com/ethereum/go-ethereum) and the
+[Data Streams SDK](https://github.com/smartcontractkit/data-streams-sdk). The full versions are in the sample
+client: `gateway.go`, `bid.go`, `reports.go` and `chain.go`.
+
+> **NOTE: Sample code only**
+>
+> The code in this guide is a sample that shows how the integration works. Do not use it directly in
+> production. Write and test your own implementation.
+
+### Auction Cadence
+
+A new auction opens — with a new `auction_id` and freshly fetched prices — when one of the following holds:
+
+- **Nobody bid** on the current auction: the new auction opens once `PricesInterval` has elapsed.
+- **Someone bid**: the auction closes `AuctionDuration` after the first bid, then the new auction opens
+  immediately — even if `PricesInterval` has not elapsed yet.
+- **Someone bid just before `PricesInterval` elapsed**: the auction still runs its full `AuctionDuration`
+  before closing; the new auction and its price update only happen after that. So the spacing between two
+  auctions can stretch to roughly `PricesInterval + AuctionDuration`.
+
+As a searcher, submit your bid as early as possible after the OPEN `state_update`: once the first bid lands,
+the auction closes `AuctionDuration` later, and bids that arrive after the close are dropped.
+
+By default `PricesInterval` is 5s and `AuctionDuration` is 2s: the auction stays open for 2 seconds after the
+first bid, and a higher bid arriving in that window can still win. Both values are chain-dependent; read them
+from `auction_config` in each `state_update` and never hardcode them.
+
+### 1. Connect to the Searcher Gateway
+
+```go
+// gateway.go
+hdr := http.Header{}
+hdr.Set("x-api-key", os.Getenv("GATEWAY_API_KEY"))
+
+dialer := websocket.Dialer{ReadBufferSize: 1 << 20, WriteBufferSize: 1 << 20}
+conn, _, err := dialer.DialContext(ctx, "wss://svr.chain.link/ws?chains=42161", hdr)
+if err != nil {
+	return err // reconnect with backoff
+}
+
+// Answer the gateway's pings (gorilla does this by default) and keep a read deadline.
+conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+conn.SetPingHandler(func(data string) error {
+	conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+	return conn.WriteControl(websocket.PongMessage, []byte(data), time.Now().Add(5*time.Second))
+})
+
+for {
+	var msg struct {
+		ID     *uint64         `json:"id"`
+		Method string          `json:"method"`
+		Params json.RawMessage `json:"params"`
+		Result json.RawMessage `json:"result"`
+		Error  *struct{ Code int; Message string } `json:"error"`
+	}
+	if err := conn.ReadJSON(&msg); err != nil {
+		return err // reconnect; the next live state_update follows "subscribed"
+	}
+	switch {
+	case msg.ID != nil:
+		resolveAck(*msg.ID, msg.Result, msg.Error) // match against pending submit_bid ids
+	case msg.Method == "state_update":
+		go onStateUpdate(msg.Params) // never block the read loop
+	}
+}
+```
+
+### 2. Filter Auctions
+
+The gateway broadcasts every auction. Skip the ones you cannot or should not bid on:
+
+- `chain_id` is not your chain.
+- `winners` is non-empty: the auction is already closed.
+- You already bid on this `auction_id`.
+- None of the reports is for a feed your strategy uses, or the new price creates no opportunity.
+
+### 3. Decode Price Reports
+
+Each `price_reports` entry is a Data Streams **v3** full report. Decode it to get the feed and the price:
+
+```go
+import (
+	streamsReport "github.com/smartcontractkit/data-streams-sdk/go/report"
+	v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+)
+
+raw, _ := base64.StdEncoding.DecodeString(update.PriceReports[i])
+r, err := streamsReport.Decode[v3.Data](raw)
+if err != nil {
+	return err
+}
+feedID := r.Data.FeedID                 // e.g. 0x00039d9e… = BTC / USD
+price := r.Data.BenchmarkPrice          // 18 decimals; also r.Data.Bid / r.Data.Ask
+observedAt := r.Data.ObservationsTimestamp
+reportID := crypto.Keccak256Hash(raw)   // what the bid references and signs
+```
+
+To check whether a liquidation becomes possible, evaluate the target positions at `BenchmarkPrice`. This is the
+value written to the SVR feed when your bid wins.
+
+### 4. Build and Submit Bids
+
+Two fields of the bid reach your contract through `svrSearcherCall(bidSender, payload)`:
+
+- `Sender` is the address that signs the bid. The entrypoint passes it to your contract as `bidSender`.
+- `Payload` is passed to your contract unchanged, as the `payload` argument.
+
+```go
+// bid.go
+var signArgs = abi.Arguments{
+	{Type: mustType("uint256")}, {Type: mustType("uint256")}, {Type: mustType("bytes2")},
+	{Type: mustType("bytes32[]")}, {Type: mustType("address")}, {Type: mustType("address")},
+	{Type: mustType("uint256")}, {Type: mustType("uint256")}, {Type: mustType("bytes")},
+}
+
+func signBid(b *Bid, priv *ecdsa.PrivateKey) error {
+	msg, err := signArgs.Pack(
+		new(big.Int).SetBytes(b.AuctionID[:]), // auctionId FIRST
+		b.ChainID,
+		b.SvrPathID,                           // [2]byte{0x00, 0x01} on Arbitrum
+		b.ReportIDs,                           // keccak256 of each raw report
+		b.Sender, b.To, b.EstimatedValue, b.GasLimit, b.Payload,
+	)
+	if err != nil {
+		return err
+	}
+	sig, err := crypto.Sign(accounts.TextHash(msg), priv) // EIP-191
+	if err != nil {
+		return err
+	}
+	sig[64] += 27
+	b.Signature = sig
+	return nil
+}
+
+// raw_bid = base64(abi.encode(tuple(chainId, auctionId, svrPathId, reportIds, sender, to,
+//                                   estimatedValue, gasLimit, payload, signature)))
+raw, _ := bid.Marshal()
+req := map[string]any{
+	"jsonrpc": "2.0", "id": nextID(), "method": "submit_bid",
+	"params": map[string]any{"chain_id": "42161", "raw_bid": base64.StdEncoding.EncodeToString(raw)},
+}
+conn.WriteJSON(req)
+```
+
+## Tracing Bid Results
+
+A query API for bid results is not available yet; it will be available soon. Until then, results are visible
+in two places:
+
+1. **Gateway**: when the auction closes with at least one winner, `state_update.winners` lists the selected
+   bids. Compare `sha256(base64decode(winner))` with the bid ID of each bid you submitted. If no winner was
+   selected, there is no closing message: a new `auction_id` arriving without your bid having appeared in
+   `winners` means the bid did not win.
+2. **On-chain**: `AuctionEntrypoint` emits:
+
+```solidity
+event AuctionExecuted(
+  uint256 indexed auctionId, bytes2 indexed svrPathId, address indexed winner,
+  uint256 bidIndex, uint256 valueRecaptured, uint256 chainlinkNetworkShare, uint256 svrPathShare);
+```
+
+Filter by `winner` (topic 3) = your sender. `bidIndex = 65535` (`NO_WINNING_BID_INDEX`) with `winner = 0` means
+the auction had no winning bid: either every attempted bid reverted, or no bid was valid (for example
+insufficient escrow). Such an auction does not revert; it is still recorded as executed, so its auction ID
+cannot be submitted again.
+
+To find out why a bid failed, re-run it with `simulateAuction` against the same reports.
+
+## Common Mistakes
+
+**Paying less than `estimatedValue` to the entrypoint**
+
+The entrypoint compares its balance before and after the call. Paying the wrong address, paying the wrong asset
+or underpaying reverts with `BelowEstimatedValue`, and the escrow is still charged.
+
+**Wrong signing field order**
+
+The signing encoding starts with `auctionId, chainId`. The bid tuple starts with `chainId, auctionId`. Mixing
+them up produces `InvalidBidSignature`.
+
+**Bid for a stale auction**
+
+The gateway rejects bids whose `auction_id` is not the current one (`mismatching bid auction ID`). Sign the
+`auction_id` from the latest `state_update`.
+
+**Insufficient escrow**
+
+Simulation uses the **effective** escrow, which excludes a pending withdrawal: if
+`effective escrow < escrowToCharge`, the bid fails simulation and is not selected. On-chain execution uses the
+**total** escrow, which includes a pending withdrawal: requesting a withdrawal after submitting a bid does not
+make the entrypoint skip it, and the pending amount can still be charged.
+
+**Bid too large or too much gas**
+
+If `len(marshaledBid) > MaxBidLength` or `gasLimit` is outside `[MinGasLimit, MaxGasLimit]`, the bid fails
+validation (`-32000 invalid bid: …`). Both limits are chain-dependent; read them from
+`auction_config`.
+
+**Submitting without an `id`**
+
+Without an `id` you get no acknowledgement or error from the gateway.
+
+## Comparison with Atlas
+
+|                       | Atlas                                                                                        | SVR 2.0                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint              | `wss://svr-bid-endpoint.chain.link/ws/solver`                                                | `wss://svr.chain.link/ws?chains=42161`                                                                                       |
+| Access                | Permissionless                                                                               | `x-api-key` header required (403 without it)                                                                                 |
+| Subscribe             | `solver_subscribe ["userOperations"]`                                                        | None. The gateway pushes `subscribed`, then live `state_update`s (no snapshot on connect)                                    |
+| Auction input         | Atlas partial UserOperation plus hints (`aggregator`, `medianPrice`, `rawReport`)            | Data Streams v3 full reports (`price_reports`), `gas_price`, `auction_config`                                                |
+| Auction ID            | UUID string                                                                                  | 32-byte ID (base64), signed into the bid                                                                                     |
+| Bid format            | EIP-712 `SolverOperation`                                                                    | ABI tuple with an EIP-191 signature over `abi.encode(auctionId, chainId, …, payload)`                                        |
+| Gas price             | Searcher signs `maxFeePerGas` equal to the oracle's                                          | Not in the bid; the DON's `gas_price` is used for the escrow charge                                                          |
+| Submit                | `solver_submitSolverOperation`                                                               | `submit_bid {chain_id, raw_bid}`, acknowledged with `{"accepted": true}` once queued to at least one oracle                  |
+| Contract interface    | Must implement `atlasSolverCall(solverOpFrom, executionEnvironment, bidToken, bidAmount, …)` | Must implement `svrSearcherCall(bidSender, payload)`, called with exact gas                                                  |
+| Sender authentication | `solverOpFrom` is passed to `atlasSolverCall`                                                | `bidSender` (the bid's signer, verified by the entrypoint) is passed to `svrSearcherCall`; the contract must check it        |
+| Who is paid           | `executionEnvironment`, then `reconcile` for gas                                             | The entrypoint (`msg.sender`); gas comes from escrow automatically                                                           |
+| Gas funding           | atlETH bond (`depositAndBond`, `unbond`, then `redeem` after `ESCROW_DURATION` blocks)       | AuctionEscrow (`depositEscrow`, `requestWithdrawal`, then `withdrawEscrow` after the lock period)                            |
+| Gas charged           | Actual gas used; nothing if the bundler is at fault                                          | Fixed formula, charged on every attempted bid, success or revert                                                             |
+| Winner selection      | Reputation groups, 2 slots per transaction                                                   | Highest `estimatedValue` that passes simulation; one per sender, up to `MaxWinners` (chain-dependent, from `auction_config`) |
+| Parallel auctions     | Two independent auctions per opportunity on some feeds; bid on both                          | One auction stream per chain; see [Auction Cadence](#auction-cadence)                                                        |
+| Failure handling      | Failed solver op is reverted; the next solver may win                                        | The bid is rolled back, including the price update; the entrypoint tries the next bid                                        |
+| Result tracing        | FastLane query API `solver_getSolverOperationResult`                                         | `state_update.winners` (sha256 bid ID) and `AuctionExecuted` events; a query API will be available soon                      |
+| SDK                   | Atlas Go SDK                                                                                 | None; encoding implemented here (`bid.go`)                                                                                   |
+
+**What a searcher has to change**: more than the submit format and the endpoint.
+
+1. Gateway connection: new endpoint, API key, and push model with no subscribe.
+2. Input decoding: Data Streams v3 reports instead of UserOperation hints.
+3. Bid encoding and signing.
+4. Funding: move from the atlETH bond to an AuctionEscrow deposit.
+5. Searcher contract: implement `svrSearcherCall` instead of `atlasSolverCall`, check `msg.sender` and
+   `bidSender`, and pay the entrypoint directly.
+6. Result tracking: winners and on-chain events, until the SVR 2.0 query API is available.

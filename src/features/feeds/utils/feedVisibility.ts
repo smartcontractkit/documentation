@@ -8,7 +8,7 @@ import {
   normalizeCategoryKey,
 } from "./feedMetadata.ts"
 import { is247Stream } from "./twentyFourSeven.ts"
-import { isSvrFeed } from "./svrTypes.ts"
+import { isSvr2Feed, isSvrFeed } from "./svrTypes.ts"
 
 /**
  * Proxy addresses (lowercase) for feeds that should display the contact email
@@ -292,9 +292,10 @@ export function isFeedVisible(
       isVisible = EXTENDED_HOURS_FEED_CATEGORIES[options.extendedHoursCategory].has(proxy)
     }
   } else if (isSvr) {
-    // SVR 2.0 cutovers remove secondaryProxyAddress, so detection also uses
-    // the RDD SVR label and the -svr / -v2-svr path suffixes.
-    isVisible = isSvrFeed(feed)
+    // SVR 2.0 has its own searcher guide. Keep those feeds out of the Atlas and
+    // Ethereum searcher tables; they only belong on the SVR 2.0 page and the
+    // price feed address tables.
+    isVisible = isSvrFeed(feed) && !isSvr2Feed(feed)
   } else {
     isVisible =
       !feed.docs?.porType &&
