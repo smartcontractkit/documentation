@@ -13,18 +13,9 @@ A CCIP adapter that lets users on other chains deposit into and redeem from your
 
 With the Cross-Chain Vault Adapter, a vault team can accept deposits and redemptions from users on other chains. The hub chain is the chain where the vault and the adapter are deployed, and a source chain is any other chain that users send deposits and redemptions from. The vault is the product, CCIP is the bridge, and the adapter is how users on other chains reach the vault. The vault holds one asset and earns yield. The adapter is a contract on the hub chain that receives tokens and instructions through CCIP and calls the vault for the user.
 
-Without the adapter, a user on a source chain who wants those shares in a vault on the hub chain must:
+With the adapter, a user approves the CCIP Router and sends one CCIP message, both on the source chain. The adapter deposits for them on the hub chain and sends the shares back. [Deposit from another chain](#deposit-from-another-chain) compares both routes.
 
-1. Bridge the asset manually from the source chain to the hub chain,
-2. Switch their wallet to the hub chain,
-3. Get some native gas token on the hub chain,
-4. Approve the vault on the hub chain,
-5. Deposit into the vault on the hub chain, and,
-6. Bridge the shares back to the source chain.
-
-With the Chainlink Cross-Chain Vault Adapter on the other hand, the user:
-
-1. Approves the CCIP Router and sends one CCIP message from the source chain.
+A return requires the vault's share token to be a CCIP cross-chain token on both chains, as [Requirements](#requirements) lists.
 
 > **NOTE: Message payload**
 >
@@ -34,15 +25,23 @@ With the Chainlink Cross-Chain Vault Adapter on the other hand, the user:
 > 2. A 128-byte payload that names: the vault, the beneficiary, the minimum output, the delivery option, and a local
 >    refund address (in case the message fails on delivery and a refund is needed).
 
-And that's it. The user doesn't have to do anything else.
-
-The adapter deposits the asset, then delivers the shares on the hub chain or returns them to the user on the source chain. Returning the shares to the source chain completes the one-message experience: the user never has to touch the hub chain. A return requires the vault's share token to be a CCIP cross-chain token on both chains, as [Requirements](#requirements) lists. Redemptions work the same way, just in the reverse direction. [How it works](/solutions/cross-chain-vault-adapter/overview/how-it-works) covers each step.
-
-The following diagram shows a deposit from a source chain into a vault on the hub chain, with both delivery options.
-
-![A user's wallet on a source chain sends the asset and a payload through Chainlink CCIP to the adapter on the hub chain. The adapter deposits into the ERC-4626 vault and receives shares, then delivers them to the user's wallet on the hub chain, or returns them through CCIP to the source chain when the share token is a CCIP cross-chain token.](/images/solutions/cross-chain-vault-adapter/at-a-glance.svg)
-
 The repository also contains a separate [multibridge implementation](https://github.com/smartcontractkit/cross-chain-vault-adapters/blob/main/docs/multibridge/README.md) for vaults whose asset or share token moves over other cross-chain protocols. These docs cover the CCIP implementation.
+
+## Deposit from another chain
+
+Using the adapter simplifies the process for the user, reducing the number of signatures and gas payments required on the hub chain.
+
+With the adapter, the user signs twice, both times on the source chain, and needs no gas on the hub chain. When CCIP delivers the message, the adapter deposits the asset and sends the shares back in the same transaction, paying the return CCIP fee itself.
+
+Without the adapter, the user signs six times on two chains. After CCIP delivers the asset, the user switches to the hub chain and signs four more transactions there, paying hub gas and a second CCIP fee.
+
+Both signature counts apply when the shares return to the source chain and CCIP fees are paid in the native gas token.
+
+Token approvals count as signatures. A user skips an approval when their allowance already covers the amount. With or without the adapter, a user who wants the shares back on the source chain waits for two CCIP deliveries, one for the asset and one for the shares.
+
+With the adapter, the vault team funds the return CCIP fee through the adapter's native gas token balance and can charge a flat adapter fee, taken from the asset.
+
+A redemption through the adapter works the same way in reverse. The user sends shares, gets the asset back, and signs twice, both times on the source chain.
 
 ## Who it's for
 

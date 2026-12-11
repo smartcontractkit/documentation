@@ -11,6 +11,7 @@ metadata:
 
 import { Aside } from "@components"
 import CcipCommon from "@features/ccip/CcipCommon.astro"
+import RateLimitHeadroom from "@features/ccip/components/rate-limit-headroom/RateLimitHeadroom.astro"
 
 This page describes updating limits on `TokenPool` v2.0 contracts. Differences for **v1.x pools** are noted inline.
 
@@ -92,13 +93,24 @@ The pool **owner** or `rateLimitAdmin` (from `getDynamicConfig()` on v2.0; `getR
 
 ## Inbound and outbound configuration guidance
 
-Inbound and outbound limits are configured independently, but they are related across the lane: a transfer consumes outbound capacity on the source pool and inbound capacity on the destination pool.
+A transfer consumes capacity from the source pool's outbound bucket when it is sent, and from the destination pool's inbound bucket when it executes.
+This means that the outbound limit starts refilling as soon as a transfer is sent, while the inbound limit only starts refilling once the transfer executes on the destination chain.
+
+<RateLimitHeadroom>
+
+For example, the token pool on Chain A has an outbound limit of 100,000 tokens that refills at 1,000 tokens per second. Chain A sends 100,000 tokens, then 8,000 more 8 seconds later, when its bucket has refilled enough. Chain A finalizes both transfers at once, so Chain B executes them only 4 seconds apart.
+
+If the inbound limit on Chain B is 10% higher, at 110,000 tokens and 1,100 tokens per second, the first transfer leaves 10,000 tokens in the bucket. Four seconds later the bucket holds 14,400, and the 8,000 lands. If the inbound limit equals the outbound limit, the first transfer empties the bucket. It refills only 4,000 tokens in 4 seconds, and the 8,000 fails on Chain B.
+
+</RateLimitHeadroom>
+
+Many chains finalize blocks in batches, so transfers sent at different times on the source chain can become executable on the destination chain close together. The inbound bucket then has less time to refill between them than the outbound bucket had. If it comes up short, a transfer fails on the destination chain after its tokens have already left the source chain. Someone has to retry it with [manual execution](/ccip/concepts/manual-execution) once the bucket refills.
 
 Recommended practice:
 
 - set **outbound** on the **source** chain pool
 - set **inbound** on the **destination** chain pool
-- make destination **inbound ~5–10% higher** than source **outbound**
+- make destination **inbound 10% higher** than source **outbound**, for both capacity and rate
 
 ## Updating default and fast-finality buckets (v2.0 only)
 

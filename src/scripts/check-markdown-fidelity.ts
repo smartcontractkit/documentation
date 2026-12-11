@@ -159,6 +159,8 @@ const containerElements: Record<string, true> = {
   Fragment: true,
   GitHubCards: true,
   OverviewWrapper: true,
+  RateLimitHeadroom: true,
+  VaultAdapterDeposit: true,
   ol: true,
   li: true,
 }
