@@ -17,6 +17,7 @@ import {
   calculateMessagingNetworkFeesDirect,
 } from "../../config/data/ccip/utils.js"
 import { TokenMechanism, type CCIPEventEntry, type CCIPSendErrorEntry } from "../../config/data/ccip/types.js"
+import { getChainSelectorCatalog } from "../../config/data/ccip/selectorCatalog.js"
 import { REPORT_SCHEMA_DEFINITIONS } from "../../features/feeds/components/reportSchemaData.js"
 import { describeRequiredRole } from "../../components/RequiredRole/roles.js"
 
@@ -1434,6 +1435,21 @@ export function handleCcipEvents(
   ])
   return replaceWithTable(parent, index, context, [
     ["Event", ...(hasParameters ? ["Parameters"] : []), "Description"],
+    ...rows,
+  ])
+}
+
+/** Project ChainSelectorCatalog as a Markdown table with the columns shown on the page. */
+export function handleChainSelectorCatalog(parent: Parent, index: number, context: ComponentContext): number {
+  const rows = getChainSelectorCatalog().map((entry) => [
+    `\`${escapeTableCell(entry.name)}\``,
+    `\`${entry.selector}\``,
+    `\`${escapeTableCell(entry.chainId)}\``,
+    entry.chainType,
+    entry.networkType,
+  ])
+  return replaceWithTable(parent, index, context, [
+    ["Chain selector name", "Chain selector", "Chain ID", "Chain family", "Network type"],
     ...rows,
   ])
 }
