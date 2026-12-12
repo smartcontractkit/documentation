@@ -188,18 +188,13 @@ This example includes a contract written in Rust. Deploy the contract to the Sol
 
    When you build your production applications and deploy Solana programs to the Mainnet cluster, always follow the security best practices in the [Solana Wallet Guide](https://docs.solana.com/wallet-guide) for managing your wallets and keypairs.
 
-1. Fund your Solana wallet. On Devnet, use `solana airdrop` to add tokens to your account. The contract requires at least 4 SOL to deploy and the faucet limits each request to 2 SOL, so you must make two requests to get a total of 4 SOL on your wallet:
+1. Fund your Solana wallet with at least 4 Devnet SOL, which the contract needs to deploy. The public Devnet RPC no longer serves `solana airdrop` (it answers with error 410, "The RPC faucet is closed on this cluster"), so request the tokens from a web faucet. Run `solana address` on the temporary wallet to print its public key:
 
    ```shell
-   solana airdrop 2 --keypair ./id.json --url devnet &&
-   solana airdrop 2 --keypair ./id.json --url devnet
+   solana address -k ./id.json
    ```
 
-   - If the command line faucet does not work, run `solana address` on the temporary wallet to print the public key value for the wallet and request tokens from [SolFaucet](https://solfaucet.com/):
-
-     ```shell
-     solana address -k ./id.json
-     ```
+   Paste the address into the [Solana Faucet](https://faucet.solana.com/). If you need more SOL than it allows, the [Solana devnet SOL guide](https://solana.com/developers/cookbook/development/airdrops-and-faucets) lists other web faucets, such as [QuickNode](https://faucet.quicknode.com/solana/devnet) and [Solstack](https://solstack.xyz/tools/solana-devnet-faucet).
 
 1. Run `anchor build` to build the example program. If you receive the `no such subcommand: 'build-bpf'` error, restart your terminal session and run `anchor build` again:
 
