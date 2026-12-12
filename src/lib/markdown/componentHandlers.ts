@@ -18,6 +18,7 @@ import {
 } from "../../config/data/ccip/utils.js"
 import { TokenMechanism, type CCIPEventEntry, type CCIPSendErrorEntry } from "../../config/data/ccip/types.js"
 import { REPORT_SCHEMA_DEFINITIONS } from "../../features/feeds/components/reportSchemaData.js"
+import { StreamsNetworksData } from "../../features/feeds/data/StreamsNetworksData.js"
 import { describeRequiredRole } from "../../components/RequiredRole/roles.js"
 
 type StaticValue = null | boolean | number | string | StaticValue[] | { [key: string]: StaticValue }
@@ -1387,6 +1388,64 @@ function replaceWithTable(parent: Parent, index: number, context: ComponentConte
   const tree = context.processor.parse(markdown) as Parent
   parent.children.splice(index, 1, ...(tree.children || []))
   return index + (tree.children?.length || 0)
+}
+
+export function handleSectionWrapper(node: MdxJsxNode, parent: Parent, index: number): number | void {
+  const title = staticAttribute(node, "title")
+  const depth = staticAttribute(node, "depth")
+  const id = staticAttribute(node, "idOverride")
+  if (typeof title !== "string" || (depth !== 2 && depth !== 3 && depth !== 4)) return
+
+  const heading = headingNode(depth, title)
+  if (typeof id === "string" && id) heading.data = { markdownAnchorId: id }
+  return replaceNode(node, parent, index, [heading, ...((node as Parent).children ?? [])])
+}
+
+function verifierAddressCell(address: string | undefined, explorerUrl: string | undefined): string {
+  if (!address) return "-"
+  const code = `\`${escapeTableCell(address)}\``
+  return explorerUrl ? `[${code}](${explorerUrl.replace("%s", address)})` : code
+}
+
+export function handleStreamsNetworkAddressesTable(
+  node: MdxJsxNode,
+  parent: Parent,
+  index: number,
+  context: ComponentContext
+): number | void {
+  const networkType = staticAttribute(node, "networkType")
+  const initialSearch = staticAttribute(node, "initialSearch")
+  if (networkType !== undefined && networkType !== "mainnet" && networkType !== "testnet") return
+  if (initialSearch !== undefined && typeof initialSearch !== "string") return
+
+  const query = (initialSearch ?? "").toLowerCase().replaceAll(" ", "")
+  const environments = networkType ? [networkType] : (["mainnet", "testnet"] as const)
+  const rows = [["Network", "Environment", "Verifier proxy or program ID", "Access controller"]]
+
+  for (const environment of environments) {
+    for (const network of StreamsNetworksData) {
+      const details = network[environment]
+      if (!details) continue
+
+      const verifier = details.verifierProgramId ?? details.verifierProxy
+      const matches = [network.network, details.label, verifier].some((value) =>
+        value?.toLowerCase().replaceAll(" ", "").includes(query)
+      )
+      if (!matches) continue
+
+      const verifierCell = network.isCanton
+        ? "[See Canton integration guide](/data-streams/canton-integration)"
+        : verifierAddressCell(verifier, details.explorerUrl)
+      rows.push([
+        escapeTableCell(details.label),
+        environment === "mainnet" ? "Mainnet" : "Testnet",
+        details.note ? `${verifierCell}. ${escapeTableCell(details.note)}` : verifierCell,
+        verifierAddressCell(details.accessController, details.explorerUrl),
+      ])
+    }
+  }
+
+  return replaceWithTable(parent, index, context, rows)
 }
 
 /** Project CCIPSendError as a Markdown table with the columns shown on the page. */

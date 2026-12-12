@@ -41,6 +41,8 @@ import {
   handleSelectorComponent,
   isSelectorComponent,
   handleSchemaFieldsTable,
+  handleSectionWrapper,
+  handleStreamsNetworkAddressesTable,
   handleCcipSendErrors,
   handleCcipEvents,
   handleFeedPage,
@@ -302,6 +304,16 @@ export async function transformMarkdown(
           return handleSchemaFieldsTable(node as MdxJsxNode, parent, index, context)
         }
 
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "SectionWrapper") {
+          const projected = handleSectionWrapper(node as MdxJsxNode, parent, index)
+          if (typeof projected === "number") return projected
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "StreamsNetworkAddressesTable") {
+          const projected = handleStreamsNetworkAddressesTable(node as MdxJsxNode, parent, index, context)
+          if (typeof projected === "number") return projected
+        }
+
         if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "CCIPSendError") {
           return handleCcipSendErrors(node as MdxJsxNode, parent, index, context)
         }
@@ -357,6 +369,10 @@ export async function transformMarkdown(
           const mdxNode = node as MdxJsxNode
           const nodeName = mdxNode.name
           const children = (mdxNode as Parent).children || []
+
+          if (nodeName === "img" && mdxNode.attributes?.some(({ name, value }) => name === "alt" && value === "")) {
+            return replaceNode(mdxNode, parent, index, [])
+          }
 
           if (nodeName === "ol" || (nodeName === "ul" && mdxNode.type === "mdxJsxFlowElement")) {
             return handleHtmlList(mdxNode, parent, index)
