@@ -502,7 +502,7 @@ This guide explains how to use Chainlink Data Feeds with your Move smart contrac
 
 ### Requirements
 
-Make sure you have the [Aptos CLI](https://aptos.dev/en/build/cli) installed. You can run aptos help in your terminal to verify if the CLI is correctly installed.
+Make sure you have the [Aptos CLI](https://aptos.dev/en/build/cli) installed. You can run `aptos help` in your terminal to verify if the CLI is correctly installed.
 
 ### Integrate Chainlink Data Feeds on Aptos
 
@@ -749,7 +749,7 @@ In this step, you will develop a Move module that interacts with Chainlink Data 
 
 #### Interact with the deployed contract
 
-In this step, you will interact with your deployed contract to fetch the BTC/USD price and timestamp. The BTC/USD feed ID on Aptos testnet is: 0x01a0b4d920000332000000000000000000000000000000000000000000000000. You can find the feed ID for other assets in the [Feed Addresses page](/data-feeds/price-feeds/addresses?network=aptos\&page=1).
+In this step, you will interact with your deployed contract to fetch the BTC/USD price and timestamp. The BTC/USD feed ID on Aptos testnet is: `0x01a0b4d920000332000000000000000000000000000000000000000000000000`. You can find the feed ID for other assets in the [Feed Addresses page](/data-feeds/price-feeds/addresses?network=aptos\&page=1).
 
 1. Fetch benchmark data for the BTC/USD feed, extract the price and timestamp, and store this information in your account's global storage.
    - Run the following command, replacing `<YOUR_ACCOUNT_ADDRESS>` with your actual account address:
@@ -938,12 +938,29 @@ Source: https://docs.chain.link/data-feeds/deprecating-feeds
 
 > **Automate deprecation notifications:** Subscribe to the [changelog RSS feed](/changelog/rss.xml) and filter by `change:deprecation` and `topic:Data Feeds`. See [Changelog RSS and automation](/resources/changelog-rss) for filters and example code.
 
-## Deprecated Feeds
+The smart contract ecosystem is constantly evolving. As a result, Data Feeds within the Chainlink ecosystem are continuously evaluated for their usage and economic viability across all the blockchains and layer-2 networks they are deployed on.
 
-This page contains dynamically generated or component-heavy content.
+Data Feeds with low or no usage or feeds that do not have a viable path to economic sustainability may be scheduled for deprecation. Doing so helps preserve blockchains as public goods by optimizing blockspace usage. It also helps to reduce unnecessary costs incurred by Chainlink node operators. This process is part of a broader ecosystem shift towards Chainlink Economics 2.0, designed to maximize the adoption of the Chainlink protocol while optimizing for cost-efficiency and long-term economic sustainability. Over time, new Data Feeds may be launched or relocated to alternative blockchains/layer-2s that better reflect current user demand.
 
-For the full and most up-to-date information, see:
-https://docs.chain.link/data-feeds/deprecating-feeds
+For status updates regarding Data Feeds, users should join the official Chainlink Discord and subscribe to the [data-feeds-user-notifications channel](https://discord.gg/Dqy5N9UbsR).
+
+Users with additional questions are encouraged to reach out [here](https://chainlinkcommunity.typeform.com/s/dataFeedQs).
+
+A list of data feeds designated for deprecation along with their corresponding shutdown date can be found below. Please be advised that we will cease data quality monitoring for feeds designated for deprecation two weeks prior to the date of deprecation.
+
+Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
+
+### Data Feed Best Practices
+
+Before you use Data Feeds, read and understand the best practices on the [Selecting Quality Data Feeds](/data-feeds/selecting-data-feeds) page. For best practices about data for specific asset types, see the following sections:
+
+- [Best Practices for ETF and Forex feeds](/data-feeds/selecting-data-feeds#etf-and-forex-feeds)
+- [Best Practices for Exchange Rate Feeds](/data-feeds/selecting-data-feeds#exchange-rate-feeds)
+- [Risk Categories](/data-feeds/selecting-data-feeds#data-feed-categories)
+
+> **CAUTION**
+>
+> Please be careful with the feeds used by your smart contracts. The feeds listed in our official documentation have been reviewed; feeds built for custom deployments by other community members might have additional risks. Please do close diligence on your feeds before implementing them in your contracts. [Learn more about making responsible data quality decisions.](/data-feeds/selecting-data-feeds)
 
 ---
 
@@ -1526,7 +1543,66 @@ print(historicalData)
 Source: https://docs.chain.link/data-feeds
 Last Updated: 2026-09-16
 
+## Build with Data Feeds
 
+Asset prices, proof of reserves, NAV, and interest rates, aggregated from many sources by decentralized oracle networks and published onchain on dozens of networks. Lending markets, stablecoins, and tokenized funds use them to value collateral and settle positions, and your contract can read the latest value in a single call.
+
+- [Overview](/data-feeds/overview)
+- [Get Started](/data-feeds/getting-started)
+
+## Get Started
+
+### Read Feeds
+
+- [Getting Started](/data-feeds/getting-started): Deploy a Solidity consumer contract and read your first price feed.
+- [Using Data Feeds on EVM Chains](/data-feeds/using-data-feeds): Read feeds onchain and offchain with Solidity, Vyper, JavaScript, Python, or Go.
+- [Get Historical Data](/data-feeds/historical-data): Retrieve past round answers for charts, analytics, and time-weighted averages.
+- [Read MVR Feeds](/data-feeds/mvr-feeds/guides): Read multi-variable feed bundles with Solidity, ethers.js, or viem.
+- [Data Feeds on Solana](/data-feeds/solana): Read feeds onchain from a Solana program or offchain from a client application.
+- [Data Feeds on Aptos](/data-feeds/aptos): Write and publish a Move module that reads Data Feeds on Aptos testnet.
+
+### Find Addresses
+
+- [Price Feed Addresses](/data-feeds/price-feeds/addresses): Pairs and proxy contract addresses for every Price Feed, by network.
+- [SmartData Addresses](/data-feeds/smartdata/addresses): Proof of Reserve, NAV, AUM, and other feeds for tokenized assets.
+- [Rate and Volatility Feed Addresses](/data-feeds/rates-feeds/addresses): Interest rate curves, staking APR, and realized volatility feeds.
+- [Tokenized Equity Feed Addresses](/data-feeds/tokenized-equity-feeds): Feeds for tokenized stocks and ETFs from issuers like Ondo, Robinhood, and Coinbase.
+- [L2 Sequencer Uptime Feed Addresses](/data-feeds/l2-sequencer-feeds#supported-networks): Sequencer uptime feed addresses for each supported L2 network.
+- [U.S. Government Macroeconomic Feeds](/data-feeds/us-government-macroeconomic/addresses): Addresses for U.S. government macroeconomic data published onchain.
+
+### Mitigate Risk
+
+- [Selecting Quality Data Feeds](/data-feeds/selecting-data-feeds): Feed categories, market risk tiers, and how to evaluate a feed before you use it.
+- [Developer Responsibilities](/data-feeds/developer-responsibilities): What your application must handle: monitoring, circuit breakers, and safeguards.
+- [Deprecating Feeds](/data-feeds/deprecating-feeds): How feeds are retired and what to do when a feed you use is scheduled for deprecation.
+
+## Feed Types
+
+- [Price Feeds](/data-feeds/price-feeds): Aggregated, decentralized asset prices for collateral, lending, and derivatives.
+- [SmartData](/data-feeds/smartdata): RWA-focused feeds: reserves, NAV, AUM, and multi-variable (MVR) bundles.
+- [Smart Value Recapture (SVR) Feeds](/data-feeds/svr-feeds): Recapture Oracle Extractable Value (OEV) associated with oracle updates.
+- [Rate and Volatility Feeds](/data-feeds/rates-feeds): Interest rate curves, staking APR, and realized volatility benchmarks.
+- [L2 Sequencer Uptime Feeds](/data-feeds/l2-sequencer-feeds): Real-time L2 sequencer status for protective circuit breakers.
+- [Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds): Onchain equity data from providers like Ondo, Robinhood, and Coinbase.
+
+## Tools & Resources
+
+- [Data Feeds API Reference](/data-feeds/api-reference): AggregatorV3Interface and aggregator contract functions for reading feeds.
+- [MVR Feeds API Reference](/data-feeds/mvr-feeds/api-reference): IBundleAggregatorProxy functions for reading multi-variable feed bundles.
+- [data.chain.link](https://data.chain.link): Browse all feeds: live prices, heartbeats, deviations, and network coverage.
+- [Flags Contract Registry](/data-feeds/contract-registry): Verify onchain that a data feed proxy is owned and operated by Chainlink.
+- [@chainlink/contracts](https://www.npmjs.com/package/@chainlink/contracts): NPM package with AggregatorV3Interface and the other interfaces for consuming feeds.
+- [Decentralized Data Model](/architecture-overview/architecture-decentralized-model?parent=dataFeeds): How DONs aggregate data sources and publish answers onchain.
+
+## Changelog
+
+**Integration** (Dec 6, 2026): [Added support to Data Feeds](/changelog/added-support-to-data-feeds-96cb3)
+
+New Data Feeds available:
+
+- [HASTRAAUTO / WYLDS](https://data.chain.link/feeds/base/base/hastraauto-wylds-exchange-rate) (Base)
+- [HASTRAPRIME / WYLDS](https://data.chain.link/feeds/base/base/hastraprime-wylds-exchange-rate) (Base)
+- [HASTRASMB / WYLDS](https://data.chain.link/feeds/base/base/hastrasmb-wylds-exchange-rate) (Base)
 
 ---
 
@@ -3635,7 +3711,27 @@ To learn more about the heartbeat and deviation threshold, read the [Decentraliz
 # Price Feed Contract Addresses
 Source: https://docs.chain.link/data-feeds/price-feeds/addresses
 
+> **NOTE: Talk to an expert**
+>
+> [Contact us](https://chain.link/contact?ref_id=pricefeeds) to talk to an expert about integrating Chainlink Data Feeds with your applications.
+
+[Learn to use data feeds](/data-feeds/using-data-feeds) | [LINK token addresses & faucets](/resources/link-token-contracts?parent=dataFeeds)
+
+Before using feeds in production, review the [best practices](#data-feed-best-practices) below.
+
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
+
+### Data Feed Best Practices
+
+Before you use Data Feeds, read and understand the best practices on the [Selecting Quality Data Feeds](/data-feeds/selecting-data-feeds) page. For best practices about data for specific asset types, see the following sections:
+
+- [Best Practices for ETF and Forex feeds](/data-feeds/selecting-data-feeds#etf-and-forex-feeds)
+- [Best Practices for Exchange Rate Feeds](/data-feeds/selecting-data-feeds#exchange-rate-feeds)
+- [Risk Categories](/data-feeds/selecting-data-feeds#data-feed-categories)
+
+> **CAUTION**
+>
+> Please be careful with the feeds used by your smart contracts. The feeds listed in our official documentation have been reviewed; feeds built for custom deployments by other community members might have additional risks. Please do close diligence on your feeds before implementing them in your contracts. [Learn more about making responsible data quality decisions.](/data-feeds/selecting-data-feeds)
 
 ---
 
@@ -3667,6 +3763,8 @@ Decimal precision is not changed on live feeds. If an asset's price moves to a l
 
 # Rate and Volatility Feed Addresses
 Source: https://docs.chain.link/data-feeds/rates-feeds/addresses
+
+[Learn to use data feeds](/data-feeds/using-data-feeds) | [LINK token addresses & faucets](/resources/link-token-contracts?parent=dataFeeds)
 
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
 
@@ -4075,7 +4173,23 @@ Specifically:
 # SmartData Feed Addresses
 Source: https://docs.chain.link/data-feeds/smartdata/addresses
 
+> **NOTE: Talk to an expert**
+>
+> [Contact us](https://chain.link/contact?ref_id=pricefeeds) to talk to an expert about integrating Chainlink Data Feeds with your applications.
+
+[SmartData Feeds documentation](/data-feeds/smartdata) | [LINK token addresses & faucets](/resources/link-token-contracts?parent=dataFeeds)
+
+Before using feeds, review the risk considerations and disclaimer below.
+
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
+
+### Risks for Proof of Reserve feeds using the wallet address manager
+
+Cross-chain Proof of Reserve feeds using wallet address manager contracts can vary in their configurations. If the wallet address manager is self-reporting, these feeds might include reserve balances from onchain addresses that have not been cryptographically verified to show ownership or control. In circumstances where cryptographically verified ownership is not provided, there is a risk that token issuers could manipulate the value of a Proof of Reserve feed by adding more addresses to the address list even if they do not directly control these addresses. Each feed's specific configuration is documented in the contract address section. Chainlink Labs is not responsible for the accuracy of self-reported reserves data. Users must do their own risk assessment for asset issuer risk.
+
+> **CAUTION: Disclaimer**
+>
+> Proof of Reserve feeds can vary in their configurations. Please be careful with the configuration of the feeds used by your smart contracts. You are solely responsible for reviewing the quality of the data (e.g., a Proof of Reserve feed) that you integrate into your smart contracts and assume full responsibility for any damage, injury, or any other loss caused by your use of the feeds used by your smart contracts. Many Proof of Reserve and NAV feeds rely on a single data provider. Review [Single Source Data Providers](/data-feeds/selecting-data-feeds#single-source-data-providers) for the associated risks and required safeguards. [Learn more about making responsible data quality decisions.](/data-feeds/selecting-data-feeds#risk-mitigation)
 
 ---
 
@@ -5303,7 +5417,7 @@ In this example, you will use the `starkli call` command to read data from a Cha
 
 ### Requirements
 
-Make sure you have the Starkli CLI installed. You can check your current version by running starkli --version in your terminal. Expect an output similar to the following:
+Make sure you have the Starkli CLI installed. You can check your current version by running `starkli --version` in your terminal. Expect an output similar to the following:
 
 ```bash
 starkli --version
@@ -5362,9 +5476,9 @@ This example uses a local OpenZeppelin account to deploy and interact with a con
 
 This guide uses the [Starknet Foundry](https://github.com/foundry-rs/starknet-foundry) toolkit and the [Scarb](https://github.com/software-mansion/scarb) project management tool so you can compile, deploy, and interact with your Starknet smart contracts.
 
-- **Starknet Foundry**: Install Starknet Foundry **v0.21.0**. You can check your current version by running snforge --version or sncast --version in your terminal and [install the required version](https://github.com/foundry-rs/starknet-foundry#installation) if necessary.
+- **Starknet Foundry**: Install Starknet Foundry **v0.21.0**. You can check your current version by running `snforge --version` or `sncast --version` in your terminal and [install the required version](https://github.com/foundry-rs/starknet-foundry#installation) if necessary.
 
-- **Scarb**: Install Scarb **v2.6.4**. You can check your current version by running scarb --version in your terminal and [install the required version](https://docs.swmansion.com/scarb/download.html#install-via-installation-script) if necessary.
+- **Scarb**: Install Scarb **v2.6.4**. You can check your current version by running `scarb --version` in your terminal and [install the required version](https://docs.swmansion.com/scarb/download.html#install-via-installation-script) if necessary.
 
 Alternatively, you can use the [asdf](https://asdf-vm.com/guide/introduction.html) tool version manager to install both Starknet Foundry and Scarb. Read the setup instructions for [Starknet Foundry](https://github.com/foundry-rs/asdf-starknet-foundry) and [Scarb](https://docs.swmansion.com/scarb/download.html#install-via-asdf) for more information.
 
@@ -5461,7 +5575,7 @@ The consumer contract contains two functions that you interact with in this exam
 
 1. Navigate to `/scripts/src/consumer/` and open the [`deploy_aggregator_consumer`](https://github.com/smartcontractkit/chainlink-starknet/blob/develop/examples/contracts/aggregator_consumer/scripts/src/consumer/deploy_aggregator_consumer.cairo) script.
 
-2. Update the `aggregator_address` variable within the `main` function with the ETH / USD Chainlink proxy aggregator contract address on Starknet Sepolia : 0x228128e84cdfc51003505dd5733729e57f7d1f7e54da679474e73db4ecaad44.
+2. Update the `aggregator_address` variable within the `main` function with the ETH / USD Chainlink proxy aggregator contract address on Starknet Sepolia : `0x228128e84cdfc51003505dd5733729e57f7d1f7e54da679474e73db4ecaad44`.
 
 3. Run the [`deploy_aggregator_consumer`](https://github.com/smartcontractkit/chainlink-starknet/blob/develop/examples/contracts/aggregator_consumer/scripts/src/consumer/deploy_aggregator_consumer.cairo) script to deploy a consumer contract to Starknet Sepolia. Use the following command:
 
@@ -5551,7 +5665,7 @@ In this example, you will read from a Chainlink price feed on Starknet using the
 
 ## Requirements
 
-Make sure you have the [Starknet Foundry](https://github.com/foundry-rs/starknet-foundry) toolkit installed. You can check your current version by running snforge --version or sncast --version in your terminal. Follow the [installation](https://github.com/foundry-rs/starknet-foundry#installation) guide if necessary.
+Make sure you have the [Starknet Foundry](https://github.com/foundry-rs/starknet-foundry) toolkit installed. You can check your current version by running `snforge --version` or `sncast --version` in your terminal. Follow the [installation](https://github.com/foundry-rs/starknet-foundry#installation) guide if necessary.
 
 ## Tutorial
 
@@ -5599,9 +5713,9 @@ This guide employs [Starknet Devnet RS](https://github.com/0xSpaceShard/starknet
 
 This guide uses the [Starknet Foundry](https://github.com/foundry-rs/starknet-foundry) toolkit and the [Scarb](https://github.com/software-mansion/scarb) project management tool so you can compile, deploy, and interact with your Starknet smart contracts.
 
-- **Starknet Foundry**: Install Starknet Foundry **v0.21.0**. You can check your current version by running snforge --version or sncast --version in your terminal and [install the required version](https://github.com/foundry-rs/starknet-foundry#installation) if necessary.
+- **Starknet Foundry**: Install Starknet Foundry **v0.21.0**. You can check your current version by running `snforge --version` or `sncast --version` in your terminal and [install the required version](https://github.com/foundry-rs/starknet-foundry#installation) if necessary.
 
-- **Scarb**: Install Scarb **v2.6.4**. You can check your current version by running scarb --version in your terminal and [install the required version](https://docs.swmansion.com/scarb/download.html#install-via-installation-script) if necessary.
+- **Scarb**: Install Scarb **v2.6.4**. You can check your current version by running `scarb --version` in your terminal and [install the required version](https://docs.swmansion.com/scarb/download.html#install-via-installation-script) if necessary.
 
 Alternatively, you can use the [asdf](https://asdf-vm.com/guide/introduction.html) tool version manager to install both Starknet Foundry and Scarb. Read the setup instructions for [Starknet Foundry](https://github.com/foundry-rs/asdf-starknet-foundry) and [Scarb](https://docs.swmansion.com/scarb/download.html#install-via-asdf) for more information.
 
@@ -5846,8 +5960,8 @@ The following table shows all available data feeds on Stellar. Each feed is iden
 
 The proxy contract address is the same for every feed on a given network. You only ever interact with the proxy.
 
-- **Stellar Testnet**: CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4
-- **Stellar Mainnet (Pubnet)**: CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ
+- **Stellar Testnet**: `CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4`
+- **Stellar Mainnet (Pubnet)**: `CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ`
 
 ## Reader interface
 
@@ -5936,9 +6050,9 @@ Before you begin, you should have:
 
 To complete this guide, you'll need:
 
-- **Stellar CLI**: Install the [Stellar CLI](https://soroban.stellar.org/docs/reference/cli). Run stellar --version to verify your installation.
+- **Stellar CLI**: Install the [Stellar CLI](https://soroban.stellar.org/docs/reference/cli). Run `stellar --version` to verify your installation.
 
-- **Node.js 18 or higher**: Install [Node.js](https://nodejs.org/en/download/). Run node --version to verify your installation.
+- **Node.js 18 or higher**: Install [Node.js](https://nodejs.org/en/download/). Run `node --version` to verify your installation.
 
 ## Read a feed with the Stellar CLI
 
@@ -6064,9 +6178,9 @@ Before you begin, you should have:
 
 To complete this guide, you'll need:
 
-- **Stellar CLI**: Install the [Stellar CLI](https://soroban.stellar.org/docs/reference/cli). Run stellar --version to verify your installation. This guide uses Stellar CLI v25 or later.
+- **Stellar CLI**: Install the [Stellar CLI](https://soroban.stellar.org/docs/reference/cli). Run `stellar --version` to verify your installation. This guide uses Stellar CLI v25 or later.
 
-- **Rust toolchain**: Install [Rust](https://www.rust-lang.org/tools/install) using [rustup](https://rustup.rs/). Run cargo --version to verify your installation.
+- **Rust toolchain**: Install [Rust](https://www.rust-lang.org/tools/install) using [rustup](https://rustup.rs/). Run `cargo --version` to verify your installation.
 
 - **soroban-sdk**: The `stellar contract init` command scaffolds a project that depends on the latest `soroban-sdk` (v25 or later). The contract in this guide compiles against `soroban-sdk` v21 and later. If you pin an older version, use v21 or later.
 
@@ -8747,15 +8861,15 @@ Before you begin, ensure you have:
 
 - **Knowledge of JavaScript and Solidity**
 
-- **Node.js 20 or higher** - [Install the latest release](https://nodejs.org/en/download/). Optionally, use [nvm](https://github.com/nvm-sh/nvm/blob/master/README.md) to switch between Node.js versions with nvm use 20
+- **Node.js 20 or higher** - [Install the latest release](https://nodejs.org/en/download/). Optionally, use [nvm](https://github.com/nvm-sh/nvm/blob/master/README.md) to switch between Node.js versions with `nvm use 20`
   ```bash
   $ node -v
   v20.11.0
   ```
 
-- **TronBox** (version 3.3 or higher) - Install globally with npm install -g tronbox
+- **TronBox** (version 3.3 or higher) - Install globally with `npm install -g tronbox`
 
-  Verify your installation using tronbox version:
+  Verify your installation using `tronbox version`:
 
   ```bash
   $ tronbox version
@@ -8963,7 +9077,23 @@ Now that you have successfully deployed and interacted with Chainlink Data Feeds
 # U.S. Government Macroeconomic Data Feeds
 Source: https://docs.chain.link/data-feeds/us-government-macroeconomic/addresses
 
+> **NOTE: Talk to an expert**
+>
+> [Contact us](https://chain.link/contact?ref_id=pricefeeds) to talk to an expert about integrating Chainlink Data Feeds with your applications.
+
+[About these feeds](https://blog.chain.link/united-states-department-of-commerce-macroeconomic-data) | [Learn to use data feeds](/data-feeds/using-data-feeds) | [LINK token addresses & faucets](/resources/link-token-contracts?parent=dataFeeds)
+
+Before using feeds in production, review the [best practices](#data-feed-best-practices) below.
+
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
+
+### Data Feed Best Practices
+
+Before you use Data Feeds, read and understand the best practices on the [Selecting Quality Data Feeds](/data-feeds/selecting-data-feeds) page. For best practices about data for specific asset types, see the following sections:
+
+- [Best Practices for ETF and Forex feeds](/data-feeds/selecting-data-feeds#etf-and-forex-feeds)
+- [Best Practices for Exchange Rate Feeds](/data-feeds/selecting-data-feeds#exchange-rate-feeds)
+- [Risk Categories](/data-feeds/selecting-data-feeds#data-feed-categories)
 
 ---
 

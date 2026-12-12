@@ -16,6 +16,7 @@ import {
   stripHighlighterComments,
 } from "@lib/markdown/sourceScanners.js"
 import type { DroppedComponent, MarkdownArtifact } from "@lib/markdown/types.js"
+import { collectStaticScope, staticEstreeValue } from "@lib/markdown/componentHandlers.js"
 import { describeRequiredRole } from "../components/RequiredRole/roles.js"
 import { renderLlmsPageMarkdown } from "../lib/markdown/llms.js"
 import { getPageLanguage, extractFrontmatter, shouldIncludeInLanguageFile } from "../lib/markdown/utils.js"
@@ -686,6 +687,8 @@ export function analyzeSourceMarkdown(
     }
   }
   const imports = staticImports(tree)
+  // The same `export const` and config values the Markdown transform resolves in expressions.
+  const staticScope = collectStaticScope(tree)
   const lines = source.split(/\r?\n/)
   const facts: GroupedFact<SourceFact>[] = []
   const diagnostics: SourceDiagnostic[] = []
@@ -884,8 +887,13 @@ export function analyzeSourceMarkdown(
         const raw = String((node as Node & { value?: unknown }).value ?? "").trim()
         if (!raw || /^\/\*[\s\S]*\*\/$/.test(raw)) return SKIP
         const result = readStaticExpression(expressionFrom(node))
+        const scoped = result.ok
+          ? undefined
+          : staticEstreeValue(expressionFrom(node) as Parameters<typeof staticEstreeValue>[0], staticScope)
         if (result.ok && (typeof result.value === "string" || typeof result.value === "number")) {
           addFact("text", String(result.value), node, undefined, undefined, undefined, true)
+        } else if (typeof scoped === "string") {
+          addFact("text", scoped, node, undefined, undefined, undefined, true)
         } else {
           breakTextGroup(node)
           addDiagnostic(

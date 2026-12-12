@@ -18,7 +18,22 @@ import {
 } from "../../config/data/ccip/utils.js"
 import { TokenMechanism, type CCIPEventEntry, type CCIPSendErrorEntry } from "../../config/data/ccip/types.js"
 import { REPORT_SCHEMA_DEFINITIONS } from "../../features/feeds/components/reportSchemaData.js"
+import { feedPageMarkdown } from "../../features/feeds/components/feedPageMarkdown.js"
+import {
+  REPORT_SCHEMA_TABS_HEADER,
+  reportSchemaPagesFor,
+} from "../../features/data-streams/common/reportSchemaPages.js"
+import { streamsPageMarkdown } from "../../features/streams/components/streamsPageMarkdown.js"
+import { marketPricingRiskMarkdown } from "../../features/feeds/content/marketPricingRiskMarkdown.js"
 import { describeRequiredRole } from "../../components/RequiredRole/roles.js"
+import { VERSIONS } from "../../config/versions/index.js"
+import {
+  projectChangelogSnippet,
+  projectLandingVersionNote,
+  projectLayoutHero,
+  projectTabGrid,
+  projectToolsUtilitiesGrid,
+} from "./landingComponents.js"
 
 type StaticValue = null | boolean | number | string | StaticValue[] | { [key: string]: StaticValue }
 type EstreeNode = {
@@ -36,29 +51,59 @@ type EstreeNode = {
   shorthand?: boolean
   expressions?: EstreeNode[]
   quasis?: { value?: { cooked?: string | null; raw?: string } }[]
+  object?: EstreeNode
+  property?: EstreeNode
+  optional?: boolean
 }
 
 const NON_STATIC = Symbol("non-static")
 
-export function staticEstreeValue(node: EstreeNode | undefined): StaticValue | typeof NON_STATIC {
+/** Values of a page's top-level `export const` declarations, for resolving identifiers in props. */
+export type StaticScope = ReadonlyMap<string, StaticValue>
+
+export function staticEstreeValue(node: EstreeNode | undefined, scope?: StaticScope): StaticValue | typeof NON_STATIC {
   if (!node) return NON_STATIC
+  if (node.type === "Identifier") {
+    return node.name !== undefined && scope?.has(node.name) ? (scope.get(node.name) as StaticValue) : NON_STATIC
+  }
   if (node.type === "Literal") {
     return node.value === null || ["boolean", "number", "string"].includes(typeof node.value)
       ? (node.value as StaticValue)
       : NON_STATIC
   }
-  if (node.type === "TemplateLiteral" && node.expressions?.length === 0 && node.quasis?.length === 1) {
-    return node.quasis[0].value?.cooked ?? node.quasis[0].value?.raw ?? ""
+  if (node.type === "MemberExpression" && !node.optional) {
+    const object = staticEstreeValue(node.object, scope)
+    const key = node.computed
+      ? staticEstreeValue(node.property, scope)
+      : node.property?.type === "Identifier"
+        ? node.property.name
+        : NON_STATIC
+    if (object === NON_STATIC || object === null || typeof object !== "object") return NON_STATIC
+    if (typeof key !== "string" && typeof key !== "number") return NON_STATIC
+    if (Array.isArray(object)) return typeof key === "number" && key in object ? object[key] : NON_STATIC
+    return Object.hasOwn(object, key) ? object[key] : NON_STATIC
+  }
+  if (node.type === "TemplateLiteral") {
+    const quasis = node.quasis ?? []
+    const expressions = node.expressions ?? []
+    if (quasis.length !== expressions.length + 1) return NON_STATIC
+    let value = quasis[0].value?.cooked ?? quasis[0].value?.raw ?? ""
+    for (let i = 0; i < expressions.length; i++) {
+      const part = staticEstreeValue(expressions[i], scope)
+      if (typeof part !== "string" && typeof part !== "number") return NON_STATIC
+      value += String(part) + (quasis[i + 1].value?.cooked ?? quasis[i + 1].value?.raw ?? "")
+    }
+    return value
   }
   if (node.type === "UnaryExpression" && (node.operator === "+" || node.operator === "-")) {
-    const value = staticEstreeValue(node.argument)
+    const value = staticEstreeValue(node.argument, scope)
     return typeof value === "number" ? (node.operator === "-" ? -value : value) : NON_STATIC
   }
   if (node.type === "ArrayExpression") {
     const values: StaticValue[] = []
     for (const element of node.elements || []) {
       if (!element) return NON_STATIC
-      const value = staticEstreeValue(element)
+      const value = staticEstreeValue(element, scope)
       if (value === NON_STATIC) return NON_STATIC
       values.push(value)
     }
@@ -83,7 +128,7 @@ export function staticEstreeValue(node: EstreeNode | undefined): StaticValue | t
               (typeof property.key.value === "string" || typeof property.key.value === "number")
             ? String(property.key.value)
             : undefined
-      const propertyValue = staticEstreeValue(property.value as EstreeNode)
+      const propertyValue = staticEstreeValue(property.value as EstreeNode, scope)
       if (key === undefined || propertyValue === NON_STATIC) return NON_STATIC
       value[key] = propertyValue
     }
@@ -92,7 +137,11 @@ export function staticEstreeValue(node: EstreeNode | undefined): StaticValue | t
   return NON_STATIC
 }
 
-function staticAttribute(node: MdxJsxNode, name: string): StaticValue | typeof NON_STATIC | undefined {
+function staticAttribute(
+  node: MdxJsxNode,
+  name: string,
+  scope?: StaticScope
+): StaticValue | typeof NON_STATIC | undefined {
   const attribute = node.attributes?.find((candidate) => candidate.name === name)
   if (!attribute) return undefined
   const rawValue = attribute.value as unknown
@@ -104,7 +153,102 @@ function staticAttribute(node: MdxJsxNode, name: string): StaticValue | typeof N
       data?: { estree?: { body?: { expression?: EstreeNode }[] } }
     }
   ).data?.estree?.body?.[0]?.expression
-  return staticEstreeValue(expression)
+  return staticEstreeValue(expression, scope)
+}
+
+/**
+ * Plain-data modules that pages import for values they interpolate, such as the current CLI version.
+ * JSON round-tripping turns getters into plain values and drops anything that is not data.
+ */
+const STATIC_IMPORTS: Record<string, Record<string, StaticValue>> = (() => {
+  const versions = { VERSIONS: JSON.parse(JSON.stringify(VERSIONS)) as StaticValue }
+  return { "~/config/versions": versions, "@config/versions": versions, "@config/versions/index.ts": versions }
+})()
+
+/**
+ * Collects the statically evaluable `export const` declarations of an MDX tree, in source order,
+ * so later declarations and component props can refer to earlier ones by name.
+ */
+export function collectStaticScope(tree: Node): Map<string, StaticValue> {
+  const scope = new Map<string, StaticValue>()
+  for (const child of (tree as Parent).children ?? []) {
+    if (child.type !== "mdxjsEsm") continue
+    const program = (child as { data?: { estree?: { body?: EstreeNode[] } } }).data?.estree
+    for (const statement of program?.body ?? []) {
+      if (statement.type === "ImportDeclaration") {
+        const importDeclaration = statement as {
+          source?: EstreeNode
+          specifiers?: (EstreeNode & { imported?: EstreeNode; local?: EstreeNode })[]
+        }
+        const imported = STATIC_IMPORTS[String(importDeclaration.source?.value ?? "")]
+        for (const specifier of importDeclaration.specifiers ?? []) {
+          const name = specifier.type === "ImportSpecifier" ? specifier.imported?.name : undefined
+          if (imported && name && name in imported && specifier.local?.name) {
+            scope.set(specifier.local.name, imported[name])
+          }
+        }
+        continue
+      }
+      const declaration = (statement as { declaration?: EstreeNode & { declarations?: EstreeNode[] } }).declaration
+      if (statement.type !== "ExportNamedDeclaration" || declaration?.type !== "VariableDeclaration") continue
+      for (const declarator of declaration.declarations ?? []) {
+        const id = (declarator as { id?: EstreeNode }).id
+        const value = staticEstreeValue((declarator as { init?: EstreeNode }).init, scope)
+        if (id?.type === "Identifier" && id.name && value !== NON_STATIC) scope.set(id.name, value)
+      }
+    }
+  }
+  return scope
+}
+
+/** All statically known props of a component, or null when any listed prop is dynamic. */
+function staticProps(node: MdxJsxNode, names: string[], scope?: StaticScope): { [key: string]: StaticValue } | null {
+  const props: { [key: string]: StaticValue } = {}
+  for (const name of names) {
+    const value = staticAttribute(node, name, scope)
+    if (value === NON_STATIC) return null
+    if (value !== undefined) props[name] = value
+  }
+  return props
+}
+
+const LANDING_COMPONENT_PROPS: Record<string, string[]> = {
+  LayoutHero: ["title", "description", "buttons"],
+  TabGrid: ["header", "tabs"],
+  ChainAwareTabGrid: ["header", "tabs"],
+  ToolsUtilitiesGrid: ["title", "links"],
+  ChangelogSnippet: ["query"],
+  LandingVersionNote: [],
+}
+
+export function isLandingComponent(name: string | null | undefined): boolean {
+  return !!name && name in LANDING_COMPONENT_PROPS
+}
+
+/** Projects the product landing-page components; see landingComponents.ts. */
+export function handleLandingComponent(
+  node: MdxJsxNode,
+  parent: Parent,
+  index: number,
+  context: ComponentContext
+): number | void {
+  const name = node.name ?? ""
+  const props = staticProps(node, LANDING_COMPONENT_PROPS[name] ?? [], context.staticScope as StaticScope | undefined)
+  if (!props) {
+    console.warn(`Dynamic ${name} props in ${context.mdxAbsPath}`)
+    return dropNode(parent, index)
+  }
+  const replacement =
+    name === "LayoutHero"
+      ? projectLayoutHero(props)
+      : name === "TabGrid" || name === "ChainAwareTabGrid"
+        ? projectTabGrid(props)
+        : name === "ToolsUtilitiesGrid"
+          ? projectToolsUtilitiesGrid(props)
+          : name === "ChangelogSnippet"
+            ? projectChangelogSnippet(props)
+            : projectLandingVersionNote(context.mdxAbsPath)
+  return replaceNode(node, parent, index, replacement)
 }
 
 function dropNode(parent: Parent, index: number): number {
@@ -284,12 +428,41 @@ function nodesToPlainText(nodes: Node[] = []): string {
     .trim()
 }
 
+/**
+ * A card body as inline content for a single list item: paragraphs are joined with spaces, and
+ * inline formatting such as code spans and links is kept rather than flattened to text.
+ */
+function inlineContent(nodes: Node[] = []): Node[] {
+  const parts: Node[][] = []
+  for (const node of nodes) {
+    if (node.type === "paragraph") parts.push([...((node as Parent).children ?? [])])
+    else if (FLOW_TYPES[node.type]) {
+      const text = nodesToPlainText([node])
+      if (text) parts.push([textNode(text)])
+    } else parts.push([node])
+  }
+  const result: Node[] = []
+  for (const part of parts) {
+    if (result.length > 0) result.push(textNode(" "))
+    result.push(...part)
+  }
+  // Collapse source line wrapping inside the text so the item stays on one line.
+  for (const node of result) {
+    if (node.type === "text") (node as Literal).value = String((node as Literal).value).replace(/\s*\n\s*/g, " ")
+  }
+  const first = result[0] as Literal | undefined
+  if (first?.type === "text") first.value = String(first.value).trimStart()
+  const last = result[result.length - 1] as Literal | undefined
+  if (last?.type === "text") last.value = String(last.value).trimEnd()
+  return result
+}
+
 function createDocCardListItem(node: MdxJsxNode): Parent | null {
   const title = getStringAttribute(node, "title")
   if (!title) return null
 
   const href = getStringAttribute(node, "href")
-  const body = nodesToPlainText((node as Parent).children as Node[])
+  const body = inlineContent((node as Parent).children as Node[])
   const paragraphChildren: Node[] = []
 
   if (href) {
@@ -305,8 +478,8 @@ function createDocCardListItem(node: MdxJsxNode): Parent | null {
     } as Parent)
   }
 
-  if (body) {
-    paragraphChildren.push({ type: "text", value: `: ${body}` } as Literal)
+  if (body.length > 0) {
+    paragraphChildren.push({ type: "text", value: ": " } as Literal, ...body)
   }
 
   return {
@@ -588,19 +761,10 @@ export function handleCodeHighlightBlockMulti(
  * @returns New index or void
  */
 export function handleCopyText(node: MdxJsxNode, parent: Parent, index: number): number | void {
-  const textAttr = node.attributes?.find((a) => a.name === "text")
-
-  if (textAttr?.value) {
-    const attrValue = textAttr.value
-    const textValue =
-      typeof attrValue === "string"
-        ? attrValue
-        : typeof attrValue === "object" && attrValue && "value" in attrValue
-          ? attrValue.value
-          : ""
-
-    parent.children[index] = { type: "text", value: textValue } as Literal
-  }
+  const text = staticAttribute(node, "text")
+  if (typeof text !== "string") return dropNode(parent, index)
+  const asCode = staticAttribute(node, "code") === true
+  return replaceNode(node, parent, index, [asCode ? ({ type: "inlineCode", value: text } as Literal) : textNode(text)])
 }
 
 /**
@@ -680,8 +844,9 @@ export function handleDocCard(node: MdxJsxNode, parent: Parent, index: number): 
  */
 export function handleAside(node: MdxJsxNode, parent: Parent, index: number, context: ComponentContext): number | void {
   try {
-    const typeValue = staticAttribute(node, "type")
-    const titleValue = staticAttribute(node, "title")
+    const scope = context.staticScope as StaticScope | undefined
+    const typeValue = staticAttribute(node, "type", scope)
+    const titleValue = staticAttribute(node, "title", scope)
     if (
       typeValue === NON_STATIC ||
       (typeValue !== undefined && typeof typeValue !== "string") ||
@@ -980,9 +1145,12 @@ export function handlePageTabs(node: MdxJsxNode, parent: Parent, index: number):
   const replacement: Node[] = []
   if (showHeader !== false) {
     replacement.push(headingNode(2, typeof headerTitle === "string" ? headerTitle : "Guide Versions"))
-    if (typeof headerDescription === "string" && headerDescription) {
-      replacement.push(paragraphNode([textNode(headerDescription)]))
-    }
+    // Same default as PageTabs.astro.
+    const description =
+      typeof headerDescription === "string"
+        ? headerDescription
+        : "This guide is available in multiple versions. Choose the one that matches your needs."
+    if (description) replacement.push(paragraphNode([textNode(description)]))
   }
   if (links.length > 0) {
     replacement.push({
@@ -1444,8 +1612,93 @@ export function handleFeedPage(
   index: number,
   context: ComponentContext
 ): number | void {
+  const dataFeedType = staticAttribute(node, "dataFeedType")
+  const ecosystem = staticAttribute(node, "ecosystem")
   const tree = context.processor.parse(
-    "Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data."
+    feedPageMarkdown({
+      dataFeedType: typeof dataFeedType === "string" ? dataFeedType : undefined,
+      ecosystem: typeof ecosystem === "string" ? ecosystem : undefined,
+    })
   ) as Parent
+  return replaceNode(node, parent, index, tree.children || [])
+}
+
+export function handleMarketPricingRiskTiers(
+  node: MdxJsxNode,
+  parent: Parent,
+  index: number,
+  context: ComponentContext
+): number | void {
+  const product = staticAttribute(node, "product")
+  if (product !== undefined && product !== "feeds" && product !== "streams") return dropNode(parent, index)
+  const tree = context.processor.parse(marketPricingRiskMarkdown(product)) as Parent
+  return replaceNode(node, parent, index, tree.children || [])
+}
+
+export function handleStreamsPage(
+  node: MdxJsxNode,
+  parent: Parent,
+  index: number,
+  context: ComponentContext
+): number | void {
+  const ecosystem = staticAttribute(node, "ecosystem")
+  const tree = context.processor.parse(
+    streamsPageMarkdown({ ecosystem: typeof ecosystem === "string" ? ecosystem : undefined })
+  ) as Parent
+  return replaceNode(node, parent, index, tree.children || [])
+}
+
+/** ReportSchemaTabs: the PageTabs list of report schema pages. */
+export function handleReportSchemaTabs(
+  node: MdxJsxNode,
+  parent: Parent,
+  index: number,
+  context: ComponentContext
+): number | void {
+  const contentPath = context.mdxAbsPath.split(`${path.sep}content${path.sep}`).pop() ?? ""
+  const pagePath = `/${contentPath.replace(/\\/g, "/").replace(/(\/index)?\.mdx?$/, "")}`
+  return replaceNode(node, parent, index, [
+    headingNode(2, REPORT_SCHEMA_TABS_HEADER.title),
+    paragraphNode([textNode(REPORT_SCHEMA_TABS_HEADER.description)]),
+    {
+      type: "list",
+      ordered: false,
+      spread: false,
+      children: reportSchemaPagesFor(pagePath).map(
+        ({ name, url }) =>
+          ({ type: "listItem", spread: false, children: [paragraphNode([linkNode(name, url)])] }) as Parent
+      ),
+    } as Parent,
+  ])
+}
+
+/**
+ * Components whose rendered content is fixed copy, projected as MDX. Keep each entry in sync with
+ * its component.
+ */
+const STATIC_COMPONENT_MARKDOWN: Record<string, () => string> = {
+  // src/components/DownloadButton.tsx
+  DownloadButton: () =>
+    `[Download the CRE CLI from GitHub Releases](https://github.com/smartcontractkit/cre-cli/releases/tag/${VERSIONS["cre-cli"].LATEST})`,
+  // src/features/resources/components/DeveloperCommunicationsCallout.astro
+  DeveloperCommunicationsCallout:
+    () => `**Subscribe to the latest Chainlink Developer news** using the newsletter form on the [Developer Communications](https://docs.chain.link/resources/developer-communications) page.
+
+### 微信中文开发者社区 (WeChat Chinese Developer Community)
+
+[https://u.wechat.com/MFfVjWlXvRIvwy5_hxFgvaE](https://u.wechat.com/MFfVjWlXvRIvwy5_hxFgvaE)`,
+}
+
+export function isStaticMarkdownComponent(name: string | null | undefined): boolean {
+  return !!name && Object.hasOwn(STATIC_COMPONENT_MARKDOWN, name)
+}
+
+export function handleStaticMarkdownComponent(
+  node: MdxJsxNode,
+  parent: Parent,
+  index: number,
+  context: ComponentContext
+): number | void {
+  const tree = context.processor.parse(STATIC_COMPONENT_MARKDOWN[node.name ?? ""]()) as Parent
   return replaceNode(node, parent, index, tree.children || [])
 }
