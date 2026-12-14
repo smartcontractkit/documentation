@@ -2,7 +2,8 @@
 /**
  * Interactive diagram: the inbound limit on the destination token pool should be 10% higher than the outbound limit
  * on the source pool. It plays the same two transfers from Chain A to Chain B in two lanes at once, one with the
- * inbound limit 10% higher and one with it equal to the outbound limit, with pause, resume and reset.
+ * inbound limit 10% higher and one with it equal to the outbound limit, with pause, resume and reset. The transfers
+ * wait at a finality line and cross it together. On phones the lanes stay side by side, with shorter labels.
  * Usage in MDX: import RateLimitHeadroom from "@features/ccip/components/rate-limit-headroom/RateLimitHeadroom.astro"
  * then <RateLimitHeadroom>…literal Markdown fallback…</RateLimitHeadroom>. It takes no props and can be used more
  * than once on a page. The fallback is hidden on screen and kept for print, Copy page and the TXT export.
@@ -12,118 +13,154 @@ import { viewAt } from "./rateLimitHeadroom.ts"
 const uid = `rlh-${Math.random().toString(36).slice(2, 10)}`
 const view = viewAt("idle", 0)
 const height = (px: number) => `height: ${px}px`
-const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
+const NAMES = { ten: ["Inbound 10% higher", "10% higher"], same: ["Inbound same as outbound", "Same as outbound"] }
 ---
 
-<ccip-rate-limit-headroom class="rlh" role="group" aria-labelledby={`${uid}-title`} data-copy-exclude data-run="idle">
-  <p class="rlh-title" id={`${uid}-title`}>
-    The inbound limit on Chain B's token pool (destination) should be 10% higher than the outbound limit on Chain A's
-    token pool (source).
-  </p>
+<ccip-rate-limit-headroom
+  class="rlh"
+  role="group"
+  aria-labelledby={`${uid}-title`}
+  data-copy-exclude
+  data-run="idle"
+  data-pre="false"
+  data-final="false"
+>
+  <div class="rlh-body">
+    <p class="rlh-title" id={`${uid}-title`}>
+      The inbound limit on Chain B's token pool (destination) should be 10% higher than the outbound limit on Chain A's
+      token pool (source).
+    </p>
 
-  <div class="rlh-controls">
-    <span class="rlh-clock" data-part="clock">{view.clock}</span>
-    <div class="rlh-playback">
-      <button type="button" class="rlh-main" data-part="main" aria-label={view.button.name} title={view.button.tip}>
-        <span class="rlh-main-label" data-part="main-label">{view.button.label}</span>
-        <svg class="rlh-icon rlh-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-          <rect x="3.5" y="2.5" width="3" height="11" rx="1"></rect>
-          <rect x="9.5" y="2.5" width="3" height="11" rx="1"></rect>
-        </svg>
-        <svg class="rlh-icon rlh-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-          <path d="M4.5 2.5 12.5 8 4.5 13.5Z"></path>
-        </svg>
-      </button>
-      <button type="button" class="rlh-reset" data-part="reset" aria-label="Reset" title="Reset">
-        <svg class="rlh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-          <rect x="3.5" y="3.5" width="9" height="9" rx="1.5"></rect>
-        </svg>
-      </button>
+    <div class="rlh-controls">
+      <span class="rlh-clock" data-part="clock">{view.clock}</span>
+      <div class="rlh-playback">
+        <button type="button" class="rlh-main" data-part="main" aria-label={view.button.name} title={view.button.tip}>
+          <span class="rlh-main-label" data-part="main-label">{view.button.label}</span>
+          <svg
+            class="rlh-icon rlh-pause"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="3.5" y="2.5" width="3" height="11" rx="1"></rect>
+            <rect x="9.5" y="2.5" width="3" height="11" rx="1"></rect>
+          </svg>
+          <svg
+            class="rlh-icon rlh-play"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M4.5 2.5 12.5 8 4.5 13.5Z"></path>
+          </svg>
+        </button>
+        <button type="button" class="rlh-reset" data-part="reset" aria-label="Reset" title="Reset">
+          <svg class="rlh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+            <rect x="3.5" y="3.5" width="9" height="9" rx="1.5"></rect>
+          </svg>
+        </button>
+      </div>
     </div>
-  </div>
 
-  <div class="rlh-lanes">
-    {
-      view.lanes.map((lane) => (
-        <div class="rlh-lane" role="group" aria-labelledby={`${uid}-${lane.mode}`}>
-          <p class="rlh-lane-name" id={`${uid}-${lane.mode}`}>
-            {NAMES[lane.mode]}
-          </p>
-          <div class="rlh-stage">
-            <div class="rlh-band">
-              <span class="rlh-band-name">Chain A token pool</span>
-              <div class="rlh-bucket" style={height(lane.outA.height)}>
-                <div class="rlh-liquid" data-part={`${lane.mode}-outA-liquid`} style={height(lane.outA.liquid)} />
-              </div>
-              <div class="rlh-text">
-                <span class="rlh-label">Outbound to Chain B</span>
-                <span class="rlh-amount" data-part={`${lane.mode}-outA-amount`}>
-                  {lane.outA.amount}
+    <div class="rlh-lanes">
+      {
+        view.lanes.map((lane) => (
+          <div class="rlh-lane" role="group" aria-labelledby={`${uid}-${lane.mode}`}>
+            <p class="rlh-lane-name" id={`${uid}-${lane.mode}`}>
+              <span class="rlh-wide">{NAMES[lane.mode][0]}</span>
+              <span class="rlh-narrow">{NAMES[lane.mode][1]}</span>
+            </p>
+            <div class="rlh-stage">
+              <div class="rlh-band">
+                <span class="rlh-band-name">
+                  Chain A<span class="rlh-wide"> token pool</span>
                 </span>
-                <span class="rlh-rate" data-part={`${lane.mode}-outA-rate`} data-refilling="false">
-                  +1,000/s
-                </span>
+                <div class="rlh-bucket" style={height(lane.outA.height)}>
+                  <div class="rlh-liquid" data-part={`${lane.mode}-outA-liquid`} style={height(lane.outA.liquid)} />
+                </div>
+                <div class="rlh-text">
+                  <span class="rlh-label">
+                    Outbound<span class="rlh-wide"> to Chain B</span>
+                  </span>
+                  <span class="rlh-amount" data-part={`${lane.mode}-outA-amount`}>
+                    {lane.outA.amount}
+                  </span>
+                  <span class="rlh-rate" data-part={`${lane.mode}-outA-rate`} data-refilling="false">
+                    +1,000/s
+                  </span>
+                </div>
               </div>
+              <svg class="rlh-arrow" viewBox="0 0 10 132" width="10" height="132" aria-hidden="true" focusable="false">
+                <path class="rlh-arrow-line" d="M5 0V122" />
+                <path class="rlh-arrow-head" d="M0 122H10L5 132Z" />
+              </svg>
+              <div class="rlh-final">
+                <span>Finality</span>
+              </div>
+              <div class="rlh-band">
+                <span class="rlh-band-name">
+                  Chain B<span class="rlh-wide"> token pool</span>
+                </span>
+                <div class="rlh-bucket" style={height(lane.inB.height)}>
+                  <div class="rlh-liquid" data-part={`${lane.mode}-inB-liquid`} style={height(lane.inB.liquid)} />
+                  {lane.mode === "ten" && <div class="rlh-slice" />}
+                </div>
+                <div class="rlh-text">
+                  <span class="rlh-label">
+                    Inbound<span class="rlh-wide"> from Chain A</span>
+                  </span>
+                  <span class="rlh-amount" data-part={`${lane.mode}-inB-amount`}>
+                    {lane.inB.amount}
+                  </span>
+                  <span class="rlh-rate" data-part={`${lane.mode}-inB-rate`} data-refilling="false">
+                    {lane.rateB}
+                  </span>
+                  {lane.mode === "ten" && <span class="rlh-extra">+10%</span>}
+                </div>
+              </div>
+              {lane.transfers.map((transfer, index) => (
+                <span
+                  class="rlh-transfer"
+                  data-part={`${lane.mode}-transfer-${index}`}
+                  data-state={transfer.state}
+                  style={`top: ${transfer.top}px; opacity: ${transfer.opacity}`}
+                  hidden={transfer.hidden}
+                >
+                  <svg class="rlh-mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false">
+                    <circle cx="10" cy="10" r="10" />
+                    <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
+                    <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
+                  </svg>
+                  {transfer.amount}
+                </span>
+              ))}
             </div>
-            <svg class="rlh-arrow" viewBox="0 0 10 94" width="10" height="94" aria-hidden="true" focusable="false">
-              <path class="rlh-arrow-line" d="M5 0V84" />
-              <path class="rlh-arrow-head" d="M0 84H10L5 94Z" />
-            </svg>
-            <div class="rlh-band">
-              <span class="rlh-band-name">Chain B token pool</span>
-              <div class="rlh-bucket" style={height(lane.inB.height)}>
-                <div class="rlh-liquid" data-part={`${lane.mode}-inB-liquid`} style={height(lane.inB.liquid)} />
-                {lane.mode === "ten" && <div class="rlh-slice" />}
-              </div>
-              <div class="rlh-text">
-                <span class="rlh-label">Inbound from Chain A</span>
-                <span class="rlh-amount" data-part={`${lane.mode}-inB-amount`}>
-                  {lane.inB.amount}
-                </span>
-                <span class="rlh-rate" data-part={`${lane.mode}-inB-rate`} data-refilling="false">
-                  {lane.rateB}
-                </span>
-                {lane.mode === "ten" && <span class="rlh-extra">+10%</span>}
-              </div>
-            </div>
-            {lane.transfers.map((transfer, index) => (
-              <span
-                class="rlh-transfer"
-                data-part={`${lane.mode}-transfer-${index}`}
-                data-state={transfer.state}
-                style={`top: ${transfer.top}px; opacity: ${transfer.opacity}`}
-                hidden={transfer.hidden}
-              >
-                <svg class="rlh-mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false">
-                  <circle cx="10" cy="10" r="10" />
-                  <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
-                  <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
-                </svg>
-                {transfer.amount}
-              </span>
-            ))}
+            <p class="rlh-result" data-part={`${lane.mode}-result`} data-state={lane.result.state} aria-live="polite">
+              <svg class="rlh-mark" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+                <circle cx="10" cy="10" r="10" />
+                <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
+                <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
+              </svg>
+              <span data-part={`${lane.mode}-result-text`}>{lane.result.text}</span>
+            </p>
           </div>
-          <p class="rlh-result" data-part={`${lane.mode}-result`} data-state={lane.result.state} aria-live="polite">
-            <svg class="rlh-mark" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
-              <circle cx="10" cy="10" r="10" />
-              <path data-glyph="check" d="M6 10.5l2.75 2.75L14 7.75" />
-              <path data-glyph="cross" d="M7 7l6 6M13 7l-6 6" />
-            </svg>
-            <span data-part={`${lane.mode}-result-text`}>{lane.result.text}</span>
-          </p>
-        </div>
-      ))
-    }
-  </div>
+        ))
+      }
+    </div>
 
-  <div class="rlh-status" role="status" aria-live="polite" aria-atomic="true">
-    <svg class="rlh-status-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-      <circle class="rlh-status-dot" cx="10" cy="10" r="10"></circle>
-      <g data-glyph="info"><path d="M10 9v5"></path><circle cx="10" cy="6" r="1.25"></circle></g>
-    </svg>
-    <div class="rlh-status-body">
-      <p class="rlh-status-title" data-part="status-title">{view.status.title}</p>
-      <p class="rlh-status-detail" data-part="status-detail">{view.status.detail}</p>
+    <div class="rlh-status" role="status" aria-live="polite" aria-atomic="true">
+      <svg class="rlh-status-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+        <circle class="rlh-status-dot" cx="10" cy="10" r="10"></circle>
+        <g data-glyph="info"><path d="M10 9v5"></path><circle cx="10" cy="6" r="1.25"></circle></g>
+      </svg>
+      <div class="rlh-status-body">
+        <p class="rlh-status-title" data-part="status-title">{view.status.title}</p>
+        <p class="rlh-status-detail" data-part="status-detail">{view.status.detail}</p>
+      </div>
     </div>
   </div>
 </ccip-rate-limit-headroom>
@@ -144,10 +181,7 @@ const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
     --rlh-ok: var(--green-700, #267e46);
     --rlh-fail: var(--red-700, #b91c1c);
     container: rlh / inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 24px;
+    display: block;
     border: 1px solid var(--border, #e4e8ed);
     border-radius: 4px;
     background: var(--background, #ffffff);
@@ -161,6 +195,14 @@ const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
     --rlh-transfer: var(--progress, #001a62);
     --rlh-ok: var(--green-300, #95e5b0);
     --rlh-fail: var(--red-300, #fca5a5);
+  }
+
+  /* The padding sits on an inner box, so phones can shrink it: a container query can't style its own container. */
+  .rlh-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
   }
 
   .rlh-title {
@@ -301,7 +343,17 @@ const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
     line-height: 20px;
   }
 
-  /* Stage: two token pool bands, 144 px tall, 96 px apart. Transfers move in its coordinates. */
+  /* Phones show the short form of a name or label. */
+  .rlh-wide,
+  .rlh-narrow {
+    font: inherit;
+  }
+
+  .rlh-narrow {
+    display: none;
+  }
+
+  /* Stage: two token pool bands, 144 px tall, 134 px apart. Transfers move in its coordinates. */
   .rlh-stage {
     position: relative;
     padding-top: 10px;
@@ -355,6 +407,11 @@ const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
     border-top: 2px solid var(--brand, #0847f7);
     background: var(--blue-200, #c1dbff);
     transition: height 400ms ease-out;
+  }
+
+  /* Replay shows full buckets at once, for the whole second before the first send. */
+  .rlh[data-pre="true"] .rlh-liquid {
+    transition: none;
   }
 
   .rlh-slice {
@@ -423,6 +480,30 @@ const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
 
   .rlh-arrow-head {
     fill: var(--muted-foreground, #6c7585);
+  }
+
+  /* Finality: transfers wait just above this line until Chain A finalizes both, then it turns solid and they cross. */
+  .rlh-final {
+    position: absolute;
+    top: 242px;
+    right: 0;
+    left: 0;
+    border-top: 1px dashed var(--muted-foreground, #6c7585);
+  }
+
+  .rlh[data-final="true"] .rlh-final {
+    border-top-style: solid;
+  }
+
+  .rlh-final span {
+    position: absolute;
+    right: 0;
+    bottom: 3px;
+    color: var(--muted-foreground, #6c7585);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+    white-space: nowrap;
   }
 
   .rlh-transfer {
@@ -577,10 +658,96 @@ const NAMES = { ten: "Inbound 10% higher", same: "Inbound same as outbound" }
     color: var(--color-text-primary, #4e5560);
   }
 
-  /* Narrow screens: the lanes stack, 10% higher first. */
-  @container rlh (max-width: 571px) {
+  /*
+   * Phones: the lanes stay side by side, with short labels, 40 px buckets and 72 px transfers. The vertical geometry
+   * doesn't change. The switch is the old one: 571 px of content inside the 24 px padding.
+   */
+  @container rlh (max-width: 619px) {
+    .rlh-body {
+      padding: 16px;
+    }
+
+    .rlh-title {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
     .rlh-lanes {
-      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .rlh-wide {
+      display: none;
+    }
+
+    .rlh-narrow {
+      display: inline;
+    }
+
+    .rlh-band {
+      gap: 16px;
+      padding-left: 16px;
+    }
+
+    .rlh-band-name {
+      left: 66px;
+    }
+
+    .rlh-bucket {
+      width: 40px;
+    }
+
+    .rlh-amount {
+      font-size: clamp(14px, 5cqi, 16px); /* 16px down to a 322 px box, 14.3px at 288 */
+      line-height: 24px;
+    }
+
+    .rlh-arrow {
+      margin-left: 32px;
+    }
+
+    .rlh-transfer {
+      left: 1px;
+      width: 72px;
+    }
+
+    .rlh-result {
+      min-height: 54px;
+    }
+
+    .rlh-status {
+      min-height: 150px;
+    }
+  }
+
+  /* 360 px phones: less padding, so each lane keeps about 148 px. */
+  @container rlh (max-width: 338px) {
+    .rlh-body {
+      padding: 10px;
+    }
+
+    .rlh-lanes {
+      gap: 8px;
+    }
+  }
+
+  /* 320 px phones: a tighter gap beside the bucket. The transfers then pass "Chain B", so the name stays on top. */
+  @container rlh (max-width: 322px) {
+    .rlh-band {
+      gap: 6px;
+    }
+
+    .rlh-band-name {
+      left: 56px;
+      z-index: 2;
+    }
+
+    .rlh-result {
+      min-height: 72px;
+    }
+
+    .rlh-status {
+      min-height: 170px;
     }
   }
 

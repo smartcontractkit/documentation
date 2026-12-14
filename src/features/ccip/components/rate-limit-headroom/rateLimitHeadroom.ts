@@ -4,10 +4,11 @@
  *
  * The A → B lane plays twice on one clock: once with Chain B's inbound limit 10% higher, once with it equal to Chain
  * A's outbound limit. Chain A's pool spends its outbound bucket when a transfer is sent; Chain B's pool spends its
- * inbound bucket when Chain B executes it. Chain A finalizes both transfers at once, so they reach Chain B closer
- * together than they left Chain A. Checked against chainlink-ccip contracts-ccip-v2.0.0 (TokenPool, RateLimiter): a
- * bucket refills at `rate` up to `capacity`, and a transfer larger than what it holds is rejected and consumes
- * nothing. "10% higher" raises capacity and rate, like the deployment tooling's 1.1x.
+ * inbound bucket when Chain B executes it. Both transfers wait for Chain A's finality and leave together, so Chain B
+ * executes them 1 second apart, though Chain A sent them 8 seconds apart. Checked against chainlink-ccip
+ * contracts-ccip-v2.0.0 (TokenPool, RateLimiter): a bucket refills at `rate` up to `capacity`, and a transfer larger
+ * than what it holds is rejected and consumes nothing. "10% higher" raises capacity and rate, like the deployment
+ * tooling's 1.1x.
  */
 
 type Mode = "ten" | "same"
@@ -36,8 +37,6 @@ interface Transfer {
 }
 
 interface Scene {
-  t: number
-  ms: number
   outbound: Bucket
   inbound: Bucket
   transfers: (Transfer | null)[]
@@ -53,17 +52,24 @@ const INBOUND: Record<Mode, Limit> = {
 /** `t`: Chain A sends it. `exec`: Chain B executes it. In simulated seconds. */
 const SENDS: Send[] = [
   { t: 0, exec: 10, amount: 100_000 },
-  { t: 8, exec: 14, amount: 8_000 },
+  { t: 8, exec: 11, amount: 8_000 },
 ]
-const END_T = 14
-const MS_PER_S = 600 // 14 simulated seconds play in 8.4 s
-const END_MS = END_T * MS_PER_S + 700 // the last frame holds 0.7 s before Replay shows
+const FINAL_T = 9 // Chain A finalizes both transfers, and they leave for Chain B together
+const END_T = 11
+const PRE_MS = 1_000 // after Play or Replay, the buckets stay full for 1 s before the first send
+const MS_PER_S = 600 // until finality, 9 simulated seconds play in 5.4 s
+const SLOW_MS_PER_S = 1_500 // after it, slow motion: the 1 s between the two executions plays as 1.5 s
+const FINAL_MS = PRE_MS + FINAL_T * MS_PER_S
+const END_MS = FINAL_MS + (END_T - FINAL_T) * SLOW_MS_PER_S + 700 // the last frame holds 0.7 s before Replay shows
 const GUARD_MS = 400 // Play splits into pause and reset under the pointer, so they ignore clicks right after it
 
-// Drawing, in px: a bucket holds 1 px per 1,000 tokens; transfers move in stage coordinates.
+// Drawing, in px: a bucket holds 1 px per 1,000 tokens; transfers move in stage coordinates. A transfer appears just
+// below Chain A's band and waits above the finality line, DOCK - V * (exec - FINAL_T), until Chain A finalizes it.
+// Then it moves on at the same speed V as before, so Chain B executes the two of them exactly 1 s apart.
 const PX_PER_TOKEN = 0.001
-const SPAWN = 160 // a transfer leaves just below Chain A's band,
-const DOCK = 212 // reaches Chain B's band when Chain B executes it,
+const SPAWN = 160
+const V = 36 // px per simulated second, for both transfers
+const DOCK = 250 // reaches Chain B's band when Chain B executes it,
 const SINK = 34 // and sinks into the bucket if it lands
 const SINK_MS = 500
 const BUMP_MS = 320 // a failed transfer bumps the bucket and stays put
@@ -84,25 +90,34 @@ const smooth = (p: number) => {
   return x * x * (3 - 2 * x)
 }
 
+/** Simulated seconds `ms` after Play: -1 during the pre-roll, then normal speed until finality, then slow motion. */
+function simT(ms: number) {
+  if (ms < PRE_MS) return -1
+  if (ms <= FINAL_MS) return (ms - PRE_MS) / MS_PER_S
+  return Math.min(END_T, FINAL_T + (ms - FINAL_MS) / SLOW_MS_PER_S)
+}
+
+/** Real ms after Play at simulated second t. */
+const msAt = (t: number) => (t <= FINAL_T ? PRE_MS + t * MS_PER_S : FINAL_MS + (t - FINAL_T) * SLOW_MS_PER_S)
+
 function take(bucket: Bucket, amount: number, t: number): Bucket | null {
   const available = level(bucket, t)
   return amount <= available ? { ...bucket, tokens: available - amount, at: t } : null
 }
 
-/** One lane `ms` after Play. Before Play, pass ms < 0. */
-function sceneAt(mode: Mode, ms: number): Scene {
-  const t = Math.max(0, Math.min(END_T, ms / MS_PER_S))
+/** One lane at simulated second t. Before Play and during the pre-roll, pass t = -1. */
+function sceneAt(mode: Mode, t: number): Scene {
   let outbound = full(OUTBOUND)
   let inbound = full(INBOUND[mode])
   const transfers = SENDS.map((send): Transfer | null => {
-    if (ms < 0 || send.t > t) return null
+    if (send.t > t) return null
     outbound = take(outbound, send.amount, send.t) ?? outbound
     if (send.exec > t) return { send, state: "flight" }
     const landed = take(inbound, send.amount, send.exec)
     inbound = landed ?? inbound
     return { send, state: landed ? "ok" : "fail" }
   })
-  return { t, ms, outbound, inbound, transfers }
+  return { outbound, inbound, transfers }
 }
 
 /** The shared status. Both lanes run the same steps; only their endings differ, and each lane shows its own. */
@@ -117,7 +132,7 @@ function statusOf(t: number, started: boolean) {
     return {
       title: "Chain B has less time to refill than Chain A",
       detail:
-        "Chain A sent the transfers 8 seconds apart and finalized both at once, so Chain B executes them only 4 seconds apart.",
+        "Chain A sent the transfers 8 seconds apart and finalized both at once, so Chain B executes them only 1 second apart.",
     }
   }
   if (t >= SENDS[0].exec) {
@@ -143,21 +158,22 @@ function bucketView(bucket: Bucket, t: number) {
   const tokens = level(bucket, t)
   return {
     height: round(bucket.capacity * PX_PER_TOKEN + 2), // plus the 2 px bottom border
-    liquid: round(tokens * PX_PER_TOKEN),
+    liquid: Math.round(tokens * PX_PER_TOKEN * 2) / 2, // 0.5 px steps, so the 400 ms height transition can finish
     amount: format(tokens),
     refilling: tokens < bucket.capacity,
   }
 }
 
-function transferView(transfer: Transfer | null, scene: Scene, index: number) {
+function transferView(transfer: Transfer | null, t: number, ms: number, index: number) {
   const amount = format(SENDS[index].amount)
   if (!transfer) return { amount, hidden: true, top: SPAWN, opacity: 1, state: "flight" }
   const { send, state } = transfer
-  const since = scene.ms - send.exec * MS_PER_S // ms since Chain B executed it
   if (state === "flight") {
-    const top = SPAWN + ((DOCK - SPAWN) * (scene.t - send.t)) / (send.exec - send.t)
+    const slot = DOCK - V * (send.exec - FINAL_T)
+    const top = t < FINAL_T ? Math.min(slot, SPAWN + V * (t - send.t)) : slot + V * (t - FINAL_T)
     return { amount, hidden: false, top: round(top), opacity: 1, state }
   }
+  const since = ms - msAt(send.exec) // real ms since Chain B executed it
   if (state === "ok") {
     const sunk = smooth(since / SINK_MS)
     return { amount, hidden: sunk >= 1, top: round(DOCK + SINK * sunk), opacity: round(1 - sunk), state }
@@ -167,32 +183,35 @@ function transferView(transfer: Transfer | null, scene: Scene, index: number) {
 }
 
 /** A lane's ending, once Chain B has executed the 8,000. */
-function resultOf(scene: Scene) {
+function resultOf(scene: Scene, t: number) {
   const last = scene.transfers[SENDS.length - 1]
   if (!last || last.state === "flight") return { state: "", text: "" }
   return last.state === "ok"
-    ? { state: "ok", text: `Both transfers land, with ${format(level(scene.inbound, scene.t))} to spare` }
+    ? { state: "ok", text: `Both transfers land, with ${format(level(scene.inbound, t))} to spare` }
     : { state: "fail", text: "The 8,000 fails.\nSomeone has to execute it manually." }
 }
 
 /** Everything the diagram shows for a run and time. The server render and the element both use it. */
 export function viewAt(run: Run, ms: number) {
   const started = run !== "idle"
+  const t = started ? simT(ms) : -1
+  const at = Math.max(0, t)
   const lanes = LANES.map((mode) => {
-    const scene = sceneAt(mode, started ? ms : -1)
+    const scene = sceneAt(mode, t)
     return {
       mode,
-      outA: bucketView(scene.outbound, scene.t),
-      inB: bucketView(scene.inbound, scene.t),
+      outA: bucketView(scene.outbound, at),
+      inB: bucketView(scene.inbound, at),
       rateB: `+${format(INBOUND[mode].rate)}/s`,
-      transfers: scene.transfers.map((transfer, index) => transferView(transfer, scene, index)),
-      result: resultOf(scene),
+      transfers: scene.transfers.map((transfer, index) => transferView(transfer, t, ms, index)),
+      result: resultOf(scene, at),
     }
   })
-  const t = Math.max(0, Math.min(END_T, ms / MS_PER_S))
   return {
     lanes,
-    clock: started ? `t = ${Math.floor(t + 1e-6)} s` : "",
+    pre: started && ms < PRE_MS,
+    final: t >= FINAL_T,
+    clock: started ? `t = ${Math.floor(at + 1e-6)} s` : "",
     status: statusOf(t, started),
     button: BUTTON[run],
   }
@@ -307,6 +326,8 @@ export function defineRateLimitHeadroom() {
     private render() {
       const view = viewAt(this.run, this.ms)
       write(this, "data-run", this.run)
+      write(this, "data-pre", String(view.pre))
+      write(this, "data-final", String(view.final))
       for (const lane of view.lanes) {
         for (const key of ["outA", "inB"] as const) {
           const id = `${lane.mode}-${key}`

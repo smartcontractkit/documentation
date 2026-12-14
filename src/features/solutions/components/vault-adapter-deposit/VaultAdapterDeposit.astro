@@ -1,8 +1,9 @@
 ---
 /**
  * Diagram: one deposit from a user's wallet on a source chain into an ERC-4626 vault on the hub chain,
- * with or without the Cross-Chain Vault Adapter. One toggle swaps the hub-chain card: the adapter, or
- * the user's own wallet with a network switch, hub gas and four more signatures. Everything else stays put.
+ * with or without the Cross-Chain Vault Adapter. One toggle swaps the hub-chain card (the adapter, or
+ * the user's own wallet with a network switch, hub gas and signatures 3 to 6), the second signature
+ * ("Send message" or "Send asset") and what the out arrow carries. Everything else stays put.
  *
  * Usage in MDX:
  *   import VaultAdapterDeposit from "@features/solutions/components/vault-adapter-deposit/VaultAdapterDeposit.astro"
@@ -35,8 +36,13 @@ const ARROWS = {
   },
 }
 
-const SOURCE_TAGS = ["Approve asset", "Send asset"]
-const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
+// The user's signatures, numbered in order. Only the second source step differs between the routes.
+const SOURCE_TAGS = [
+  { step: 1, text: "Approve asset" },
+  { step: 2, text: "Send message", route: "with" },
+  { step: 2, text: "Send asset", route: "without" },
+]
+const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"] // steps 3 to 6
 ---
 
 <vault-adapter-deposit class="vad" role="group" aria-labelledby={`${uid}-title`} data-route="with">
@@ -67,12 +73,10 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
           </p>
           <div class="vad-tags" role="list" aria-label="Signatures on the source chain">
             {
-              SOURCE_TAGS.map((tag) => (
-                <span class="vad-tag" role="listitem">
-                  <svg class="vad-pen" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
-                    <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5zM9.5 4l2.5 2.5" />
-                  </svg>
-                  {tag}
+              SOURCE_TAGS.map(({ step, text, route }) => (
+                <span class="vad-tag" role="listitem" data-route-only={route} hidden={route === "without"}>
+                  <span class="vad-step">{step}</span>
+                  {text}
                 </span>
               ))
             }
@@ -81,7 +85,8 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
       </div>
 
       <div class="vad-ccip">
-        <p class="vad-arrow-label" aria-hidden="true">
+        <p class="vad-arrow-label vad-label-step" aria-hidden="true">
+          <span class="vad-step">2</span>
           <span data-route-only="with">Asset + payload</span>
           <span data-route-only="without" hidden>Asset</span>
         </p>
@@ -139,11 +144,9 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
           </p>
           <div class="vad-tags" role="list" aria-label="Signatures on the hub chain">
             {
-              HUB_TAGS.map((tag) => (
+              HUB_TAGS.map((tag, index) => (
                 <span class="vad-tag" role="listitem">
-                  <svg class="vad-pen" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
-                    <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5zM9.5 4l2.5 2.5" />
-                  </svg>
+                  <span class="vad-step">{index + 3}</span>
                   {tag}
                 </span>
               ))
@@ -152,30 +155,48 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
         </div>
 
         <div class="vad-flow">
-          <div
-            class="vad-arrow"
-            role="img"
-            aria-label={ARROWS.deposit.with}
-            data-label-with={ARROWS.deposit.with}
-            data-label-without={ARROWS.deposit.without}
-          >
-            <span class="vad-arrow-line"></span>
-            <svg class="vad-arrow-head" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-              <path d="M0 0 L10 5 L0 10 Z"></path>
-            </svg>
+          <p class="vad-arrow-label" aria-hidden="true">Asset</p>
+          <div class="vad-flow-arrows">
+            <div
+              class="vad-arrow"
+              role="img"
+              aria-label={ARROWS.deposit.with}
+              data-label-with={ARROWS.deposit.with}
+              data-label-without={ARROWS.deposit.without}
+            >
+              <span class="vad-arrow-line"></span>
+              <svg
+                class="vad-arrow-head"
+                viewBox="0 0 10 10"
+                width="10"
+                height="10"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M0 0 L10 5 L0 10 Z"></path>
+              </svg>
+            </div>
+            <div
+              class="vad-arrow vad-back"
+              role="img"
+              aria-label={ARROWS.shares.with}
+              data-label-with={ARROWS.shares.with}
+              data-label-without={ARROWS.shares.without}
+            >
+              <svg
+                class="vad-arrow-head"
+                viewBox="0 0 10 10"
+                width="10"
+                height="10"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M10 0 L0 5 L10 10 Z"></path>
+              </svg>
+              <span class="vad-arrow-line"></span>
+            </div>
           </div>
-          <div
-            class="vad-arrow vad-back"
-            role="img"
-            aria-label={ARROWS.shares.with}
-            data-label-with={ARROWS.shares.with}
-            data-label-without={ARROWS.shares.without}
-          >
-            <svg class="vad-arrow-head" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-              <path d="M10 0 L0 5 L10 10 Z"></path>
-            </svg>
-            <span class="vad-arrow-line"></span>
-          </div>
+          <p class="vad-arrow-label" aria-hidden="true">Shares</p>
         </div>
 
         <div class="vad-card vad-vault">
@@ -213,7 +234,8 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     </div>
 
     <p class="vad-note">
-      Signature counts apply when shares return to the source chain and CCIP fees are paid in the native gas token.
+      Signature counts apply when shares return to the source chain and CCIP fees are paid in the native gas token.<br
+      />A return requires the vault's share token to be a CCIP cross-chain token on both chains.
     </p>
   </div>
 
@@ -410,6 +432,7 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     color: var(--color-text-primary, #4e5560);
     font-size: 13px;
     line-height: 18px;
+    text-wrap: pretty;
   }
 
   .vad-vault-kind {
@@ -419,8 +442,7 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     white-space: nowrap;
   }
 
-  .vad-ico,
-  .vad-pen {
+  .vad-ico {
     display: block;
     flex: none;
     margin: 0;
@@ -431,11 +453,7 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     stroke-linejoin: round;
   }
 
-  .vad-pen {
-    stroke-width: 1.6;
-  }
-
-  /* The user's signatures: the only brand-blue marks on the map. */
+  /* The user's signatures, numbered in order: the only brand-blue marks on the map. */
   .vad-tags {
     display: flex;
     flex-direction: column;
@@ -446,10 +464,10 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
   .vad-tag {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     box-sizing: border-box;
     height: 24px;
-    padding: 0 8px;
+    padding: 0 8px 0 4px;
     border: 1px solid var(--brand, #0847f7);
     border-radius: 12px;
     background: var(--background, #ffffff);
@@ -459,6 +477,22 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     font-weight: 600;
     line-height: 16px;
     white-space: nowrap;
+  }
+
+  .vad .vad-step {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--color-text-link, #0847f7); /* the tag's text color, so numerals pass AA in both themes */
+    color: var(--background, #ffffff);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 14px;
   }
 
   .vad-warn {
@@ -510,6 +544,14 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     font: inherit;
   }
 
+  /* The out arrow's label carries the number of the signature that sends it. */
+  .vad-label-step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
   .vad-ccip-name {
     color: inherit;
     font-weight: 600;
@@ -521,10 +563,6 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     display: flex;
     align-items: center;
     height: 10px;
-  }
-
-  .vad-ccip .vad-arrow {
-    margin: 0 -12px;
   }
 
   .vad-arrow-line {
@@ -539,12 +577,19 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
     fill: var(--foreground, #141921);
   }
 
+  /* The hub arrows and their labels, laid out like the CCIP column so both pairs of arrows line up. */
   .vad-flow {
     display: flex;
     flex: none;
     flex-direction: column;
+    gap: 7px;
+    width: 52px;
+  }
+
+  .vad-flow-arrows {
+    display: flex;
+    flex-direction: column;
     gap: 30px;
-    width: 36px;
   }
 
   /* Status */
@@ -664,12 +709,10 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
       margin-top: 10px;
     }
 
-    .vad-arrow,
-    .vad-ccip .vad-arrow {
+    .vad-arrow {
       flex-direction: column;
       width: 10px;
       height: 40px;
-      margin: 0;
     }
 
     .vad-arrow-line {
@@ -683,9 +726,15 @@ const HUB_TAGS = ["Approve asset", "Deposit", "Approve shares", "Send shares"]
 
     .vad-flow {
       flex-direction: row;
+      align-items: center;
       justify-content: center;
-      gap: 40px;
+      gap: 8px;
       width: auto;
+    }
+
+    .vad-flow-arrows {
+      flex-direction: row;
+      gap: 40px;
     }
   }
 

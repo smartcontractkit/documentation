@@ -98,9 +98,9 @@ This means that the outbound limit starts refilling as soon as a transfer is sen
 
 <RateLimitHeadroom>
 
-For example, the token pool on Chain A has an outbound limit of 100,000 tokens that refills at 1,000 tokens per second. Chain A sends 100,000 tokens, then 8,000 more 8 seconds later, when its bucket has refilled enough. Chain A finalizes both transfers at once, so Chain B executes them only 4 seconds apart.
+For example, the token pool on Chain A has an outbound limit of 100,000 tokens that refills at 1,000 tokens per second. Chain A sends 100,000 tokens, then 8,000 more 8 seconds later, when its bucket has refilled enough. Chain A finalizes both transfers at once, so Chain B executes them only 1 second apart.
 
-If the inbound limit on Chain B is 10% higher, at 110,000 tokens and 1,100 tokens per second, the first transfer leaves 10,000 tokens in the bucket. Four seconds later the bucket holds 14,400, and the 8,000 lands. If the inbound limit equals the outbound limit, the first transfer empties the bucket. It refills only 4,000 tokens in 4 seconds, and the 8,000 fails on Chain B.
+If the inbound limit on Chain B is 10% higher, at 110,000 tokens and 1,100 tokens per second, the first transfer leaves 10,000 tokens in the bucket. One second later the bucket holds 11,100, and the 8,000 lands. If the inbound limit equals the outbound limit, the first transfer empties the bucket. It refills only 1,000 tokens in 1 second, and the 8,000 fails on Chain B.
 
 </RateLimitHeadroom>
 
@@ -111,6 +111,8 @@ Recommended practice:
 - set **outbound** on the **source** chain pool
 - set **inbound** on the **destination** chain pool
 - make destination **inbound 10% higher** than source **outbound**, for both capacity and rate
+
+10% is a rule of thumb, not a guarantee. Source chains that finalize in large batches, combined with buckets that refill quickly, may need more headroom.
 
 ## Updating default and fast-finality buckets (v2.0 only)
 
