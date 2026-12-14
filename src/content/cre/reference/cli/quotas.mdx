@@ -93,7 +93,72 @@ This scope accepts the shared `--json` and `--output` flags.
 
 ## JSON output
 
-`--json` returns the same rows for every scope. Each row describes a quota subject, its dimensions (for example the registry or workflow owner), the limit, the current usage, and the state.
+`--json` returns an object with `organizationId`, `generatedAt`, and a `quotas` array. Each quota row describes:
+
+- `key` — The quota identifier.
+- `subject` — The organization, registry, or workflow owner the quota applies to.
+- `dimensions` — Additional dimensions such as `registry`, `donFamily`, or `owner`.
+- `limit.effective` — The enforced limit.
+- `usage.current` — Current usage.
+- `usage.utilization` — Current usage divided by the limit.
+- `usage.method` — How usage is counted (for example, `EXACT_COUNT`).
+- `state` — The quota state (for example, `OK`).
+
+Example:
+
+```json
+{
+  "organizationId": "org_...",
+  "generatedAt": "2026-12-14T23:15:12Z",
+  "quotas": [
+    {
+      "key": "PerOrg.OnChainRegistry.LinkedKeyLimit",
+      "subject": {
+        "type": "ORGANIZATION",
+        "id": "org_..."
+      },
+      "dimensions": [],
+      "limit": {
+        "effective": 1
+      },
+      "usage": {
+        "current": 0,
+        "utilization": 0,
+        "method": "EXACT_COUNT"
+      },
+      "state": "OK"
+    },
+    {
+      "key": "PerOrg.PrivateRegistry.WorkflowLimit",
+      "subject": {
+        "type": "ORGANIZATION",
+        "id": "org_..."
+      },
+      "dimensions": [
+        {
+          "name": "registry",
+          "value": "private"
+        },
+        {
+          "name": "donFamily",
+          "value": "zone-a"
+        }
+      ],
+      "limit": {
+        "effective": 3
+      },
+      "usage": {
+        "current": 1,
+        "utilization": 0.3333333333333333,
+        "method": "EXACT_COUNT"
+      },
+      "state": "OK"
+    }
+  ]
+}
+```
+
+An empty `quotas` array is valid. For example, `cre quotas owners --json` returns an empty array when there are no workflow-owner quotas in the selected environment.
 
 If the API cannot read a quota, the command marks that row as unavailable instead of reporting it as zero. A `401` or `403` response asks you to re-run `cre login`; an API permission error for quota data reports that quota access is denied.
 
