@@ -7,6 +7,7 @@ export const chainlinkMarketEngine: Solution = {
     "A managed service, operated by Chainlink Labs, that delivers outcome data for prediction markets once independent data providers agree, evaluated on a decentralized oracle network (DON). Part of Chainlink for Prediction Markets.",
   products: ["cre"],
   categories: ["prediction-markets"],
+  datePublished: "2026-12-10",
   nav: [
     {
       group: "Overview",
