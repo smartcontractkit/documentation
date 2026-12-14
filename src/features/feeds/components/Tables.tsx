@@ -47,6 +47,7 @@ import {
   is24x5StreamFeed,
   isApacEquitiesStreamFeed,
   isFuturesStreamFeed,
+  isRegularHoursOnlyFeed,
   getTwapWindowSeconds,
 } from "~/features/feeds/utils/feedMetadata.ts"
 import { get247Category, is247Stream } from "~/features/feeds/utils/twentyFourSeven.ts"
@@ -58,6 +59,11 @@ import {
   type TwentyFourSevenProduct,
 } from "~/features/feeds/types.ts"
 import { useFilteredFeedMetadata } from "~/features/feeds/hooks/useFilteredFeedMetadata.ts"
+import {
+  SOURCE_AVAILABILITY_HREF,
+  SOURCE_AVAILABILITY_LABEL,
+  hasSourceAvailabilityTag,
+} from "~/features/feeds/content/sourceDataAvailability.ts"
 
 const feedItems = monitoredFeeds.mainnet
 type StreamNetworkType = "mainnet" | "testnet"
@@ -614,6 +620,17 @@ const DefaultTr = ({
                 title="24/7 Tokenized Equity Feed"
               >
                 24/7 Tokenized Equity
+              </a>
+            </div>
+          )}
+          {isRegularHoursOnlyFeed(metadata) && (
+            <div style={{ marginTop: "5px" }}>
+              <a
+                href="/data-feeds/tokenized-equity-feeds#regular-hours-only-feeds"
+                className={tableStyles.regularHoursNote}
+                title="Publishes during regular US trading hours (09:30–16:00 ET) only. No updates, including heartbeat updates, while the market is closed."
+              >
+                Regular hours only
               </a>
             </div>
           )}
@@ -1542,6 +1559,22 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
               </a>
             )}
           </div>
+          {hasSourceAvailabilityTag(metadata.feedId) && (
+            <div className={tableStyles.sourceAvailabilityTagRow}>
+              <a
+                href={SOURCE_AVAILABILITY_HREF}
+                className={clsx(tableStyles.feedVariantBadge, tableStyles.feedVariantBadgeCaution)}
+                title="How this stream behaves when source data is delayed or unavailable"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+                  <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
+                  <path d="M8 7.4V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                {SOURCE_AVAILABILITY_LABEL}
+              </a>
+            </div>
+          )}
           {metadata.docs.shutdownDate && (
             <div className={clsx(feedList.shutDate)}>
               <hr />
@@ -1735,6 +1768,7 @@ export const MainnetTable = ({
   show247Streams,
   show247USEquities,
   show247TokenizedEquity,
+  showRegularHoursOnly,
   twentyFourSevenFilter,
   twentyFourSevenProduct,
   showApacEquitiesFeeds,
@@ -1770,6 +1804,7 @@ export const MainnetTable = ({
   show247Streams?: boolean
   show247USEquities?: boolean
   show247TokenizedEquity?: boolean
+  showRegularHoursOnly?: boolean
   twentyFourSevenFilter?: TwentyFourSevenFilterValue
   twentyFourSevenProduct?: TwentyFourSevenProduct
   showApacEquitiesFeeds?: boolean
@@ -1832,6 +1867,7 @@ export const MainnetTable = ({
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
+      showRegularHoursOnly,
     },
   })
 
@@ -1945,6 +1981,7 @@ export const TestnetTable = ({
   show247Streams,
   show247USEquities,
   show247TokenizedEquity,
+  showRegularHoursOnly,
   twentyFourSevenFilter,
   twentyFourSevenProduct,
   showApacEquitiesFeeds,
@@ -1977,6 +2014,7 @@ export const TestnetTable = ({
   show247Streams?: boolean
   show247USEquities?: boolean
   show247TokenizedEquity?: boolean
+  showRegularHoursOnly?: boolean
   twentyFourSevenFilter?: TwentyFourSevenFilterValue
   twentyFourSevenProduct?: TwentyFourSevenProduct
   showApacEquitiesFeeds?: boolean
@@ -2032,6 +2070,7 @@ export const TestnetTable = ({
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
+      showRegularHoursOnly,
     },
   })
 

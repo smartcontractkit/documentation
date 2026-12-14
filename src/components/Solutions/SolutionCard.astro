@@ -8,16 +8,9 @@ interface Props {
 const { solution } = Astro.props
 
 const products = solution.products.map((p) => SOLUTION_PRODUCTS[p]).filter(Boolean)
-const displayCategories = solution.categories.slice(0, 3)
 ---
 
-<a
-  href={`/solutions/${solution.slug}`}
-  class="solution-card"
-  data-solution
-  data-products={solution.products.join(",")}
-  data-categories={solution.categories.join(",")}
->
+<a href={`/solutions/${solution.slug}`} class="solution-card">
   <!-- Decorative left strip, same as TemplateCard.astro -->
   <div class="card-strip"></div>
 
@@ -31,9 +24,6 @@ const displayCategories = solution.categories.slice(0, 3)
     <p class="card-description">{solution.description}</p>
 
     <div class="card-footer">
-      <div class="categories">
-        {displayCategories.map((c) => <span class="category-chip">{c}</span>)}
-      </div>
       <svg
         class="arrow-icon"
         width="20"
@@ -65,12 +55,6 @@ const displayCategories = solution.categories.slice(0, 3)
     padding-left: 20px;
   }
 
-  /* REQUIRED, same reason as .empty-state[hidden] on the hub page: the filter script sets
-     `card.hidden = true` and the UA [hidden] rule loses to `display: flex`. */
-  .solution-card[hidden] {
-    display: none;
-  }
-
   .solution-card:hover {
     background: var(--muted);
   }
@@ -86,6 +70,13 @@ const displayCategories = solution.categories.slice(0, 3)
     background-size: cover;
     background-position: center 100%;
     background-repeat: no-repeat;
+  }
+
+  /* Dark mode: tint the light strip image dark blue instead of shipping a second image.
+     soft-light lets the image's shapes lighten the blue, keeping them as texture. */
+  :global(html.dark) .card-strip {
+    background-color: var(--blue-950, #001a62);
+    background-blend-mode: soft-light;
   }
 
   .solution-card:hover .arrow-icon {
@@ -142,27 +133,9 @@ const displayCategories = solution.categories.slice(0, 3)
   .card-footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: flex-end;
     margin-top: auto;
     padding-top: 24px;
-  }
-
-  .categories {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .category-chip {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--color-text-primary);
-  }
-
-  .category-chip::before {
-    content: "#";
-    opacity: 0.6;
   }
 
   .arrow-icon {

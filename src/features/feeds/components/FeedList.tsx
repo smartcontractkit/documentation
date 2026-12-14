@@ -213,6 +213,7 @@ export const FeedList = ({
   force24x7Only = false,
   force247Product,
   force247TokenizedEquity = false,
+  forceRegularHoursOnly = false,
   forceApacEquitiesOnly = false,
   forceFuturesOnly = false,
   forceIndicesOnly = false,
@@ -238,6 +239,8 @@ export const FeedList = ({
   force247Product?: TwentyFourSevenProduct
   /** Locks the table to 24/7 Tokenized Equity Data Feeds. */
   force247TokenizedEquity?: boolean
+  /** Locks the table to tokenized equity feeds that publish during regular US trading hours only. */
+  forceRegularHoursOnly?: boolean
   forceApacEquitiesOnly?: boolean
   forceFuturesOnly?: boolean
   /** Locks the table to index streams (RDD `docs.assetSubClass` "Index"). */
@@ -249,7 +252,7 @@ export const FeedList = ({
   forceExtendedHoursCategory?: ExtendedHoursCategory
   /** When set, restricts the network selector to a single chain (e.g. "stellar") and hides the selector. */
   lockedNetwork?: string
-  /** When set, only show Data Streams feeds with these report IDs (streamsSvr2). */
+  /** Limits the table to these feed IDs. */
   feedIds?: string[]
 }) => {
   const feedTypeFlags = getFeedTypeFlags(dataFeedType)
@@ -637,6 +640,7 @@ export const FeedList = ({
         feedIds,
         extendedHoursCategory: forceExtendedHoursCategory,
         show247TokenizedEquity: force247TokenizedEquity,
+        showRegularHoursOnly: forceRegularHoursOnly,
       })
     )
   }, [
@@ -648,6 +652,7 @@ export const FeedList = ({
     tokenizedEquityProvider,
     forceExtendedHoursCategory,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
   ])
 
   // When lockedNetwork is set, restrict the selectable chains to that single chain.
@@ -677,9 +682,26 @@ export const FeedList = ({
 
   const selectedChainProcessedData =
     (metadataCache as Record<string, any> | undefined)?.[selectedChain.page] ?? chainMetadata.processedData
+
+  const processedData = useMemo(() => {
+    if (!feedIds?.length || !selectedChainProcessedData?.networks) return selectedChainProcessedData
+
+    const allowed = new Set(feedIds.map((feedId) => feedId.toLowerCase()))
+
+    return {
+      ...selectedChainProcessedData,
+      networks: selectedChainProcessedData.networks.map((network: ChainNetwork) => ({
+        ...network,
+        metadata: network.metadata?.filter(
+          (feed: ChainMetadata) => feed.feedId && allowed.has(feed.feedId.toLowerCase())
+        ),
+      })),
+    }
+  }, [selectedChainProcessedData, feedIds])
+
   const currentChainMetadata = {
     ...chainMetadata,
-    processedData: selectedChainProcessedData,
+    processedData,
   }
 
   const chainHasSvr = useMemo(() => {
@@ -701,6 +723,7 @@ export const FeedList = ({
     tokenizedEquityProvider,
     forceExtendedHoursCategory,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
   ])
 
   const svrTypesOnNetwork = useMemo(() => {
@@ -738,6 +761,7 @@ export const FeedList = ({
       streamCategoryFilter: isStreams ? forceStreamCategoryFilter : undefined,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247TokenizedEquity: force247TokenizedEquity,
+      showRegularHoursOnly: forceRegularHoursOnly,
     }
 
     const types = new Set<string>()
@@ -1011,6 +1035,7 @@ export const FeedList = ({
           extendedHoursCategory: forceExtendedHoursCategory,
           show247USEquities: isStreams && force24x7Only,
           show247TokenizedEquity: force247TokenizedEquity,
+          showRegularHoursOnly: forceRegularHoursOnly,
         }
 
         if (isStreams && force24x5Only) {
@@ -1069,7 +1094,7 @@ export const FeedList = ({
     })
 
     if (dataFeedType === "streamsSvr2") return networkTypes
-    return isStreams ? mergeStreamEnvironmentAvailability(networkTypes) : networkTypes
+    return isStreams && !feedIds?.length ? mergeStreamEnvironmentAvailability(networkTypes) : networkTypes
   }, [
     currentChainMetadata.processedData?.networks,
     isStreams,
@@ -1083,11 +1108,13 @@ export const FeedList = ({
     force24x5Only,
     force24x7Only,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
     forceApacEquitiesOnly,
     forceFuturesOnly,
     forceIndicesOnly,
     forceIndexRegion,
     forceExtendedHoursCategory,
+    feedIds,
   ])
 
   // Auto-switch network type if current selection isn't available
@@ -1137,6 +1164,7 @@ export const FeedList = ({
   ) => {
     if (!isHydrated) return null
     if (!availableTypes.mainnet && !availableTypes.testnet) return null
+    if (feedIds?.length && !(availableTypes.mainnet && availableTypes.testnet)) return null
 
     return (
       <div className={feedList.streamNetworkSelector}>
@@ -1469,6 +1497,7 @@ export const FeedList = ({
         extendedHoursCategory: forceExtendedHoursCategory,
         show247USEquities: force24x7Only,
         show247TokenizedEquity: force247TokenizedEquity,
+        showRegularHoursOnly: forceRegularHoursOnly,
       }
 
       if (force24x5Only) {
@@ -2043,6 +2072,7 @@ export const FeedList = ({
               tokenizedEquityProvider,
               feedIds,
               show247TokenizedEquity: force247TokenizedEquity,
+              showRegularHoursOnly: forceRegularHoursOnly,
             })
 
             if (isDeprecating && hasVisibleFeeds && network.networkType === selectedNetworkType) {
@@ -2398,6 +2428,7 @@ export const FeedList = ({
                         forceExtendedHoursCategory={forceExtendedHoursCategory}
                         feedIds={feedIds}
                         show247TokenizedEquity={force247TokenizedEquity}
+                        showRegularHoursOnly={forceRegularHoursOnly}
                         isSvr={isSvr || isSvr2}
                         svrTypeFilters={svrTypeFilters}
                       />
@@ -2610,6 +2641,7 @@ export const FeedList = ({
                         tokenizedEquityProvider={tokenizedEquityProvider}
                         forceExtendedHoursCategory={forceExtendedHoursCategory}
                         show247TokenizedEquity={force247TokenizedEquity}
+                        showRegularHoursOnly={forceRegularHoursOnly}
                       />
                     </>
                   )}

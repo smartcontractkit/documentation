@@ -850,6 +850,8 @@ export const CCIP_SIDEBAR_CONTENT: SectionEntry[] = [
       },
       // ---------------------------------------------------------
       // OFFCHAIN (UNIVERSAL)
+      // CCIP Tools URLs keep their trailing slash on purpose: they are served by the
+      // ccip-tools-ts Docusaurus app, whose canonical URLs end with "/".
       // ---------------------------------------------------------
       {
         title: "Explorer",
@@ -865,19 +867,19 @@ export const CCIP_SIDEBAR_CONTENT: SectionEntry[] = [
       },
       {
         title: "REST API",
-        url: "https://docs.chain.link/ccip/tools/api",
+        url: "https://docs.chain.link/ccip/tools/api/",
         pageId: "rest-api",
       },
 
       {
         title: "TypeScript SDK",
-        url: "https://docs.chain.link/ccip/tools/sdk",
+        url: "https://docs.chain.link/ccip/tools/sdk/",
         pageId: "typescript-sdk",
       },
 
       {
         title: "CLI",
-        url: "https://docs.chain.link/ccip/tools/cli",
+        url: "https://docs.chain.link/ccip/tools/cli/",
         pageId: "cli",
       },
     ],

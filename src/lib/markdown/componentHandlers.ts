@@ -930,7 +930,7 @@ export function handleBilling(parent: Parent, index: number, context: ComponentC
       children: [
         {
           type: "text",
-          value: "(Network fee table - see https://docs.chain.link/ccip/billing for details)",
+          value: "(Network fee table - see https://docs.chain.link/ccip/concepts/fees-and-billing for details)",
         } as Literal,
       ],
     } as Parent

@@ -12,6 +12,7 @@ const {
   is247USEquitiesStream,
   matches247USEquitiesStreamFilter,
   is247TokenizedEquityFeed,
+  isRegularHoursOnlyFeed,
   isIndexStreamFeed,
   getIndexStreamRegion,
   matchesIndexStreamFilter,
@@ -200,12 +201,12 @@ describe("shouldHideAddress", () => {
 })
 
 describe("shouldHideStreamFeedId", () => {
-  it("hides feed IDs for the 24/7 stream family", () => {
+  it("hides feed IDs for non-equity 24/7 streams", () => {
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247", feedType: "247Price" }))).toBe(true)
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247Perps", feedType: "247Price" }))).toBe(true)
   })
 
-  it("hides feed IDs for 24/7 US Equities streams", () => {
+  it("shows feed IDs for 24/7 US Equities streams", () => {
     expect(
       shouldHideStreamFeedId(
         verifierStream({
@@ -215,7 +216,17 @@ describe("shouldHideStreamFeedId", () => {
           assetClass: "Equities",
         })
       )
-    ).toBe(true)
+    ).toBe(false)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247", feedType: "247Price", schema: "v2", assetClass: "Equities" })
+      )
+    ).toBe(false)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247Perps", feedType: "247Price", assetClass: "Equities" })
+      )
+    ).toBe(false)
   })
 
   it("leaves futures stream feed IDs visible", () => {
@@ -271,6 +282,57 @@ describe("is247TokenizedEquityFeed", () => {
     const feed = dataFeed({ attributeType: "247Smoothed", assetClass: "Equities", hidden: true })
 
     expect(isFeedVisible(feed, "tokenizedEquity", "", { show247TokenizedEquity: true })).toBe(true)
+  })
+})
+
+describe("isRegularHoursOnlyFeed", () => {
+  const dataFeed = (docs: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
+    contractType: "aggregator",
+    ...overrides,
+    docs,
+  })
+
+  it("derives regular-hours-only from the tokenized product and market hours", () => {
+    expect(
+      isRegularHoursOnlyFeed(
+        dataFeed({ productTypeCode: "primaryTokenizedPrice", assetClass: "Equity", marketHours: "NYSE" })
+      )
+    ).toBe(true)
+  })
+
+  it("detects sparse records that only carry the regular-hours attribute type", () => {
+    expect(isRegularHoursOnlyFeed(dataFeed({ attributeType: "regular_hours_equity", marketHours: "NYSE" }))).toBe(true)
+  })
+
+  it("excludes 24/5 feeds, plain equity price feeds, and streams", () => {
+    expect(
+      isRegularHoursOnlyFeed(
+        dataFeed({ productTypeCode: "primaryTokenizedPrice", assetClass: "Equity", marketHours: "us_equities_24/5" })
+      )
+    ).toBe(false)
+    expect(
+      isRegularHoursOnlyFeed(dataFeed({ productTypeCode: "RefPrice", assetClass: "Equity", marketHours: "NYSE" }))
+    ).toBe(false)
+    expect(
+      isRegularHoursOnlyFeed(
+        dataFeed({ productTypeCode: "primaryTokenizedPrice", marketHours: "NYSE" }, { contractType: "verifier" })
+      )
+    ).toBe(false)
+  })
+
+  it("narrows the tokenized equity page to regular-hours feeds", () => {
+    const regular = dataFeed({ productTypeCode: "primaryTokenizedPrice", assetClass: "Equity", marketHours: "NYSE" })
+    const daily = dataFeed({
+      productTypeCode: "primaryTokenizedPrice",
+      assetClass: "Equity",
+      marketHours: "us_equities_24/5",
+    })
+    const sparse = dataFeed({ attributeType: "regular_hours_equity", marketHours: "NYSE" })
+
+    expect(isFeedVisible(regular, "tokenizedEquity", "", { showRegularHoursOnly: true })).toBe(true)
+    expect(isFeedVisible(sparse, "tokenizedEquity", "", { showRegularHoursOnly: true })).toBe(true)
+    expect(isFeedVisible(daily, "tokenizedEquity", "", { showRegularHoursOnly: true })).toBe(false)
+    expect(isFeedVisible(daily, "tokenizedEquity")).toBe(true)
   })
 })
 

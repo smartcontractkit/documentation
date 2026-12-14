@@ -2,8 +2,18 @@
 // Rendered by SolutionLayout at the end of the main column on EVERY solution page.
 // Never import this from an MDX file: legal compliance must not depend on an author
 // remembering to paste it.
-import { SOLUTION_DISCLAIMER } from "~/config/solutions/disclaimer.ts"
+// Shows the solution's own disclaimer when its manifest declares one, the default otherwise.
+import { marked } from "marked"
+import { getSolutionDisclaimer } from "~/config/solutions/disclaimer.ts"
+import type { Solution } from "~/config/solutions/index.ts"
 import alertIcon from "~/components/Alert/Assets/alert-icon.svg"
+
+interface Props {
+  solution: Solution
+}
+
+// Inline Markdown only (links, emphasis): the disclaimer renders as one paragraph.
+const disclaimerHtml = marked.parseInline(getSolutionDisclaimer(Astro.props.solution), { async: false })
 ---
 
 <aside class="solution-disclaimer">
@@ -11,11 +21,8 @@ import alertIcon from "~/components/Alert/Assets/alert-icon.svg"
     <img src={alertIcon.src} alt="" class="solution-disclaimer__icon" />
     <h2 class="solution-disclaimer__title">Disclaimer</h2>
   </div>
-  <p class="solution-disclaimer__text">
-    {SOLUTION_DISCLAIMER.beforeTerms}{" "}<a href={SOLUTION_DISCLAIMER.termsUrl}>{SOLUTION_DISCLAIMER.termsLabel}</a>{
-      SOLUTION_DISCLAIMER.afterTerms
-    }
-  </p>
+  {/* set:html content does not carry Astro scope attributes: style its links with :global(). */}
+  <p class="solution-disclaimer__text" set:html={disclaimerHtml} />
 </aside>
 
 <style>
@@ -57,17 +64,17 @@ import alertIcon from "~/components/Alert/Assets/alert-icon.svg"
     text-align: justify;
   }
 
-  .solution-disclaimer__text a {
+  .solution-disclaimer__text :global(a) {
     color: var(--color-text-link, #0847f7);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
 
-  .solution-disclaimer__text a:hover {
+  .solution-disclaimer__text :global(a:hover) {
     color: var(--color-text-link-hover, #0639c7);
   }
 
-  .solution-disclaimer__text a:focus-visible {
+  .solution-disclaimer__text :global(a:focus-visible) {
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
