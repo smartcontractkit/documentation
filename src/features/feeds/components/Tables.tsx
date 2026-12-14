@@ -1753,6 +1753,7 @@ export const MainnetTable = ({
   searchValue,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
+  feedIds,
   isSvr,
   svrTypeFilters,
 }: {
@@ -1787,6 +1788,7 @@ export const MainnetTable = ({
   searchValue: string
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
+  feedIds?: string[]
   isSvr?: boolean
   svrTypeFilters?: Set<string>
 }) => {
@@ -1826,6 +1828,7 @@ export const MainnetTable = ({
       cryptoSchemaFilter,
       showOnlyMVRFeeds,
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
@@ -1951,6 +1954,7 @@ export const TestnetTable = ({
   tradingHoursFilter,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
+  feedIds,
 }: {
   network: ChainNetwork
   showExtraDetails: boolean
@@ -1982,6 +1986,7 @@ export const TestnetTable = ({
   tradingHoursFilter?: "all" | "regular" | "extended" | "overnight"
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
+  feedIds?: string[]
 }) => {
   if (!network.metadata) return null
 
@@ -2023,6 +2028,7 @@ export const TestnetTable = ({
       cryptoSchemaFilter,
       showOnlyMVRFeeds,
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,

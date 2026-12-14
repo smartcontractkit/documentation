@@ -11,8 +11,9 @@ whatsnext:
   }
 ---
 
+import { FeedList } from "~/features/feeds/components/FeedList.tsx"
 import { Svr2ContractsTable } from "~/features/feeds/components/Svr2ContractsTable.tsx"
-import { Svr2FeedTable } from "~/features/feeds/components/Svr2FeedTable.tsx"
+import { SVR2_FEED_IDS } from "~/features/feeds/utils/svr2Feeds.ts"
 
 [Chainlink Smart Value Recapture (SVR)](https://docs.chain.link/data-feeds/svr-feeds) on L2s is moving from
 Atlas to a new auction system, **SVR 2.0**. This guide gives searchers the technical specifications and
@@ -76,15 +77,29 @@ integration requirements for participating in SVR 2.0 auctions. The example clie
 
 > **NOTE**
 >
+> The feed list below shows the live SVR 2.0 feeds on Arbitrum and the contracts searchers interact with for the
+> selected network. SVR 2.0 feed entries are labeled **SVR 2.0**.
+
+<FeedList client:idle initialNetwork="arbitrum" dataFeedType="svr2" />
+
+### Data Streams feed IDs
+
+> **NOTE**
+>
 > Only ARB and LINK have been switched from Atlas to SVR 2.0. Searchers cannot bid on other reports because
 > lending protocols are not using the other assets' prices from SVR 2.0.
 >
 > In SVR 2.0, searchers do **not** listen to an aggregator for transmissions. Prices arrive as Data Streams
 > reports in the gateway's `state_update` message.
 
-{/* TODO: rendered from SVR2_FEEDS (consumer-side list). Replace with FeedList (dataFeedType="svr2") once the feed config exposes the SVR 2.0 auction feed set. */}
-
-<Svr2FeedTable client:visible />
+<FeedList
+  client:idle
+  initialNetwork="arbitrum"
+  lockedNetwork="arbitrum"
+  dataFeedType="streamsSvr2"
+  feedIds={SVR2_FEED_IDS}
+  embedded
+/>
 
 Use these IDs to match the `price_reports` in each `state_update`, filter auctions, and select reports when
 building a bid.
@@ -242,7 +257,7 @@ Layers 1 and 2 are plain ABI encoding. The SDK defines them in `report/report.go
 HandlerDS checks it the same way on-chain. Other feed types use other versions (`v4` … `v13`), each with its own
 `Data` type in the SDK, so `Decode[v3.Data]` fails on them.
 
-**Layer 0 — JSON / base64** (`gateway.go`, `decodeStateUpdate`):
+**Layer 0 — JSON / base64** (`decodeStateUpdate`):
 
 ```go
 var p struct {
@@ -266,7 +281,7 @@ for _, raw := range p.PriceReports {
 }
 ```
 
-**Layers 1 and 2 — the SDK** (`reports.go`):
+**Layers 1 and 2 — the SDK**:
 
 ```go
 import (
@@ -301,7 +316,7 @@ func Decode[T Data](fullReport []byte) (r *Report[T], err error) {
 }
 ```
 
-**Using the result** (`reports.go`, `String`):
+**Using the result** (`String`):
 
 ```go
 r.Data.FeedID                  // feed.ID (32 bytes), e.g. 0x00039d9e… = BTC / USD
@@ -567,8 +582,8 @@ Before the call returns, the contract **must**:
 After depositing into escrow and deploying a contract, searchers participate by talking to the Searcher
 Gateway. The examples use Go with [gorilla/websocket](https://github.com/gorilla/websocket),
 [go-ethereum](https://github.com/ethereum/go-ethereum) and the
-[Data Streams SDK](https://github.com/smartcontractkit/data-streams-sdk). The full versions are in the sample
-client: `gateway.go`, `bid.go`, `reports.go` and `chain.go`.
+[Data Streams SDK](https://github.com/smartcontractkit/data-streams-sdk). The examples below are abridged
+excerpts that illustrate the integration.
 
 > **NOTE: Sample code only**
 >
@@ -596,7 +611,7 @@ from `auction_config` in each `state_update` and never hardcode them.
 ### 1. Connect to the Searcher Gateway
 
 ```go
-// gateway.go
+// Gateway handshake
 hdr := http.Header{}
 hdr.Set("x-api-key", os.Getenv("GATEWAY_API_KEY"))
 
@@ -674,7 +689,7 @@ Two fields of the bid reach your contract through `svrSearcherCall(bidSender, pa
 - `Payload` is passed to your contract unchanged, as the `payload` argument.
 
 ```go
-// bid.go
+// Bid signing
 var signArgs = abi.Arguments{
 	{Type: mustType("uint256")}, {Type: mustType("uint256")}, {Type: mustType("bytes2")},
 	{Type: mustType("bytes32[]")}, {Type: mustType("address")}, {Type: mustType("address")},
@@ -790,7 +805,7 @@ Without an `id` you get no acknowledgement or error from the gateway.
 | Parallel auctions     | Two independent auctions per opportunity on some feeds; bid on both                          | One auction stream per chain; see [Auction Cadence](#auction-cadence)                                                        |
 | Failure handling      | Failed solver op is reverted; the next solver may win                                        | The bid is rolled back, including the price update; the entrypoint tries the next bid                                        |
 | Result tracing        | FastLane query API `solver_getSolverOperationResult`                                         | `state_update.winners` (sha256 bid ID) and `AuctionExecuted` events; a query API will be available soon                      |
-| SDK                   | Atlas Go SDK                                                                                 | None; encoding implemented here (`bid.go`)                                                                                   |
+| SDK                   | Atlas Go SDK                                                                                 | None; encoding shown in this guide                                                                                           |
 
 **What a searcher has to change**: more than the submit format and the endpoint.
 

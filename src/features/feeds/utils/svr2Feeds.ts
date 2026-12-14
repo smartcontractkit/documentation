@@ -1,11 +1,10 @@
 /**
- * Data Streams v3 report IDs for the SVR 2.0 auction feed set on Arbitrum.
+ * Data Streams report IDs for the SVR 2.0 auction feed set on Arbitrum.
  *
  * These are Data Streams feed IDs (used in gateway `state_update.price_reports`
- * and bids), not onchain Data Feeds proxy addresses. The upstream feed
- * configuration does not mark this set yet, so it is maintained here as the
- * consumer-side source of truth. Replace with FeedList (dataFeedType="svr2")
- * once the feed configuration exposes the set.
+ * and bids), not onchain Data Feeds proxy addresses. The Data Streams feed list
+ * renders each report's details from the RDD; this list identifies which report
+ * IDs belong to the SVR 2.0 auction set.
  */
 export interface Svr2Feed {
   pair: string
@@ -24,3 +23,6 @@ export const SVR2_FEEDS: Svr2Feed[] = [
   { pair: "USDT / USD", feedId: "0x0003a910a43485e0685ff5d6d366541f5c21150f0634c5b14254392d1a1c06db" },
   { pair: "DAI / USD", feedId: "0x0003a9efc56074727bde001b0f0301eef38db844278734c32aa8b72dcb7902ba" },
 ]
+
+/** Report IDs for the SVR 2.0 auction feed set, used to filter the Data Streams feed list. */
+export const SVR2_FEED_IDS = SVR2_FEEDS.map(({ feedId }) => feedId)

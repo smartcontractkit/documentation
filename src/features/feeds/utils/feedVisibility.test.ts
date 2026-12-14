@@ -492,3 +492,36 @@ describe("SVR searcher tables", () => {
     expect(isFeedVisible(svr2, "svr")).toBe(false)
   })
 })
+
+describe("SVR 2.0 Data Streams table", () => {
+  it("includes only verifier feeds with the requested report IDs", () => {
+    const reportId = "0x00036d7a1251e3f67d6658466b5e9e7fe8418af7feac9567ff322bff95cc2401"
+    const feed = { contractType: "verifier", feedId: reportId, docs: {} }
+
+    expect(isFeedVisible(feed, "streamsSvr2", "", { feedIds: [reportId] })).toBe(true)
+    expect(isFeedVisible(feed, "streamsSvr2", "", { feedIds: [reportId.toUpperCase()] })).toBe(true)
+    expect(isFeedVisible(feed, "streamsSvr2", "", { feedIds: ["0xother"] })).toBe(false)
+    expect(isFeedVisible({ ...feed, contractType: "aggregator" }, "streamsSvr2", "", { feedIds: [reportId] })).toBe(
+      false
+    )
+    expect(isFeedVisible({ ...feed, feedId: null }, "streamsSvr2", "", { feedIds: [reportId] })).toBe(false)
+  })
+})
+
+describe("SVR 2.0 searcher table", () => {
+  it("shows only SVR 2.0 feeds, including hidden v2-svr feeds", () => {
+    const legacy = {
+      path: "eth-usd-svr",
+      svrDisplayLabel: "Shared SVR",
+      secondaryProxyAddress: "0xsecondary",
+      docs: {},
+    }
+    const cutover = { path: "arb-usd-svr", svrDisplayLabel: "Aave SVR", docs: {} }
+    const v2 = { path: "avax-usd-v2-svr", name: "AVAX / USD", proxyAddress: "0xproxy", docs: { hidden: true } }
+
+    expect(isFeedVisible(cutover, "svr2")).toBe(true)
+    expect(isFeedVisible(v2, "svr2")).toBe(true)
+    expect(isFeedVisible(legacy, "svr2")).toBe(false)
+    expect(isFeedVisible({ ...v2, docs: { hidden: true } }, "default")).toBe(false)
+  })
+})
