@@ -8,7 +8,7 @@ import {
   normalizeCategoryKey,
 } from "./feedMetadata.ts"
 import { is247Stream } from "./twentyFourSeven.ts"
-import { isSvrFeed } from "./svrTypes.ts"
+import { isSvr2Feed, isSvrFeed } from "./svrTypes.ts"
 
 /**
  * Proxy addresses (lowercase) for feeds that should display the contact email
@@ -167,6 +167,8 @@ export interface FeedVisibilityOptions {
   show247USEquities?: boolean
   /** When set, include 24/7 Tokenized Equity Data Feeds on the dedicated page. */
   show247TokenizedEquity?: boolean
+  /** When set, only include Data Streams feeds with these report IDs. */
+  feedIds?: string[]
   /** When set, only show tokenized equity feeds that publish during regular US trading hours. */
   showRegularHoursOnly?: boolean
 }
@@ -190,11 +192,14 @@ export function isFeedVisible(
   const isTokenizedEquity = dataFeedType === "tokenizedEquity"
   const isExtendedHours = dataFeedType === "extendedHours"
   const isSvr = dataFeedType === "svr" || dataFeedType === "svrAtlas"
+  const isSvr2 = dataFeedType === "svr2"
   const is247USEquities = options.show247USEquities === true && is247USEquitiesStream(feed)
-  if (feed.docs?.hidden && !isTokenizedEquity && !isExtendedHours && !isSvr) return false
+  if (feed.docs?.hidden && !isTokenizedEquity && !isExtendedHours && !isSvr && !isSvr2) return false
 
   const isDeprecating = ecosystem === "deprecating"
+  const isStreamsSvr2 = dataFeedType === "streamsSvr2"
   const isStreams =
+    isStreamsSvr2 ||
     dataFeedType === "streamsCrypto" ||
     dataFeedType === "streamsRwa" ||
     dataFeedType === "streamsNav" ||
@@ -214,7 +219,13 @@ export function isFeedVisible(
   // ===========================================================================
   // 3. Data Feed Type Logic (Base Visibility)
   // ===========================================================================
-  if (isStreams) {
+  if (isStreamsSvr2) {
+    const reportId = String(feed.feedId ?? "").toLowerCase()
+    isVisible =
+      feed.contractType === "verifier" &&
+      !!reportId &&
+      (!options.feedIds?.length || options.feedIds.some((id) => id.toLowerCase() === reportId))
+  } else if (isStreams) {
     if (feed.contractType !== "verifier") return false
 
     const isDatalink = feed.docs?.feedType === "Datalink"
@@ -291,10 +302,15 @@ export function isFeedVisible(
     if (isVisible && options.extendedHoursCategory) {
       isVisible = EXTENDED_HOURS_FEED_CATEGORIES[options.extendedHoursCategory].has(proxy)
     }
+  } else if (isSvr2) {
+    // SVR 2.0 feeds are created hidden in the RDD until the auction feed set is
+    // published, and only belong on the SVR 2.0 searcher table.
+    isVisible = isSvrFeed(feed) && isSvr2Feed(feed)
   } else if (isSvr) {
-    // SVR 2.0 cutovers remove secondaryProxyAddress, so detection also uses
-    // the RDD SVR label and the -svr / -v2-svr path suffixes.
-    isVisible = isSvrFeed(feed)
+    // SVR 2.0 has its own searcher guide. Keep those feeds out of the Atlas and
+    // Ethereum searcher tables; they only belong on the SVR 2.0 page and the
+    // price feed address tables.
+    isVisible = isSvrFeed(feed) && !isSvr2Feed(feed)
   } else {
     isVisible =
       !feed.docs?.porType &&
