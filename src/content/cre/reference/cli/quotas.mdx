@@ -1,0 +1,103 @@
+---
+section: cre
+date: Last Modified
+title: "Quotas Commands"
+metadata:
+  description: "Check your organization's CRE service quotas and usage with the cre quotas commands."
+  datePublished: "2026-12-11"
+  lastModified: "2026-12-11"
+---
+
+import { Aside } from "@components"
+
+The `cre quotas` commands show how much of your organization's [service quotas](/cre/service-quotas) you are using. Use them to check headroom before you deploy or scale workflows, and to see which registry or workflow owner is close to a limit.
+
+{/* prettier-ignore */}
+<Aside type="note" title="Authentication required">
+  Running `cre quotas` commands requires you to be logged in. Run `cre whoami` to verify your session, or `cre login` to authenticate. If no user context is available, the command tells you to run `cre login` and retry.
+</Aside>
+
+{/* prettier-ignore */}
+<Aside type="note" title="Global flags">
+  All `cre` commands support [global flags](/cre/reference/cli#global-flags) like `--env`, `--target`, `--project-root`, and `--verbose`.
+</Aside>
+
+## `cre quotas`
+
+Shows how much of your organization's service quotas you are using. The default view covers organization, registry, and workflow-owner quotas. Use a subcommand to show a single scope.
+
+**Usage:**
+
+```bash
+cre quotas
+```
+
+**Flags:**
+
+| Flag                | Description                                               |
+| ------------------- | --------------------------------------------------------- |
+| `--json`            | Output as JSON (shorthand for `--output=json`)            |
+| `--output <string>` | Output format: `json` prints the quotas as JSON to stdout |
+
+Run [`cre registry list`](/cre/reference/cli/registry#cre-registry-list) to see the registry IDs you can pass to `cre quotas registry`.
+
+## `cre quotas org`
+
+Shows the quotas that apply to your whole organization.
+
+**Usage:**
+
+```bash
+cre quotas org
+```
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## `cre quotas registry`
+
+Shows, for each workflow registry available to your organization, how many workflows are active against the limit of each DON family. Pass a registry ID from `cre registry list` to show a single registry.
+
+**Usage:**
+
+```bash
+cre quotas registry [registry-id] [flags]
+```
+
+**Examples:**
+
+```bash
+cre quotas registry
+cre quotas registry private
+cre quotas registry --json
+```
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## `cre quotas owners`
+
+Shows the quotas that apply to each workflow owner in your on-chain registries, and how many workflows each owner is running against their limit.
+
+**Usage:**
+
+```bash
+cre quotas owners [flags]
+```
+
+**Flags:**
+
+| Flag               | Description                           |
+| ------------------ | ------------------------------------- |
+| `--owner <string>` | Show only this workflow owner address |
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## JSON output
+
+`--json` returns the same rows for every scope. Each row describes a quota subject, its dimensions (for example the registry or workflow owner), the limit, the current usage, and the state.
+
+If the API cannot read a quota, the command marks that row as unavailable instead of reporting it as zero. A `401` or `403` response asks you to re-run `cre login`; an API permission error for quota data reports that quota access is denied.
+
+## Learn more
+
+- [Service Quotas](/cre/service-quotas) — The quota values enforced in production
+- [Registry Commands](/cre/reference/cli/registry) — List the registries and registry IDs used by `cre quotas registry`

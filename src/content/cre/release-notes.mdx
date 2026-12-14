@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Discover what's new in CRE: latest features, changes, and improvements in each release of the Chainlink Runtime Environment."
   datePublished: "2025-11-04"
-  lastModified: "2026-12-09"
+  lastModified: "2026-12-11"
 ---
 
 import { Aside } from "@components"
@@ -24,6 +24,34 @@ This page provides detailed release notes for CRE. It includes information on ne
 - **Action required only if your workflow sets a gas limit**: Add extra gas headroom or unset the limit, then confirm your workflows still succeed. See [Network Upgrades](/cre/network-upgrades#preparation) for preparation steps.
 - **Expect brief write failures**: Onchain writes to Ethereum Hoodi may fail for roughly 30 minutes before and after the upgrade. If a write fails during this window, retry it after the upgrade completes.
 - **Ethereum Mainnet date still pending**: The Mainnet activation date has not been announced. [Network Upgrades](/cre/network-upgrades) will be updated when it is.
+
+## CLI v1.43.0 - December 11, 2026
+
+**<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.43.0" target="_blank">CRE CLI version 1.43.0</a> is now available.**
+
+- **Service quotas from the CLI**: The new `cre quotas` commands show how much of your organization's service quotas you are using. Run `cre quotas` for a combined organization, registry, and workflow-owner view, or scope the output with `cre quotas org`, `cre quotas registry [registry-id]`, and `cre quotas owners [--owner <address>]`. Add `--json` for scripts and dashboards. See [Quotas Commands](/cre/reference/cli/quotas).
+- **Unminified TypeScript builds**: `cre workflow build`, `simulate`, `deploy`, and `hash` accept `--no-minify`, which passes `--no-minify` to `cre-compile` so the generated JavaScript stays readable and byte-stable for review and diffing.
+- **ZKsync Era Testnet in simulation**: `cre workflow simulate` now supports ZKsync Era Testnet (chain 312, selector `17975710984556125607`), which replaces the deprecated ZKsync Era Sepolia (chain 300). Use the chain name `zksync-testnet`. See [Supported Networks](/cre/supported-networks) and the [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory).
+- **Updated SDK versions**: The CLI bundles Go SDK v1.23.0, and newly initialized TypeScript workflows use TypeScript SDK v1.25.0. See [Go SDK v1.23.0](#go-sdk-v1230---december-10-2026).
+
+**How to update:**
+
+- **Automatic update**: When you run any CRE command, the CLI will automatically detect if a newer version is available and prompt you to update. Simply run `cre update` to install the latest version.
+- **Fresh installation**: If you're installing the CLI for the first time, follow the [CLI Installation guide](/cre/getting-started/cli-installation).
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.42.0...v1.43.0)
+
+## Go SDK v1.23.0 - December 10, 2026
+
+**Go SDK version 1.23.0** adds runtime execution metadata, ZKsync Era Testnet support, and reliability fixes.
+
+- **Workflow execution metadata on runtimes**: Workflow code can now read the execution's `WorkflowID`, `ExecutionID`, `WorkflowOwner`, `DonID`, and `DonF` from the runtime with `ExecutionMetadata()`, so a workflow can route or report without parsing report metadata indirectly. Older hosts return zero values for this metadata.
+- **ZKsync Era Testnet**: Added the `evm.ZksyncTestnet` chain constant for chain 312 (selector `17975710984556125607`). See [Supported Networks](/cre/supported-networks).
+- **Solana report verification**: Added Solana report verification to the SDK.
+- **TEE runtime randomness**: TEE runtimes in node mode now provide randomness.
+- **us-east-2 region**: Added the `us-east-2` region.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-go/compare/v1.21.0...v1.23.0)
 
 ## CLI v1.42.0 - November 27, 2026
 

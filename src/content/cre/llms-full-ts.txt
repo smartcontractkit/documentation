@@ -294,7 +294,7 @@ The mechanism by which a DON comes to a single, reliable, and tamper-proof resul
 
 # Service Quotas
 Source: https://docs.chain.link/cre/service-quotas
-Last Updated: 2026-10-29
+Last Updated: 2026-12-11
 
 This page documents the service quotas for Chainlink Runtime Environment (CRE) workflows.
 
@@ -486,6 +486,19 @@ These quotas apply to each individual workflow.
 > validate limits before deploying. See [Testing Production Limits](/cre/guides/operations/understanding-limits) for
 > details.
 
+## Check usage with the CLI
+
+Use the `cre quotas` commands to see how much of these quotas your organization is using:
+
+```bash
+cre quotas            # Combined organization, registry, and workflow-owner view
+cre quotas org        # Organization-level quotas only
+cre quotas registry   # Active workflows per DON family for each registry
+cre quotas owners     # Usage per workflow owner
+```
+
+Add `--json` to any scope for machine-readable output. You must be logged in with `cre login`. See [Quotas Commands](/cre/reference/cli/quotas).
+
 ---
 
 # Network Upgrades
@@ -585,7 +598,7 @@ To help us assist you faster, please include:
 
 # Release Notes
 Source: https://docs.chain.link/cre/release-notes
-Last Updated: 2026-12-09
+Last Updated: 2026-12-11
 
 This page provides detailed release notes for CRE. It includes information on new features, significant changes, and known limitations.
 
@@ -600,6 +613,34 @@ This page provides detailed release notes for CRE. It includes information on ne
 - **Action required only if your workflow sets a gas limit**: Add extra gas headroom or unset the limit, then confirm your workflows still succeed. See [Network Upgrades](/cre/network-upgrades#preparation) for preparation steps.
 - **Expect brief write failures**: Onchain writes to Ethereum Hoodi may fail for roughly 30 minutes before and after the upgrade. If a write fails during this window, retry it after the upgrade completes.
 - **Ethereum Mainnet date still pending**: The Mainnet activation date has not been announced. [Network Upgrades](/cre/network-upgrades) will be updated when it is.
+
+## CLI v1.43.0 - December 11, 2026
+
+**[CRE CLI version 1.43.0](https://github.com/smartcontractkit/cre-cli/releases/tag/v1.43.0) is now available.**
+
+- **Service quotas from the CLI**: The new `cre quotas` commands show how much of your organization's service quotas you are using. Run `cre quotas` for a combined organization, registry, and workflow-owner view, or scope the output with `cre quotas org`, `cre quotas registry [registry-id]`, and `cre quotas owners [--owner <address>]`. Add `--json` for scripts and dashboards. See [Quotas Commands](/cre/reference/cli/quotas).
+- **Unminified TypeScript builds**: `cre workflow build`, `simulate`, `deploy`, and `hash` accept `--no-minify`, which passes `--no-minify` to `cre-compile` so the generated JavaScript stays readable and byte-stable for review and diffing.
+- **ZKsync Era Testnet in simulation**: `cre workflow simulate` now supports ZKsync Era Testnet (chain 312, selector `17975710984556125607`), which replaces the deprecated ZKsync Era Sepolia (chain 300). Use the chain name `zksync-testnet`. See [Supported Networks](/cre/supported-networks) and the [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory).
+- **Updated SDK versions**: The CLI bundles Go SDK v1.23.0, and newly initialized TypeScript workflows use TypeScript SDK v1.25.0. See [Go SDK v1.23.0](#go-sdk-v1230---december-10-2026).
+
+**How to update:**
+
+- **Automatic update**: When you run any CRE command, the CLI will automatically detect if a newer version is available and prompt you to update. Simply run `cre update` to install the latest version.
+- **Fresh installation**: If you're installing the CLI for the first time, follow the [CLI Installation guide](/cre/getting-started/cli-installation).
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.42.0...v1.43.0)
+
+## Go SDK v1.23.0 - December 10, 2026
+
+**Go SDK version 1.23.0** adds runtime execution metadata, ZKsync Era Testnet support, and reliability fixes.
+
+- **Workflow execution metadata on runtimes**: Workflow code can now read the execution's `WorkflowID`, `ExecutionID`, `WorkflowOwner`, `DonID`, and `DonF` from the runtime with `ExecutionMetadata()`, so a workflow can route or report without parsing report metadata indirectly. Older hosts return zero values for this metadata.
+- **ZKsync Era Testnet**: Added the `evm.ZksyncTestnet` chain constant for chain 312 (selector `17975710984556125607`). See [Supported Networks](/cre/supported-networks).
+- **Solana report verification**: Added Solana report verification to the SDK.
+- **TEE runtime randomness**: TEE runtimes in node mode now provide randomness.
+- **us-east-2 region**: Added the `us-east-2` region.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-go/compare/v1.21.0...v1.23.0)
 
 ## CLI v1.42.0 - November 27, 2026
 
@@ -8796,7 +8837,7 @@ See the [repository README](https://github.com/smartcontractkit/cre-gcp-predicti
 
 # CLI Reference
 Source: https://docs.chain.link/cre/reference/cli
-Last Updated: 2026-07-09
+Last Updated: 2026-12-11
 
 The CRE Command Line Interface (CLI) is your primary tool for developing, testing, deploying, and managing workflows. It handles project setup, contract binding generation (Go and TypeScript), local simulation, and workflow lifecycle management.
 
@@ -8911,6 +8952,19 @@ Inspect the workflow registries available to your organization. A workflow regis
 - **`cre registry list`** — Display the registries configured for your organization, including type and on-chain address
 
 [View registry commands →](/cre/reference/cli/registry)
+
+***
+
+### Quotas Commands
+
+Check how much of your organization's service quotas you are using.
+
+- **`cre quotas`** — Show organization, registry, and workflow-owner quota usage
+- **`cre quotas org`** — Show organization-level quotas
+- **`cre quotas registry`** — Show active workflows per DON family for each registry; optionally filter by registry ID
+- **`cre quotas owners`** — Show usage per workflow owner; optionally filter by owner address
+
+[View quotas commands →](/cre/reference/cli/quotas)
 
 ***
 
@@ -9338,7 +9392,7 @@ When you run this command, the CLI will:
 
 # Workflow Commands
 Source: https://docs.chain.link/cre/reference/cli/workflow
-Last Updated: 2026-12-01
+Last Updated: 2026-12-11
 
 The `cre workflow` commands manage workflows throughout their entire lifecycle, from local testing to deployment and ongoing management.
 
@@ -9362,10 +9416,11 @@ cre workflow build <workflow-folder-path> [flags]
 
 **Flags:**
 
-| Flag                 | Description                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`       | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                    |
-| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds |
+| Flag                 | Description                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`       | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                                                                               |
+| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                            |
+| `--no-minify`        | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. |
 
 **Example:**
 
@@ -9428,6 +9483,7 @@ cre workflow simulate <workflow-name-or-path> [flags]
 | `--limits <string>`                | Production limits to enforce during simulation: `default` (embedded prod limits), a path to a limits JSON file (e.g. from `cre workflow limits export`), or `none` to disable. See [Testing Production Limits](/cre/guides/operations/understanding-limits) (default: `default`)                                                                                                                                                                                                                                                                                                                                                |
 | `--wasm <string>`                  | Path or URL to a pre-built WASM binary. Skips compilation, so the simulator runs the binary as-is and ignores changes to your workflow source. A local path can be at most 97 characters, and a relative path is resolved from the workflow directory, not from where you ran the command. Use with [`cre workflow build`](#cre-workflow-build). See [Simulating with a pre-built binary](/cre/guides/operations/simulating-workflows#simulating-with-a-pre-built-binary)                                                                                                                                                       |
 | `--skip-type-checks`               | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `--no-minify`                      | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 **Examples:**
 
@@ -9607,15 +9663,16 @@ cre workflow deploy <workflow-name-or-path> [flags]
 
 **Flags:**
 
-| Flag                 | Description                                                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`       | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                |
-| `--wasm`             | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines |
-| `--config`           | Override the config file path from `workflow.yaml`                                                                            |
-| `--no-config`        | Deploy without a config file                                                                                                  |
-| `--unsigned`         | Onchain registry only: return the raw transaction instead of sending it to the network                                        |
-| `--yes`              | Skip the confirmation prompt and proceed with the operation                                                                   |
-| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds   |
+| Flag                 | Description                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`       | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                                                                         |
+| `--wasm`             | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines                                                          |
+| `--config`           | Override the config file path from `workflow.yaml`                                                                                                                                     |
+| `--no-config`        | Deploy without a config file                                                                                                                                                           |
+| `--unsigned`         | Onchain registry only: return the raw transaction instead of sending it to the network                                                                                                 |
+| `--yes`              | Skip the confirmation prompt and proceed with the operation                                                                                                                            |
+| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                            |
+| `--no-minify`        | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. |
 
 **Examples:**
 
@@ -9959,6 +10016,7 @@ cre workflow hash <workflow-folder-path> [flags]
 | `--config`           | Override the config file path from `workflow.yaml`                                                                                                                                                                                                                                                 |
 | `--no-config`        | Compute hash without a config file                                                                                                                                                                                                                                                                 |
 | `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                        |
+| `--no-minify`        | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing.                                                                                                             |
 
 > **NOTE: Owner address required**
 >
@@ -10220,7 +10278,7 @@ cre execution logs 7f3d8a12-b1c2-4d3e-9f0a-1b2c3d4e5f6g --output json
 
 # Registry Commands
 Source: https://docs.chain.link/cre/reference/cli/registry
-Last Updated: 2026-05-08
+Last Updated: 2026-12-11
 
 The `cre registry` commands let you view and inspect the workflow registries available to your organization.
 
@@ -10247,7 +10305,7 @@ Each workflow can declare a **`deployment-registry`** in `workflow.yaml` (under 
 
 ## `cre registry list`
 
-Displays the workflow registries configured for your organization, including each registry's label, ID, type, and onchain address (where applicable). Registry data is sourced from `~/.cre/context.yaml`, which is fetched from the CRE platform when you run `cre login`. The CLI may also print a short reminder for setting **`deployment-registry`** in `workflow.yaml` (see example output below).
+Displays the workflow registries configured for your organization, including each registry's label, ID, type, and onchain address (where applicable). Registry data is sourced from `~/.cre/context.yaml`, which is fetched from the CRE platform when you run `cre login`. The CLI may also print a short reminder for setting **`deployment-registry`** in `workflow.yaml` (see example output below). To see how many workflows and linked owners count against your registry limits, run [`cre quotas`](/cre/reference/cli/quotas).
 
 **Usage:**
 
@@ -10283,6 +10341,102 @@ Exact registries depend on your organization. Some environments list only on-cha
 
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows) — End-to-end deployment guide
 - [Authentication](/cre/reference/cli/authentication) — Managing your CLI login session and tenant context cache
+
+---
+
+# Quotas Commands
+Source: https://docs.chain.link/cre/reference/cli/quotas
+Last Updated: 2026-12-11
+
+The `cre quotas` commands show how much of your organization's [service quotas](/cre/service-quotas) you are using. Use them to check headroom before you deploy or scale workflows, and to see which registry or workflow owner is close to a limit.
+
+> **NOTE: Authentication required**
+>
+> Running `cre quotas` commands requires you to be logged in. Run `cre whoami` to verify your session, or `cre login` to authenticate. If no user context is available, the command tells you to run `cre login` and retry.
+
+> **NOTE: Global flags**
+>
+> All `cre` commands support [global flags](/cre/reference/cli#global-flags) like `--env`, `--target`, `--project-root`, and `--verbose`.
+
+## `cre quotas`
+
+Shows how much of your organization's service quotas you are using. The default view covers organization, registry, and workflow-owner quotas. Use a subcommand to show a single scope.
+
+**Usage:**
+
+```bash
+cre quotas
+```
+
+**Flags:**
+
+| Flag                | Description                                               |
+| ------------------- | --------------------------------------------------------- |
+| `--json`            | Output as JSON (shorthand for `--output=json`)            |
+| `--output <string>` | Output format: `json` prints the quotas as JSON to stdout |
+
+Run [`cre registry list`](/cre/reference/cli/registry#cre-registry-list) to see the registry IDs you can pass to `cre quotas registry`.
+
+## `cre quotas org`
+
+Shows the quotas that apply to your whole organization.
+
+**Usage:**
+
+```bash
+cre quotas org
+```
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## `cre quotas registry`
+
+Shows, for each workflow registry available to your organization, how many workflows are active against the limit of each DON family. Pass a registry ID from `cre registry list` to show a single registry.
+
+**Usage:**
+
+```bash
+cre quotas registry [registry-id] [flags]
+```
+
+**Examples:**
+
+```bash
+cre quotas registry
+cre quotas registry private
+cre quotas registry --json
+```
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## `cre quotas owners`
+
+Shows the quotas that apply to each workflow owner in your on-chain registries, and how many workflows each owner is running against their limit.
+
+**Usage:**
+
+```bash
+cre quotas owners [flags]
+```
+
+**Flags:**
+
+| Flag               | Description                           |
+| ------------------ | ------------------------------------- |
+| `--owner <string>` | Show only this workflow owner address |
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## JSON output
+
+`--json` returns the same rows for every scope. Each row describes a quota subject, its dimensions (for example the registry or workflow owner), the limit, the current usage, and the state.
+
+If the API cannot read a quota, the command marks that row as unavailable instead of reporting it as zero. A `401` or `403` response asks you to re-run `cre login`; an API permission error for quota data reports that quota access is denied.
+
+## Learn more
+
+- [Service Quotas](/cre/service-quotas) — The quota values enforced in production
+- [Registry Commands](/cre/reference/cli/registry) — List the registries and registry IDs used by `cre quotas registry`
 
 ---
 
@@ -17973,7 +18127,7 @@ No. Design your consuming contract so that no one can exploit information before
 
 # Forwarder Directory
 Source: https://docs.chain.link/cre/guides/workflow/using-evm-client/forwarder-directory-ts
-Last Updated: 2026-09-18
+Last Updated: 2026-12-11
 
 > **NOTE: Looking for supported networks?**
 >
@@ -18085,6 +18239,9 @@ The tables below reflect chains commonly enabled for simulation. Your tenant may
 | World Chain Sepolia         | ethereum-testnet-sepolia-worldchain-1 | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
 | XLayer Testnet              | xlayer-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
 | ZKSync Era Sepolia          | ethereum-testnet-sepolia-zksync-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| ZKsync Era Testnet          | zksync-testnet                        | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+
+ZKsync Era Sepolia (chain 300) is deprecated. Use ZKsync Era Testnet (chain 312) in simulation with the chain name `zksync-testnet`; see [Supported Networks](/cre/supported-networks).
 
 ## Production Forwarders
 
@@ -26683,7 +26840,7 @@ function zoneFromEnvironment(environment: Environment, donID: number): Zone
 
 # SDK Reference: EVM Client
 Source: https://docs.chain.link/cre/reference/sdk/evm-client-ts
-Last Updated: 2026-09-18
+Last Updated: 2026-12-11
 
 This page provides a reference for the `EVMClient`, the low-level tool for all interactions with EVM-compatible blockchains. The client includes a comprehensive set of read, write, and utility methods for building chain-aware workflows.
 
@@ -27595,6 +27752,7 @@ This table shows the chain selector names and their numeric IDs. In your configu
 | World Chain Sepolia     | ethereum-testnet-sepolia-worldchain-1 | 5299555114858065850  |
 | ZKSync Era              | ethereum-mainnet-zksync-1             | 1562403441176082196  |
 | ZKSync Era Sepolia      | ethereum-testnet-sepolia-zksync-1     | 6898391096552792247  |
+| ZKsync Era Testnet      | zksync-testnet                        | 17975710984556125607 |
 
 ### Usage in configuration files
 
@@ -29631,7 +29789,7 @@ Your callback function for Solana log triggers must conform to this signature:
 
 # Supported Networks
 Source: https://docs.chain.link/cre/supported-networks-ts
-Last Updated: 2026-11-16
+Last Updated: 2026-12-11
 
 This page lists networks supported by CRE workflows, along with the minimum CLI and SDK versions required for each network. CRE supports two [chain families](/cre/capabilities#chain-families): EVM-compatible chains and Solana.
 
@@ -29717,8 +29875,11 @@ Network support depends on your CLI and SDK versions. The tables below show the 
 | World Chain Sepolia                                                       | v1.0.7+  | v1.1.4+  | v1.0.7+  |
 | XLayer Testnet                                                            | v1.5.0+  | v1.6.0+  | v1.3.1+  |
 | ZKSync Era Sepolia[\*](/cre/concepts/finality-ts#using-confidence-levels) | v1.0.6+  | v1.1.2+  | v1.0.7+  |
+| ZKsync Era Testnet                                                        | v1.43.0+ | v1.23.0+ | v1.25.0+ |
 
 \* Safe and finalized reads are not reliably supported on these networks. See [Finality and Confidence Levels](/cre/concepts/finality-ts#using-confidence-levels).
+
+ZKsync Era Testnet (chain 312) replaces the deprecated ZKsync Era Sepolia (chain 300). Support in `cre workflow simulate` requires CRE CLI v1.43.0 or later; use the chain name `zksync-testnet`.
 
 ## Forwarder Addresses
 

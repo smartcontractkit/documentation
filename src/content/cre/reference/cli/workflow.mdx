@@ -5,7 +5,7 @@ title: "Workflow Commands"
 metadata:
   description: "Manage workflows with CLI: complete command reference for simulating, deploying, activating, pausing, and deleting workflows."
   datePublished: "2025-11-04"
-  lastModified: "2026-12-01"
+  lastModified: "2026-12-11"
 ---
 
 import { Aside } from "@components"
@@ -33,10 +33,11 @@ cre workflow build <workflow-folder-path> [flags]
 
 **Flags:**
 
-| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                 |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`                             | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                    |
-| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds |
+| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                                                                            |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`                             | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                                                                               |
+| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                            |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. |
 
 **Example:**
 
@@ -99,6 +100,7 @@ cre workflow simulate <workflow-name-or-path> [flags]
 | `--limits <string>`                        | Production limits to enforce during simulation: `default` (embedded prod limits), a path to a limits JSON file (e.g. from `cre workflow limits export`), or `none` to disable. See [Testing Production Limits](/cre/guides/operations/understanding-limits) (default: `default`)                                                                                                                                                                                                                                                                                                                                                |
 | `--wasm <string>`                          | Path or URL to a pre-built WASM binary. Skips compilation, so the simulator runs the binary as-is and ignores changes to your workflow source. A local path can be at most 97 characters, and a relative path is resolved from the workflow directory, not from where you ran the command. Use with [`cre workflow build`](#cre-workflow-build). See [Simulating with a pre-built binary](/cre/guides/operations/simulating-workflows#simulating-with-a-pre-built-binary)                                                                                                                                                       |
 | `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 **Examples:**
 
@@ -285,15 +287,16 @@ cre workflow deploy <workflow-name-or-path> [flags]
 
 **Flags:**
 
-| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`                             | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                |
-| `--wasm`                                   | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines |
-| `--config`                                 | Override the config file path from `workflow.yaml`                                                                            |
-| `--no-config`                              | Deploy without a config file                                                                                                  |
-| `--unsigned`                               | Onchain registry only: return the raw transaction instead of sending it to the network                                        |
-| `--yes`                                    | Skip the confirmation prompt and proceed with the operation                                                                   |
-| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds   |
+| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                                                                            |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`                             | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                                                                         |
+| `--wasm`                                   | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines                                                          |
+| `--config`                                 | Override the config file path from `workflow.yaml`                                                                                                                                     |
+| `--no-config`                              | Deploy without a config file                                                                                                                                                           |
+| `--unsigned`                               | Onchain registry only: return the raw transaction instead of sending it to the network                                                                                                 |
+| `--yes`                                    | Skip the confirmation prompt and proceed with the operation                                                                                                                            |
+| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                            |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. |
 
 **Examples:**
 
@@ -642,6 +645,7 @@ cre workflow hash <workflow-folder-path> [flags]
 | `--config`                                 | Override the config file path from `workflow.yaml`                                                                                                                                                                                                                                                 |
 | `--no-config`                              | Compute hash without a config file                                                                                                                                                                                                                                                                 |
 | `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                        |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing.                                                                                                             |
 
 {/* prettier-ignore */}
 <Aside type="note" title="Owner address required">
