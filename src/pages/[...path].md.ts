@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import type { APIRoute } from "astro"
 import { textPlainHeaders } from "@lib/api/cacheHeaders.js"
 import { buildMarkdownArtifact, normalizeMarkdownPath } from "@lib/markdown/buildMarkdownArtifact.js"
@@ -10,6 +11,19 @@ import redirectsJson from "@features/redirects/redirects.json" with { type: "jso
 const markdownHeaders = {
   ...textPlainHeaders,
   "Content-Type": "text/markdown; charset=utf-8",
+}
+const markdownBuildDate = import.meta.env?.MARKDOWN_BUILD_DATE ?? new Date().toUTCString()
+
+function isNotModified(request: Request, etag: string): boolean {
+  const ifNoneMatch = request.headers.get("if-none-match")
+  if (ifNoneMatch !== null) {
+    return ifNoneMatch === "*" || ifNoneMatch.split(",").some((tag) => tag.trim().replace(/^W\//, "") === etag)
+  }
+
+  // Development content can change while the server is running.
+  if (import.meta.env?.DEV) return false
+  const ifModifiedSince = request.headers.get("if-modified-since")
+  return ifModifiedSince !== null && Date.parse(markdownBuildDate) <= Date.parse(ifModifiedSince)
 }
 
 const isCcipPath = (p: string) => p === "ccip" || p.startsWith("ccip/")
@@ -113,8 +127,13 @@ export const GET: APIRoute = async ({ params, request }) => {
     return notFound()
   }
 
-  return new Response(artifact.markdown, {
-    status: 200,
-    headers: markdownHeaders,
-  })
+  const etag = `"${createHash("sha256").update(artifact.markdown).digest("hex")}"`
+  const headers = {
+    ...markdownHeaders,
+    ETag: `W/${etag}`,
+    "Last-Modified": import.meta.env?.DEV ? new Date().toUTCString() : markdownBuildDate,
+  }
+
+  if (isNotModified(request, etag)) return new Response(null, { status: 304, headers })
+  return new Response(artifact.markdown, { headers })
 }
