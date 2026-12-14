@@ -31,7 +31,7 @@ const compareEntries = (a: ListEntry, b: ListEntry) =>
  */
 export function toFeedDescription(html: string): string {
   const fragment = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true })
-  // dompurify >= 3.5.1 types this as nullable (input that cannot be parsed)
+  // null when the parsed input has no <body> (e.g. a <frameset> document)
   if (!fragment) return ""
   const doc = fragment.ownerDocument
   const lists = new Map<Element, ListEntry[]>()
