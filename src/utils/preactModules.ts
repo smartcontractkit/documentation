@@ -58,6 +58,7 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\
  * - picking the JSX transform, matched on the absolute file path;
  * - picking the server renderer of hydrated islands (`client:*`), matched on the island's import path as
  *   written: absolute without extension for relative imports, or the raw alias (`~/…`, `@components/Tabs`).
+ *   Since Astro 7.5, builds pass the resolved file relative to the project root instead (`/src/…/Foo.tsx`).
  * An island imported through a barrel is matched on the barrel, so barrels that only re-export Preact
  * components count as Preact modules. Barrels that mix both frameworks are left to React: import Preact
  * islands from their own file there.
@@ -99,6 +100,7 @@ export function preactModulesMatcher(rootDir: string): RegExp {
     for (const { id, extension } of spellings) {
       const suffix = extension ? "(?:\\.[jt]sx?)?" : ""
       alternatives.add(escapeRegExp(id) + suffix)
+      alternatives.add(escapeRegExp("/" + path.relative(rootDir, id).split(path.sep).join("/")) + suffix)
       for (const { alias, target, wildcard } of aliases) {
         if (wildcard && id.startsWith(target + "/"))
           alternatives.add(escapeRegExp(alias + id.slice(target.length)) + suffix)
