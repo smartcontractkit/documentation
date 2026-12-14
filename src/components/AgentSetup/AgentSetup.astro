@@ -2,17 +2,12 @@
 import AgentSetupButton from "./AgentSetupButton.astro"
 import CodeCopyButton from "../CodeSample/CodeCopyButton.astro"
 
-interface Props {
-  placement: "content" | "inline"
-}
-
-const { placement } = Astro.props
 const install = "npx skills add smartcontractkit/chainlink-agent-skills"
 const serviceInstall = "npx skills add smartcontractkit/chainlink-for-agents"
 const showServiceFirst = /^\/solutions\/chainlink-for-agents(?:\/|$)/.test(Astro.url.pathname)
 ---
 
-<AgentSetupButton {placement} />
+<AgentSetupButton />
 <dialog id="agent-setup-dialog" aria-labelledby="agent-setup-title" data-install={install}>
   <div class="panel">
     <header>
@@ -198,19 +193,12 @@ const showServiceFirst = /^\/solutions\/chainlink-for-agents(?:\/|$)/.test(Astro
       status.textContent = ""
       trigger.focus()
       dialog.showModal()
-      dialog.addEventListener(
-        "close",
-        () => {
-          // The original trigger may be hidden after switching layouts while the dialog is open.
-          const returnTo = trigger.getClientRects().length
-            ? trigger
-            : Array.from(document.querySelectorAll<HTMLButtonElement>(triggerSelector)).find(
-                (button) => button.getClientRects().length > 0
-              )
-          returnTo?.focus()
-        },
-        { once: true }
-      )
+      // Close the modal if the sidebar is hidden while it is open.
+      const visibility = new ResizeObserver(() => {
+        if (dialog.open && !trigger.getClientRects().length) dialog.close()
+      })
+      visibility.observe(trigger)
+      dialog.addEventListener("close", () => visibility.disconnect(), { once: true })
       return
     }
 

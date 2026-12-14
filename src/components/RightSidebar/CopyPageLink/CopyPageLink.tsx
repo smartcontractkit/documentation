@@ -4,12 +4,13 @@
  */
 
 import { useState, useRef, useEffect } from "react"
+import type { PropsWithChildren } from "react"
 import { extractPageContent, copyToClipboard } from "./contentExtractor.js"
 import { MarkdownPreviewModal } from "./MarkdownPreviewModal.js"
 import type { CopyPageLinkProps, CopyAction } from "./types.js"
 import styles from "./CopyPageLink.module.css"
 import { AiBadge } from "../../AiBadge/AiBadge.js"
-export function CopyPageLink({ className }: CopyPageLinkProps) {
+export function CopyPageLink({ className, children }: PropsWithChildren<CopyPageLinkProps>) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [extractedMarkdown, setExtractedMarkdown] = useState("")
@@ -337,6 +338,7 @@ Please ask me to paste it now. After I paste, please:
         )}
       </div>
 
+      {children}
       <MarkdownPreviewModal markdown={extractedMarkdown} isOpen={isModalOpen} onClose={closeModal} title={pageTitle} />
     </>
   )
