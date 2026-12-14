@@ -5,7 +5,8 @@
  * The A → B lane plays twice on one clock: once with Chain B's inbound limit 10% higher, once with it equal to Chain
  * A's outbound limit. Chain A's pool spends its outbound bucket when a transfer is sent; Chain B's pool spends its
  * inbound bucket when Chain B executes it. Both transfers wait for Chain A's finality and leave together, so Chain B
- * executes them 1 second apart, though Chain A sent them 8 seconds apart. Checked against chainlink-ccip
+ * executes them 1 second apart, though Chain A sent them 8 seconds apart. The clock runs in real time from Play,
+ * and Chain A sends the first transfer at t = 1 s, so the run opens on full buckets. Checked against chainlink-ccip
  * contracts-ccip-v2.0.0 (TokenPool, RateLimiter): a bucket refills at `rate` up to `capacity`, and a transfer larger
  * than what it holds is rejected and consumes nothing. "10% higher" raises capacity and rate, like the deployment
  * tooling's 1.1x.
@@ -49,18 +50,14 @@ const INBOUND: Record<Mode, Limit> = {
   ten: { capacity: 110_000, rate: 1_100 },
   same: { capacity: 100_000, rate: 1_000 },
 }
-/** `t`: Chain A sends it. `exec`: Chain B executes it. In simulated seconds. */
+/** `t`: Chain A sends it. `exec`: Chain B executes it. In seconds after Play. */
 const SENDS: Send[] = [
-  { t: 0, exec: 10, amount: 100_000 },
-  { t: 8, exec: 11, amount: 8_000 },
+  { t: 1, exec: 11, amount: 100_000 },
+  { t: 9, exec: 12, amount: 8_000 },
 ]
-const FINAL_T = 9 // Chain A finalizes both transfers, and they leave for Chain B together
-const END_T = 11
-const PRE_MS = 1_000 // after Play or Replay, the buckets stay full for 1 s before the first send
-const MS_PER_S = 600 // until finality, 9 simulated seconds play in 5.4 s
-const SLOW_MS_PER_S = 1_500 // after it, slow motion: the 1 s between the two executions plays as 1.5 s
-const FINAL_MS = PRE_MS + FINAL_T * MS_PER_S
-const END_MS = FINAL_MS + (END_T - FINAL_T) * SLOW_MS_PER_S + 700 // the last frame holds 0.7 s before Replay shows
+const FINAL_T = 10 // Chain A finalizes both transfers, and they leave for Chain B together
+const END_T = 12
+const END_MS = END_T * 1000 + 700 // the last frame holds 0.7 s before Replay shows
 const GUARD_MS = 400 // Play splits into pause and reset under the pointer, so they ignore clicks right after it
 
 // Drawing, in px: a bucket holds 1 px per 1,000 tokens; transfers move in stage coordinates. A transfer appears just
@@ -68,7 +65,7 @@ const GUARD_MS = 400 // Play splits into pause and reset under the pointer, so t
 // Then it moves on at the same speed V as before, so Chain B executes the two of them exactly 1 s apart.
 const PX_PER_TOKEN = 0.001
 const SPAWN = 160
-const V = 36 // px per simulated second, for both transfers
+const V = 36 // px per second, for both transfers
 const DOCK = 250 // reaches Chain B's band when Chain B executes it,
 const SINK = 34 // and sinks into the bucket if it lands
 const SINK_MS = 500
@@ -90,22 +87,12 @@ const smooth = (p: number) => {
   return x * x * (3 - 2 * x)
 }
 
-/** Simulated seconds `ms` after Play: -1 during the pre-roll, then normal speed until finality, then slow motion. */
-function simT(ms: number) {
-  if (ms < PRE_MS) return -1
-  if (ms <= FINAL_MS) return (ms - PRE_MS) / MS_PER_S
-  return Math.min(END_T, FINAL_T + (ms - FINAL_MS) / SLOW_MS_PER_S)
-}
-
-/** Real ms after Play at simulated second t. */
-const msAt = (t: number) => (t <= FINAL_T ? PRE_MS + t * MS_PER_S : FINAL_MS + (t - FINAL_T) * SLOW_MS_PER_S)
-
 function take(bucket: Bucket, amount: number, t: number): Bucket | null {
   const available = level(bucket, t)
   return amount <= available ? { ...bucket, tokens: available - amount, at: t } : null
 }
 
-/** One lane at simulated second t. Before Play and during the pre-roll, pass t = -1. */
+/** One lane t seconds after Play. Before Play, pass t = 0: nothing has been sent yet. */
 function sceneAt(mode: Mode, t: number): Scene {
   let outbound = full(OUTBOUND)
   let inbound = full(INBOUND[mode])
@@ -173,7 +160,7 @@ function transferView(transfer: Transfer | null, t: number, ms: number, index: n
     const top = t < FINAL_T ? Math.min(slot, SPAWN + V * (t - send.t)) : slot + V * (t - FINAL_T)
     return { amount, hidden: false, top: round(top), opacity: 1, state }
   }
-  const since = ms - msAt(send.exec) // real ms since Chain B executed it
+  const since = ms - send.exec * 1000 // ms since Chain B executed it
   if (state === "ok") {
     const sunk = smooth(since / SINK_MS)
     return { amount, hidden: sunk >= 1, top: round(DOCK + SINK * sunk), opacity: round(1 - sunk), state }
@@ -194,24 +181,22 @@ function resultOf(scene: Scene, t: number) {
 /** Everything the diagram shows for a run and time. The server render and the element both use it. */
 export function viewAt(run: Run, ms: number) {
   const started = run !== "idle"
-  const t = started ? simT(ms) : -1
-  const at = Math.max(0, t)
+  const t = started ? Math.min(END_T, ms / 1000) : 0 // the numbers hold still on the last frame
   const lanes = LANES.map((mode) => {
     const scene = sceneAt(mode, t)
     return {
       mode,
-      outA: bucketView(scene.outbound, at),
-      inB: bucketView(scene.inbound, at),
+      outA: bucketView(scene.outbound, t),
+      inB: bucketView(scene.inbound, t),
       rateB: `+${format(INBOUND[mode].rate)}/s`,
       transfers: scene.transfers.map((transfer, index) => transferView(transfer, t, ms, index)),
-      result: resultOf(scene, at),
+      result: resultOf(scene, t),
     }
   })
   return {
     lanes,
-    pre: started && ms < PRE_MS,
     final: t >= FINAL_T,
-    clock: started ? `t = ${Math.floor(at + 1e-6)} s` : "",
+    clock: started ? `t = ${Math.floor(t + 1e-6)} s` : "",
     status: statusOf(t, started),
     button: BUTTON[run],
   }
@@ -326,7 +311,6 @@ export function defineRateLimitHeadroom() {
     private render() {
       const view = viewAt(this.run, this.ms)
       write(this, "data-run", this.run)
-      write(this, "data-pre", String(view.pre))
       write(this, "data-final", String(view.final))
       for (const lane of view.lanes) {
         for (const key of ["outA", "inB"] as const) {
