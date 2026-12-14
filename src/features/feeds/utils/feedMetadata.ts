@@ -262,6 +262,25 @@ export function is247TokenizedEquityFeed(metadata: FeedMetadata): boolean {
   return typeof attributeType === "string" && /^247(customprice|smoothed)/i.test(attributeType)
 }
 
+/**
+ * Tokenized equity feeds that publish during the regular US trading session only.
+ *
+ * Derived from RDD metadata rather than a hand-maintained list: regular-hours
+ * feeds report `marketHours` "NYSE" (or "US Equities Regular"), while 24/5
+ * feeds report "us_equities_24/5". Sparse RDD records such as wTBLLx carry the
+ * explicit `regular_hours_equity` attribute type instead of the full taxonomy.
+ */
+export function isRegularHoursOnlyFeed(metadata: FeedMetadata): boolean {
+  if (metadata.contractType === "verifier") return false
+
+  const docs = metadata.docs ?? {}
+  const isTokenizedProduct =
+    docs.productTypeCode === "primaryTokenizedPrice" || docs.attributeType === "regular_hours_equity"
+  if (!isTokenizedProduct) return false
+
+  return docs.marketHours === "NYSE" || docs.marketHours === "US Equities Regular"
+}
+
 /** 24/7 Tokenized Equity feed filter used by the dedicated 24/7 page. */
 export function matches247TokenizedEquityFeedFilter(
   metadata: FeedMetadata,
