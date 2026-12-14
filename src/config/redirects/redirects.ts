@@ -9,7 +9,8 @@
  * - Each destination is the final page, never another redirect source (no chains).
  * - Destinations are site paths. One exception: CCIP Tools (/ccip/tools/*) are served by a separate
  *   app whose canonical URLs end with a slash, so they use the absolute URL with that slash.
- * - No internal link points to a source: update the links when you move a page.
+ * - No internal link points to a source, except the five section entry points listed in redirects.test.ts:
+ *   update the links when you move a page.
  *
  * vercel.json keeps only the patterns Astro cannot express, such as wildcards.
  * /docs/* are URLs from the pre-2022 site.
@@ -861,7 +862,7 @@ export const REDIRECTS: Record<string, string> = {
   // /resources
   "/resources": "/resources/link-token-contracts",
   "/resources/chainlink-for-agents": "/solutions/chainlink-for-agents",
-  "/resources/example-projects": "https://blog.chain.link/?s=hackathon",
+  "/resources/example-projects": "https://chain.link/blog",
 
   // /solana
   "/solana": "/data-feeds/solana",
@@ -958,7 +959,6 @@ export const REDIRECTS: Record<string, string> = {
   "/docs/chainlink-vrf/migration-vrf-v1-v2": "/vrf/v2-5/migration-from-v1",
   "/docs/chainlink-vrf/v1": "/vrf",
   "/docs/chainlinks-ethereum-mainnet": "/data-feeds/price-feeds/addresses",
-  "/docs/chainlinktm\ufe0f": "https://chain.link/terms",
   "/docs/ciphertrace-defi-compli-oracle": "/",
   "/docs/coingecko-chainlink-testnet": "/",
   "/docs/coinmarketcap": "/",
@@ -1004,7 +1004,7 @@ export const REDIRECTS: Record<string, string> = {
   "/docs/ens": "/data-feeds/ens",
   "/docs/ethereum-proof-of-stake-merge": "/",
   "/docs/evm-performance-configuration": "/chainlink-nodes/resources/evm-performance-configuration",
-  "/docs/example-projects": "https://blog.chain.link/?s=hackathon",
+  "/docs/example-projects": "https://chain.link/blog",
   "/docs/example-walkthrough": "/vrf",
   "/docs/existing-job-request": "/any-api/get-request/examples/existing-job-request",
   "/docs/external-adapters": "/chainlink-nodes/oracle-jobs/migration-v1-v2",

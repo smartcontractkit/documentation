@@ -95,14 +95,16 @@ export const GET: APIRoute = async ({ params, request }) => {
 
   const artifact = await buildMarkdownArtifact(lookupPath, { lang, productContext })
   if (!artifact) {
-    // A moved CCIP page 301s like its HTML page does, one hop at a time.
+    // A moved CCIP page 301s like its HTML page does.
     const redirectTarget = CCIP_MARKDOWN_REDIRECTS.get(requestPath)
     if (redirectTarget) {
+      // A target with its own query or hash is an HTML page: the request's ?lang does not apply to it.
+      const keepsQuery = redirectTarget.startsWith("/") && !/[?#]/.test(redirectTarget)
       return new Response(null, {
         status: 301,
         headers: {
           ...markdownHeaders,
-          Location: redirectTarget.startsWith("/") ? `${redirectTarget}${url.search}` : redirectTarget,
+          Location: keepsQuery ? `${redirectTarget}${url.search}` : redirectTarget,
         },
       })
     }
