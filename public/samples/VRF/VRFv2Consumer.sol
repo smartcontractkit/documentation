@@ -9,7 +9,7 @@ import {VRFCoordinatorV2Interface} from "@chainlink/contracts/src/v0.8/vrf/inter
 /**
  * Request testnet LINK and ETH here: https://faucets.chain.link/
  * Find information on LINK Token Contracts and get the latest ETH and LINK faucets here:
- * https://docs.chain.link/docs/link-token-contracts/
+ * https://docs.chain.link/resources/link-token-contracts
  */
 
 /**
@@ -39,7 +39,7 @@ contract VRFv2Consumer is VRFConsumerBaseV2, ConfirmedOwner {
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/docs/vrf/v2/subscription/supported-networks/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   bytes32 keyHash = 0x474e34a077df58807dbe9c96d3c009b23b3c6d0cce433e59bbf5b34f823bc56c;
 
   // Depends on the number of requested values that you want sent to the

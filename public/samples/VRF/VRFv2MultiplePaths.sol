@@ -18,12 +18,12 @@ contract VRFv2MultiplePaths is VRFConsumerBaseV2 {
   uint64 s_subscriptionId;
 
   // Sepolia coordinator. For other networks,
-  // see https://docs.chain.link/docs/vrf/v2/supported-networks/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   address vrfCoordinator = 0x8103B0A8A00be2DDC778e6e7eaa21791Cd364625;
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/docs/vrf/v2/supported-networks/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   bytes32 keyHash = 0x474e34a077df58807dbe9c96d3c009b23b3c6d0cce433e59bbf5b34f823bc56c;
 
   uint32 callbackGasLimit = 100_000;

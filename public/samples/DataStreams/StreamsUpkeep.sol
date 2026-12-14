@@ -36,7 +36,7 @@ contract StreamsUpkeep is ILogAutomation, StreamsLookupCompatibleInterface {
    * The `price`, `bid`, and `ask` values are carried to either 8 or 18 decimal places, depending on the stream.
    * `bid`, and `ask` values are not available for DEX State Price streams.
    * For more information, see https://docs.chain.link/data-streams/crypto-streams and
-   * https://docs.chain.link/data-streams/reference/report-schema
+   * https://docs.chain.link/data-streams/reference/report-schema-v3
    */
   struct ReportV3 {
     bytes32 feedId; // The stream ID the report has data for.
