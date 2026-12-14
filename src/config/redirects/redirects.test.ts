@@ -2,6 +2,8 @@ import { describe, expect, it } from "@jest/globals"
 import { existsSync, readFileSync, readdirSync } from "fs"
 import { join, relative } from "path"
 import { toContentEntryId } from "~/lib/ccip/contentPathMapping.js"
+import { MARKDOWN_REDIRECTS } from "~/lib/markdown/buildMarkdownArtifact.js"
+import { MARKDOWN_REDIRECT_TARGETS } from "~/scripts/check-markdown-fidelity.js"
 import { REDIRECTS } from "./redirects.js"
 
 const ROOT = process.cwd()
@@ -78,6 +80,8 @@ describe("Site redirects", () => {
     for (const source of sources) {
       expect(source).toBe(normalize(source))
       expect(source.endsWith("/index")).toBe(false)
+      // A source with a non-ASCII character becomes a route that never matches the percent-encoded request path.
+      expect(source).toMatch(/^[\x21-\x7e]+$/)
     }
   })
 
@@ -111,6 +115,32 @@ describe("Site redirects", () => {
       ([, destination]) => destination.startsWith("https://docs.chain.link") && !CCIP_TOOLS_PAGES.includes(destination)
     )
     expect(absolute).toEqual([])
+    // A destination without a leading slash resolves against the source's folder.
+    expect(entries.filter(([, destination]) => !/^(\/|https:\/\/)/.test(destination))).toEqual([])
+  })
+
+  it("points every site destination at a page that exists", () => {
+    // Built from data, not from one source file.
+    const DYNAMIC_DESTINATIONS = new Set(["/ccip/directory/mainnet", "/ccip/directory/testnet"])
+    const hasSourceFile = (path: string) =>
+      isCcip(path) ? isCcipContentPage(path) : servedPaths.has(path.toLowerCase())
+    // A CRE page without language suffix is generated from its -ts and -go files.
+    const isCreLanguagePage = (path: string) =>
+      path.startsWith("/cre/") && hasSourceFile(`${path}-ts`) && hasSourceFile(`${path}-go`)
+
+    const missing = entries
+      .filter(([, destination]) => destination.startsWith("/"))
+      .map(([, destination]) => normalize(destination.split(/[?#]/)[0]))
+      .filter((path) => !DYNAMIC_DESTINATIONS.has(path) && !hasSourceFile(path) && !isCreLanguagePage(path))
+    expect([...new Set(missing)]).toEqual([])
+  })
+
+  it("keeps the moved-page markdown tables in step with the 301s", () => {
+    expect(MARKDOWN_REDIRECT_TARGETS).toEqual(MARKDOWN_REDIRECTS)
+    const disagreeing = Object.entries(MARKDOWN_REDIRECTS).filter(
+      ([source, destination]) => REDIRECTS[`/${source}`] !== `/${destination}`
+    )
+    expect(disagreeing).toEqual([])
   })
 
   it("keeps in vercel.json only patterns that fire: leading slash, a parameter, no source listed here", () => {
@@ -120,26 +150,29 @@ describe("Site redirects", () => {
   })
 
   it("has no internal links to a redirect source (they have no static file, so linkcheck fails)", () => {
-    // href="/x", href: "/x", frontmatter whatsnext "Label": "/x", markdown ](/x), absolute https://docs.chain.link/x (also bare,
-    // autolinked), sidebar url: "x" and landing ["Label", "x"], slash optional in the last two. The landing label
-    // must be capitalized, so string arrays such as ["evm", "solana"] are not taken for links.
+    // Any key or attribute such as href="/x", link: "/x" or path={"/x"}, frontmatter whatsnext "Label": "/x", markdown
+    // ](/x), absolute https://docs.chain.link/x (also bare, autolinked), sidebar url: "x" and landing ["Label", "x"],
+    // slash optional in the last two. The landing label must be capitalized, so string arrays such as
+    // ["evm", "solana"] are not taken for links.
     const linkPattern =
-      /(?:(?:href=\{?["'`]|\bhref:\s*["'`]|["'`]:\s*["'`]|\]\(|https:\/\/docs\.chain\.link)(\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)|\burl:\s*["'`]\/?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)|\[\s*["'`][A-Z][^"'`]*["'`],\s*["'`]\/?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?=\/?["'`]\s*\]))\/?(?=[#?"'`)\s\]\\]|$)/g
-    // Generated files, tests, redirect tables, component READMEs (not served), and productContext.ts (CSS selectors,
-    // not links) are skipped.
-    const skip =
-      /(llms[^/]*\.txt$|\.test\.tsx?$|\.snap$|\/config\/redirects\/|\/generated\/|README\.md$|\/productContext\.ts$)/
-    const exts = /\.(mdx?|astro|tsx?|json)$/
+      /(?:(?:[\w-]+\s*[:=]\s*\{?["'`]|["'`]:\s*["'`]|\]\(|https:\/\/docs\.chain\.link)(\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)|\burl:\s*["'`]\/?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)|\[\s*["'`][A-Z][^"'`]*["'`],\s*["'`]\/?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?=\/?["'`]\s*\]))\/?(?=[#?"'`)\s\]\\]|$)/g
+    // Generated files, tests, redirect tables and productContext.ts (CSS selectors, not links) are skipped, and so
+    // are READMEs outside src/pages, which are not served.
+    const skip = /(llms[^/]*\.txt$|\.test\.tsx?$|\.snap$|\/config\/redirects\/|\/generated\/|\/productContext\.ts$)/
+    const isUnservedReadme = (path: string) =>
+      /README\.md$/.test(path) && !relative(ROOT, path).startsWith("src/pages/")
 
     const files: string[] = []
-    const walk = (dir: string) => {
+    const walk = (dir: string, exts: RegExp) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name)
-        if (entry.isDirectory()) walk(path)
-        else if (exts.test(entry.name) && !skip.test(path)) files.push(path)
+        if (entry.isDirectory()) walk(path, exts)
+        else if (exts.test(entry.name) && !skip.test(path) && !isUnservedReadme(path)) files.push(path)
       }
     }
-    walk(join(ROOT, "src"))
+    walk(join(ROOT, "src"), /\.(mdx?|astro|tsx?|json)$/)
+    // Sample contracts are shown on pages and copied into readers' projects.
+    walk(join(ROOT, "public/samples"), /\.sol$/)
     files.push(join(ROOT, "public/changelog.json"))
 
     const offenders: string[] = []
