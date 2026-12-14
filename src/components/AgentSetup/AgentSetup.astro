@@ -1,0 +1,442 @@
+---
+import AgentSetupButton from "./AgentSetupButton.astro"
+import CodeCopyButton from "../CodeSample/CodeCopyButton.astro"
+
+interface Props {
+  placement: "content" | "inline"
+}
+
+const { placement } = Astro.props
+const install = "npx skills add smartcontractkit/chainlink-agent-skills"
+const serviceInstall = "npx skills add smartcontractkit/chainlink-for-agents"
+const showServiceFirst = /^\/solutions\/chainlink-for-agents(?:\/|$)/.test(Astro.url.pathname)
+---
+
+<AgentSetupButton {placement} />
+<dialog id="agent-setup-dialog" aria-labelledby="agent-setup-title" data-install={install}>
+  <div class="panel">
+    <header>
+      <h2 id="agent-setup-title">Set up agent</h2>
+      <form method="dialog">
+        <button type="submit" class="close" aria-label="Close agent setup">×</button>
+      </form>
+    </header>
+    <div role="tablist" aria-label="Agent setup options" class="tabs">
+      <button
+        type="button"
+        role="tab"
+        id="agent-setup-skills-tab"
+        aria-controls="agent-setup-skills"
+        aria-selected={showServiceFirst ? "false" : "true"}
+        tabindex={showServiceFirst ? -1 : 0}
+      >
+        Developer skills
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="agent-setup-service-tab"
+        aria-controls="agent-setup-service"
+        aria-selected={showServiceFirst ? "true" : "false"}
+        tabindex={showServiceFirst ? 0 : -1}
+      >
+        Chainlink for Agents
+      </button>
+    </div>
+    <section
+      role="tabpanel"
+      id="agent-setup-skills"
+      aria-labelledby="agent-setup-skills-tab"
+      tabindex="0"
+      class="tab-panel"
+      hidden={showServiceFirst}
+    >
+      <p>
+        Install skills that help your coding agent build with Chainlink. Choose which agents to configure in the
+        installer.
+      </p>
+      <section data-product-skill hidden>
+        <h3></h3>
+        <p>Install globally across your projects</p>
+        <div class="command">
+          <code class="command-text" tabindex="-1"></code>
+          <CodeCopyButton label="Copy product skill command" />
+        </div>
+      </section>
+      <section>
+        <h3>Chainlink developer skills bundle</h3>
+        <p>Run from your project directory and select the skills to install.</p>
+        <div class="command">
+          <code class="command-text" tabindex="-1">{install}</code>
+          <CodeCopyButton label="Copy developer skills bundle command" />
+        </div>
+      </section>
+      <a href="/resources/chainlink-developer-agent-skills">Agent Skills guide</a>
+    </section>
+    <section
+      role="tabpanel"
+      id="agent-setup-service"
+      aria-labelledby="agent-setup-service-tab"
+      tabindex="0"
+      class="tab-panel"
+      hidden={!showServiceFirst}
+    >
+      <p>
+        Give your agent access to Chainlink data and onchain workflows. Use the Chainlink platform to set guardrails and
+        spending limits.
+      </p>
+      <section>
+        <h3>Chainlink for Agents skill</h3>
+        <p>Run from your project directory, then follow the quick start to register and configure your agent.</p>
+        <div class="command">
+          <code class="command-text" tabindex="-1">{serviceInstall}</code>
+          <CodeCopyButton label="Copy Chainlink for Agents install command" />
+        </div>
+      </section>
+      <a href="/solutions/chainlink-for-agents#quick-start">Chainlink for Agents quickstart</a>
+    </section>
+    <p role="status"></p>
+  </div>
+</dialog>
+
+<script>
+  import { MENU } from "~/config/menu"
+
+  // Keys match the documentation section IDs, including ?parent= on shared pages.
+  const productSkills = new Map([
+    ["ace", "chainlink-ace-skill"],
+    ["ccip", "chainlink-ccip-skill"],
+    ["cre", "chainlink-cre-skill"],
+    ["crec", "chainlink-cre-connect-skill"],
+    ["dataFeeds", "chainlink-data-feeds-skill"],
+    ["dataStreams", "chainlink-data-streams-skill"],
+    ["nodeOperator", "chainlink-nop-skill"],
+    ["vrf", "chainlink-vrf-skill"],
+  ])
+  const triggerSelector = 'button[aria-controls="agent-setup-dialog"]'
+  const copyFeedback = new WeakMap<HTMLButtonElement, { label: string; timeout: number }>()
+
+  function updateProductSkill(dialog: HTMLDialogElement) {
+    const section = dialog.querySelector<HTMLElement>("[data-product-skill]")
+    const heading = section?.querySelector("h3")
+    const code = section?.querySelector("code")
+    const copy = section?.querySelector("button")
+    if (!section || !heading || !code || !copy) return
+
+    const root = "/" + window.location.pathname.split("/")[1]
+    const product =
+      MENU.en.find(({ section }) => section === document.documentElement.dataset.parent) ??
+      MENU.en.find(({ link }) => link === (root === "/cre-templates" ? "/cre" : root))
+    const skill = product && productSkills.get(product.section)
+    section.hidden = !skill
+    if (product && skill) {
+      heading.textContent = `${product.text} skill`
+      code.textContent = `${dialog.dataset.install} --skill ${skill} -g`
+      copy.setAttribute("aria-label", `Copy ${product.text} skill command`)
+    }
+  }
+
+  function selectTab(tab: HTMLButtonElement) {
+    const dialog = tab.closest("dialog")
+    if (!dialog) return
+
+    for (const option of dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]')) {
+      const selected = option === tab
+      option.setAttribute("aria-selected", String(selected))
+      option.tabIndex = selected ? 0 : -1
+      const panel = document.getElementById(option.getAttribute("aria-controls") ?? "")
+      if (panel) panel.hidden = !selected
+    }
+
+    const status = dialog.querySelector('[role="status"]')
+    if (status) status.textContent = ""
+    tab.focus()
+  }
+
+  document.addEventListener("keydown", (event) => {
+    const tab = event.target
+    if (!(tab instanceof HTMLButtonElement)) return
+
+    const tabList = tab.closest('#agent-setup-dialog [role="tablist"]')
+    if (!tabList) return
+
+    const tabs = Array.from(tabList.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+    const index = tabs.indexOf(tab)
+    let next: HTMLButtonElement
+    switch (event.key) {
+      case "ArrowLeft":
+        next = tabs[(index + tabs.length - 1) % tabs.length]
+        break
+      case "ArrowRight":
+        next = tabs[(index + 1) % tabs.length]
+        break
+      case "Home":
+        next = tabs[0]
+        break
+      case "End":
+        next = tabs[tabs.length - 1]
+        break
+      default:
+        return
+    }
+
+    event.preventDefault()
+    selectTab(next)
+  })
+
+  document.addEventListener("click", async (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+
+    const dialog = document.querySelector<HTMLDialogElement>("#agent-setup-dialog")
+    const status = dialog?.querySelector('[role="status"]')
+    if (!dialog || !status) return
+
+    const trigger = target.closest<HTMLButtonElement>(triggerSelector)
+    if (trigger) {
+      updateProductSkill(dialog)
+      status.textContent = ""
+      trigger.focus()
+      dialog.showModal()
+      dialog.addEventListener(
+        "close",
+        () => {
+          // The original trigger may be hidden after switching layouts while the dialog is open.
+          const returnTo = trigger.getClientRects().length
+            ? trigger
+            : Array.from(document.querySelectorAll<HTMLButtonElement>(triggerSelector)).find(
+                (button) => button.getClientRects().length > 0
+              )
+          returnTo?.focus()
+        },
+        { once: true }
+      )
+      return
+    }
+
+    if (target === dialog) {
+      dialog.close()
+      return
+    }
+
+    const tab = target.closest<HTMLButtonElement>('[role="tab"]')
+    if (tab && dialog.contains(tab)) {
+      selectTab(tab)
+      return
+    }
+
+    const copy = target.closest<HTMLButtonElement>(".code-sample__copy-button")
+    if (!copy || !dialog.contains(copy)) return
+
+    const command = copy.closest(".command")?.querySelector("code")
+    if (!command) return
+
+    try {
+      status.textContent = ""
+      await navigator.clipboard.writeText(command.textContent ?? "")
+      if (!dialog.open || command.closest("[hidden]")) return
+
+      const previous = copyFeedback.get(copy)
+      if (previous) window.clearTimeout(previous.timeout)
+      const label = previous?.label ?? copy.getAttribute("aria-label") ?? "Copy command"
+      copy.toggleAttribute("data-copied", true)
+      copy.setAttribute("aria-label", "Copied")
+      const timeout = window.setTimeout(() => {
+        copy.removeAttribute("data-copied")
+        copy.setAttribute("aria-label", label)
+        copyFeedback.delete(copy)
+      }, 1500)
+      copyFeedback.set(copy, { label, timeout })
+    } catch {
+      if (!dialog.open || command.closest("[hidden]")) return
+
+      command.focus()
+      const selection = window.getSelection()
+      const range = document.createRange()
+      range.selectNodeContents(command)
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      status.textContent = "Clipboard unavailable. Copy the selected command manually."
+    }
+  })
+</script>
+
+<style>
+  dialog {
+    width: min(36rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-primary);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--space-4x);
+    padding: var(--space-5x);
+  }
+
+  header,
+  .command {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3x);
+  }
+
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h2,
+  h3 {
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.4;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  h3 {
+    margin-bottom: var(--space-1x);
+    font-size: 0.9375rem;
+  }
+
+  p,
+  a {
+    font-size: 0.875rem;
+  }
+
+  a {
+    color: var(--text-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  button {
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-primary);
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--muted);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  .tab-panel:focus-visible,
+  .command-text:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+  }
+
+  .close {
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 1.375rem;
+    line-height: 1;
+  }
+
+  .command {
+    margin-top: var(--space-2x);
+    padding: var(--space-2x) var(--space-3x);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-primary);
+    background: var(--muted);
+  }
+
+  .command-text {
+    --theme-code-inline-bg: transparent;
+    --theme-code-inline-text: var(--foreground);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .command :global(.code-sample__copy-button) {
+    border-color: var(--border);
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  .command :global(.code-sample__copy-button:hover) {
+    background: var(--muted-more);
+  }
+
+  .command :global(.code-sample__copy-button img) {
+    filter: none;
+  }
+
+  .command :global(.code-sample__copy-button[data-copied] img) {
+    display: none;
+  }
+
+  .command :global(.code-sample__copy-button[data-copied])::after {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: url("../CodeHighlightBlock/assets/checkmark-icon.svg") center / contain no-repeat;
+  }
+
+  :global(html.dark) .command :global(.code-sample__copy-button img) {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2x);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tabs button {
+    padding: var(--space-2x);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    font-size: 0.875rem;
+  }
+
+  .tabs button[aria-selected="true"] {
+    color: var(--text-accent);
+    border-bottom-color: currentColor;
+  }
+
+  .tab-panel:not([hidden]) {
+    display: grid;
+    gap: var(--space-4x);
+  }
+
+  [role="status"]:empty {
+    margin-top: calc(-1 * var(--space-4x));
+  }
+</style>
