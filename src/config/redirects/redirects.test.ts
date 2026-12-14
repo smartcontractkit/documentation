@@ -17,6 +17,10 @@ const sources = new Set(entries.map(([source]) => source))
 /** CCIP Tools are served by a separate app: these absolute URLs, with their trailing slash, are canonical. */
 const CCIP_TOOLS_PAGES = ["", "api/", "sdk/", "cli/"].map((page) => `https://docs.chain.link/ccip/tools/${page}`)
 
+/** True for an absolute URL on the docs site itself. A prefix check would also accept https://docs.chain.link.example.com. */
+const isDocsUrl = (destination: string) =>
+  URL.canParse(destination) && new URL(destination).origin === "https://docs.chain.link"
+
 /**
  * Section entry points that pages link to on purpose: the header navigation (whose hrefs also tell which section a
  * page belongs to), the menu's "View all resources", and the CCIP Directory. Each has a static folder holding its
@@ -37,7 +41,7 @@ const vercelRedirects = (
   ...redirect,
   pattern: new RegExp(
     `^${redirect.source
-      .replace(/[.]/g, "\\.")
+      .replace(/[\\.]/g, "\\$&")
       .replace(/\/:\w+\*/g, "(?:/.*)?")
       .replace(/\/:\w+\+/g, "/.+")
       .replace(/:\w+/g, "[^/]+")}$`
@@ -112,7 +116,7 @@ describe("Site redirects", () => {
 
   it("uses site paths as destinations, except the canonical CCIP Tools URLs", () => {
     const absolute = entries.filter(
-      ([, destination]) => destination.startsWith("https://docs.chain.link") && !CCIP_TOOLS_PAGES.includes(destination)
+      ([, destination]) => isDocsUrl(destination) && !CCIP_TOOLS_PAGES.includes(destination)
     )
     expect(absolute).toEqual([])
     // A destination without a leading slash resolves against the source's folder.
