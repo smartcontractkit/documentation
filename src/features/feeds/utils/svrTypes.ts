@@ -102,6 +102,8 @@ export function getSvrTypeDocLink(label: string): string {
       return "/data-feeds/svr-feeds#aave-svr-feeds"
     case "Shared SVR":
       return "/data-feeds/svr-feeds#svr-shared"
+    case SVR_2_LABEL:
+      return "/data-feeds/svr-feeds/searcher-onboarding-svr-2"
     default:
       return "/data-feeds/svr-feeds"
   }
