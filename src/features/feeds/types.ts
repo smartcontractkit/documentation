@@ -14,6 +14,8 @@ export type DataFeedType =
   | "extendedHours"
   | "svr"
   | "svrAtlas"
+  | "svr2"
+  | "streamsSvr2"
   | "streamsCrypto"
   | "streamsRwa"
   | "streamsNav"
@@ -38,6 +40,7 @@ export interface FeedTypeFlags {
   isRates: boolean
   isUSGovernmentMacroeconomicData: boolean
   isSvr: boolean
+  isSvr2: boolean
   /** Standard price feeds table (excludes streams/smartdata/macro/svr; testnet also excludes rates). */
   isDefaultTable: boolean
 }
@@ -45,6 +48,7 @@ export interface FeedTypeFlags {
 export function getFeedTypeFlags(dataFeedType: string, environment: "mainnet" | "testnet" = "mainnet"): FeedTypeFlags {
   const isStreams =
     dataFeedType === "streamsCrypto" ||
+    dataFeedType === "streamsSvr2" ||
     dataFeedType === "streamsRwa" ||
     dataFeedType === "streamsNav" ||
     dataFeedType === "streamsExRate" ||
@@ -53,11 +57,12 @@ export function getFeedTypeFlags(dataFeedType: string, environment: "mainnet" | 
   const isRates = dataFeedType === "rates"
   const isUSGovernmentMacroeconomicData = dataFeedType === "usGovernmentMacroeconomicData"
   const isSvr = dataFeedType === "svr" || dataFeedType === "svrAtlas"
+  const isSvr2 = dataFeedType === "svr2"
 
   const isDefaultTable =
     environment === "testnet"
       ? !isSmartData && !isRates && !isStreams && !isUSGovernmentMacroeconomicData
       : !isStreams && !isSmartData && !isUSGovernmentMacroeconomicData
 
-  return { isStreams, isSmartData, isRates, isUSGovernmentMacroeconomicData, isSvr, isDefaultTable }
+  return { isStreams, isSmartData, isRates, isUSGovernmentMacroeconomicData, isSvr, isSvr2, isDefaultTable }
 }
