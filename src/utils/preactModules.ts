@@ -56,9 +56,10 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\
  * Preact and React components live side by side: a file opts into Preact with a `@jsxImportSource preact`
  * pragma, everything else is React. Both integrations use `include`/`exclude` for two things:
  * - picking the JSX transform, matched on the absolute file path;
- * - picking the server renderer of hydrated islands (`client:*`), matched on the island's import path as
- *   written: absolute without extension for relative imports, or the raw alias (`~/…`, `@components/Tabs`).
- *   Since Astro 7.5, builds pass the resolved file relative to the project root instead (`/src/…/Foo.tsx`).
+ * - picking the server renderer of hydrated islands (`client:*`), matched on the island's component path:
+ *   a relative import is resolved to its file (absolute, with its extension; a directory to its `index`
+ *   file), an aliased import stays as written (`~/…`, `@components/Tabs`). Since Astro 7.5, builds make
+ *   the resolved file relative to the project root (`/src/…/Foo.tsx`); dev and aliases are unchanged.
  * An island imported through a barrel is matched on the barrel, so barrels that only re-export Preact
  * components count as Preact modules. Barrels that mix both frameworks are left to React: import Preact
  * islands from their own file there.
