@@ -185,9 +185,12 @@ const products = solution.products.map((p) => SOLUTION_PRODUCTS[p]).filter(Boole
   // Same contract: when the header hides, the bar sticks to the top of the viewport.
   import { navBarInfo } from "~/components/Header/useNavBar/navBarStore.ts"
 
-  const bar = document.querySelector(".solution-nav")
-
+  // Module scripts run once, but ClientRouter swaps in a new bar on every navigation.
+  // Look the bar up on each update, never cache it: a cached reference goes stale after the
+  // first navigation and the new bar stops following the header. No astro:after-swap sync:
+  // the swapped-in bar starts without the class, matching the freshly rendered (visible)
+  // header, and the header resets the store when it hydrates.
   navBarInfo.subscribe((info) => {
-    bar?.classList.toggle("is-header-hidden", !!info?.hidden)
+    document.querySelector(".solution-nav")?.classList.toggle("is-header-hidden", !!info?.hidden)
   })
 </script>

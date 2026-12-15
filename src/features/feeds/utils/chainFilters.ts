@@ -16,6 +16,7 @@ const FEED_TYPE_TAG: Partial<Record<DataFeedType, string>> = {
 
 export function chainMatchesFeedTypeTag(chain: Taggable, dataFeedType: DataFeedType): boolean {
   if (dataFeedType.includes("streams")) return chain.tags?.includes("streams") ?? false
+  if (dataFeedType === "svr2") return !!(chain.tags?.includes("svr") || chain.tags?.includes("svrAtlas"))
 
   const tag = FEED_TYPE_TAG[dataFeedType]
   if (tag) return chain.tags?.includes(tag) ?? false
@@ -29,6 +30,7 @@ export function filterChainsByFeedTypeTag(chains: Chain[], dataFeedType: DataFee
 
 export function networkMatchesFeedTypeTag(network: Taggable, dataFeedType: DataFeedType): boolean {
   if (dataFeedType.includes("streams")) return network.tags?.includes("streams") ?? false
+  if (dataFeedType === "svr2") return !!(network.tags?.includes("svr") || network.tags?.includes("svrAtlas"))
 
   const tag = FEED_TYPE_TAG[dataFeedType]
   if (tag) return network.tags?.includes(tag) ?? false
@@ -46,6 +48,7 @@ export function shouldRenderNetworkSection(
 ): boolean {
   if (network.networkType !== selectedNetworkType) return false
   if (isDeprecating) return hasVisibleFeeds
+  if (dataFeedType === "svr2") return hasVisibleFeeds
 
   if (dataFeedType.includes("streams")) return network.tags?.includes("streams") ?? false
   if (dataFeedType === "smartdata") return network.tags?.includes("smartData") ?? false
@@ -69,6 +72,7 @@ export function shouldFilterSelectableChainsByVisibleFeeds(dataFeedType: DataFee
     dataFeedType === "tokenizedEquity" ||
     dataFeedType === "extendedHours" ||
     dataFeedType === "svr" ||
-    dataFeedType === "svrAtlas"
+    dataFeedType === "svrAtlas" ||
+    dataFeedType === "svr2"
   )
 }

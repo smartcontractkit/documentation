@@ -47,6 +47,7 @@ import {
   is24x5StreamFeed,
   isApacEquitiesStreamFeed,
   isFuturesStreamFeed,
+  isRegularHoursOnlyFeed,
   getTwapWindowSeconds,
 } from "~/features/feeds/utils/feedMetadata.ts"
 import { get247Category, is247Stream } from "~/features/feeds/utils/twentyFourSeven.ts"
@@ -619,6 +620,17 @@ const DefaultTr = ({
                 title="24/7 Tokenized Equity Feed"
               >
                 24/7 Tokenized Equity
+              </a>
+            </div>
+          )}
+          {isRegularHoursOnlyFeed(metadata) && (
+            <div style={{ marginTop: "5px" }}>
+              <a
+                href="/data-feeds/tokenized-equity-feeds#regular-hours-only-feeds"
+                className={tableStyles.regularHoursNote}
+                title="Publishes during regular US trading hours (09:30–16:00 ET) only. No updates, including heartbeat updates, while the market is closed."
+              >
+                Regular hours only
               </a>
             </div>
           )}
@@ -1756,6 +1768,7 @@ export const MainnetTable = ({
   show247Streams,
   show247USEquities,
   show247TokenizedEquity,
+  showRegularHoursOnly,
   twentyFourSevenFilter,
   twentyFourSevenProduct,
   showApacEquitiesFeeds,
@@ -1774,6 +1787,7 @@ export const MainnetTable = ({
   searchValue,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
+  feedIds,
   isSvr,
   svrTypeFilters,
 }: {
@@ -1790,6 +1804,7 @@ export const MainnetTable = ({
   show247Streams?: boolean
   show247USEquities?: boolean
   show247TokenizedEquity?: boolean
+  showRegularHoursOnly?: boolean
   twentyFourSevenFilter?: TwentyFourSevenFilterValue
   twentyFourSevenProduct?: TwentyFourSevenProduct
   showApacEquitiesFeeds?: boolean
@@ -1808,6 +1823,7 @@ export const MainnetTable = ({
   searchValue: string
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
+  feedIds?: string[]
   isSvr?: boolean
   svrTypeFilters?: Set<string>
 }) => {
@@ -1847,9 +1863,11 @@ export const MainnetTable = ({
       cryptoSchemaFilter,
       showOnlyMVRFeeds,
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
+      showRegularHoursOnly,
     },
   })
 
@@ -1963,6 +1981,7 @@ export const TestnetTable = ({
   show247Streams,
   show247USEquities,
   show247TokenizedEquity,
+  showRegularHoursOnly,
   twentyFourSevenFilter,
   twentyFourSevenProduct,
   showApacEquitiesFeeds,
@@ -1972,6 +1991,7 @@ export const TestnetTable = ({
   tradingHoursFilter,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
+  feedIds,
 }: {
   network: ChainNetwork
   showExtraDetails: boolean
@@ -1994,6 +2014,7 @@ export const TestnetTable = ({
   show247Streams?: boolean
   show247USEquities?: boolean
   show247TokenizedEquity?: boolean
+  showRegularHoursOnly?: boolean
   twentyFourSevenFilter?: TwentyFourSevenFilterValue
   twentyFourSevenProduct?: TwentyFourSevenProduct
   showApacEquitiesFeeds?: boolean
@@ -2003,6 +2024,7 @@ export const TestnetTable = ({
   tradingHoursFilter?: "all" | "regular" | "extended" | "overnight"
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
+  feedIds?: string[]
 }) => {
   if (!network.metadata) return null
 
@@ -2044,9 +2066,11 @@ export const TestnetTable = ({
       cryptoSchemaFilter,
       showOnlyMVRFeeds,
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
+      showRegularHoursOnly,
     },
   })
 
