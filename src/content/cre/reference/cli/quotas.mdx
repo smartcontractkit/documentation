@@ -93,16 +93,18 @@ This scope accepts the shared `--json` and `--output` flags.
 
 ## JSON output
 
-`--json` returns an object with `organizationId`, `generatedAt`, and a `quotas` array. Each quota row describes:
+`--json` returns an object with `organizationId`, `generatedAt`, a `quotas` array, and an optional `warnings` array. Each quota row describes:
 
 - `key` — The quota identifier.
 - `subject` — The organization, registry, or workflow owner the quota applies to.
 - `dimensions` — Additional dimensions such as `registry`, `donFamily`, or `owner`.
 - `limit.effective` — The enforced limit.
-- `usage.current` — Current usage.
+- `usage.current` — Current usage. `usage` is `null` when the API could not read the quota.
 - `usage.utilization` — Current usage divided by the limit.
 - `usage.method` — How usage is counted (for example, `EXACT_COUNT`).
-- `state` — The quota state (for example, `OK`).
+- `state` — The quota state: `OK`, `NEAR_LIMIT` (80% or more of the limit), `AT_LIMIT`, `OVER_LIMIT`, `DISABLED`, or `UNKNOWN`.
+
+The top-level object also includes an optional `warnings` array. It lists any quotas the API could not read and is omitted when empty.
 
 Example:
 
@@ -112,7 +114,7 @@ Example:
   "generatedAt": "2026-12-14T23:15:12Z",
   "quotas": [
     {
-      "key": "PerOrg.OnChainRegistry.LinkedKeyLimit",
+      "key": "PerOrg.OnchainRegistry.LinkedKeyLimit",
       "subject": {
         "type": "ORGANIZATION",
         "id": "org_..."
@@ -160,7 +162,7 @@ Example:
 
 An empty `quotas` array is valid. For example, `cre quotas owners --json` returns an empty array when there are no workflow-owner quotas in the selected environment.
 
-If the API cannot read a quota, the command marks that row as unavailable instead of reporting it as zero. A `401` or `403` response asks you to re-run `cre login`; an API permission error for quota data reports that quota access is denied.
+If the API cannot read a quota, the text output marks that row as unavailable instead of reporting it as zero. With `--json`, the quota is omitted from `quotas` and the error is reported in the top-level `warnings` array. The command still exits successfully, so check `warnings` in scripts. A `401` or `403` response asks you to re-run `cre login`; an API permission error for quota data reports that quota access is denied.
 
 ## Learn more
 
