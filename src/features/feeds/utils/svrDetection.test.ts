@@ -139,7 +139,7 @@ describe("isSvr2Type", () => {
 
 describe("SVR lookups", () => {
   it("links SVR 2.0 to the SVR overview", () => {
-    expect(getSvrTypeDocLink(SVR_2_LABEL)).toBe("/data-feeds/svr-feeds")
+    expect(getSvrTypeDocLink(SVR_2_LABEL)).toBe("/data-feeds/svr-feeds/searcher-onboarding-svr-2")
   })
 
   it("keeps variant anchors", () => {
@@ -154,9 +154,19 @@ describe("SVR lookups", () => {
     expect(getSvrTypesOnNetwork(network)).toEqual(["Aave SVR", DEFAULT_SVR_LABEL, SVR_2_LABEL])
   })
 
-  it("finds SVR feeds on the SVR page even when secondaryProxyAddress is missing", () => {
+  it("detects SVR 2.0 cutovers without a secondaryProxyAddress", () => {
+    // Single-proxy cutovers are SVR feeds everywhere, but the Atlas and Ethereum
+    // searcher tables only list legacy dual-aggregator feeds.
     const network = { metadata: [feed({ path: "link-usd-svr", svrDisplayLabel: "Aave SVR" })] }
+    expect(networkHasSvrFeeds(network, "default")).toBe(true)
+    expect(networkHasSvrFeeds(network, "svr")).toBe(false)
+    expect(networkHasSvrFeeds(network, "svrAtlas")).toBe(false)
+  })
+
+  it("still finds legacy dual-aggregator feeds in the searcher tables", () => {
+    const network = { metadata: [legacyAave()] }
     expect(networkHasSvrFeeds(network, "svr")).toBe(true)
+    expect(networkHasSvrFeeds(network, "svrAtlas")).toBe(true)
   })
 })
 
