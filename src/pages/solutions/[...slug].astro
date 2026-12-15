@@ -3,13 +3,7 @@ import { getCollection, render } from "astro:content"
 import type { CollectionEntry } from "astro:content"
 import SolutionLayout from "~/layouts/SolutionLayout.astro"
 import SolutionsHub from "~/components/Solutions/SolutionsHub.astro"
-import {
-  getSolutionBySlug,
-  toPageId,
-  toPagePath,
-  ALL_REGISTERED_SOLUTIONS,
-  SOLUTIONS_HUB_ENABLED,
-} from "~/config/solutions/index.ts"
+import { getSolutionBySlug, toPageId, toPagePath, ALL_REGISTERED_SOLUTIONS } from "~/config/solutions/index.ts"
 import type { Solution } from "~/config/solutions/index.ts"
 import { assertRegisteredSolutionsHaveContent } from "~/utils/solutions"
 
@@ -19,13 +13,11 @@ export async function getStaticPaths() {
   const entries = await getCollection("solutions")
   await assertRegisteredSolutionsHaveContent(ALL_REGISTERED_SOLUTIONS)
 
-  const paths: { params: { slug: string | undefined }; props: Props }[] = []
-
   // The hub is /solutions itself: a rest parameter set to undefined matches the bare
-  // /solutions path. Leaving it out while the hub is disabled means no page, no sitemap entry.
-  if (SOLUTIONS_HUB_ENABLED) {
-    paths.push({ params: { slug: undefined }, props: { kind: "hub" } })
-  }
+  // /solutions path.
+  const paths: { params: { slug: string | undefined }; props: Props }[] = [
+    { params: { slug: undefined }, props: { kind: "hub" } },
+  ]
 
   for (const entry of entries) {
     const id = entry.id.replace(/\.mdx?$/, "")

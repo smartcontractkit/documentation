@@ -12,6 +12,7 @@ const {
   is247USEquitiesStream,
   matches247USEquitiesStreamFilter,
   is247TokenizedEquityFeed,
+  isRegularHoursOnlyFeed,
   isIndexStreamFeed,
   getIndexStreamRegion,
   matchesIndexStreamFilter,
@@ -200,12 +201,12 @@ describe("shouldHideAddress", () => {
 })
 
 describe("shouldHideStreamFeedId", () => {
-  it("hides feed IDs for the 24/7 stream family", () => {
+  it("hides feed IDs for non-equity 24/7 streams", () => {
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247", feedType: "247Price" }))).toBe(true)
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247Perps", feedType: "247Price" }))).toBe(true)
   })
 
-  it("hides feed IDs for 24/7 US Equities streams", () => {
+  it("shows feed IDs for 24/7 US Equities streams", () => {
     expect(
       shouldHideStreamFeedId(
         verifierStream({
@@ -215,7 +216,17 @@ describe("shouldHideStreamFeedId", () => {
           assetClass: "Equities",
         })
       )
-    ).toBe(true)
+    ).toBe(false)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247", feedType: "247Price", schema: "v2", assetClass: "Equities" })
+      )
+    ).toBe(false)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247Perps", feedType: "247Price", assetClass: "Equities" })
+      )
+    ).toBe(false)
   })
 
   it("leaves futures stream feed IDs visible", () => {
@@ -271,6 +282,57 @@ describe("is247TokenizedEquityFeed", () => {
     const feed = dataFeed({ attributeType: "247Smoothed", assetClass: "Equities", hidden: true })
 
     expect(isFeedVisible(feed, "tokenizedEquity", "", { show247TokenizedEquity: true })).toBe(true)
+  })
+})
+
+describe("isRegularHoursOnlyFeed", () => {
+  const dataFeed = (docs: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
+    contractType: "aggregator",
+    ...overrides,
+    docs,
+  })
+
+  it("derives regular-hours-only from the tokenized product and market hours", () => {
+    expect(
+      isRegularHoursOnlyFeed(
+        dataFeed({ productTypeCode: "primaryTokenizedPrice", assetClass: "Equity", marketHours: "NYSE" })
+      )
+    ).toBe(true)
+  })
+
+  it("detects sparse records that only carry the regular-hours attribute type", () => {
+    expect(isRegularHoursOnlyFeed(dataFeed({ attributeType: "regular_hours_equity", marketHours: "NYSE" }))).toBe(true)
+  })
+
+  it("excludes 24/5 feeds, plain equity price feeds, and streams", () => {
+    expect(
+      isRegularHoursOnlyFeed(
+        dataFeed({ productTypeCode: "primaryTokenizedPrice", assetClass: "Equity", marketHours: "us_equities_24/5" })
+      )
+    ).toBe(false)
+    expect(
+      isRegularHoursOnlyFeed(dataFeed({ productTypeCode: "RefPrice", assetClass: "Equity", marketHours: "NYSE" }))
+    ).toBe(false)
+    expect(
+      isRegularHoursOnlyFeed(
+        dataFeed({ productTypeCode: "primaryTokenizedPrice", marketHours: "NYSE" }, { contractType: "verifier" })
+      )
+    ).toBe(false)
+  })
+
+  it("narrows the tokenized equity page to regular-hours feeds", () => {
+    const regular = dataFeed({ productTypeCode: "primaryTokenizedPrice", assetClass: "Equity", marketHours: "NYSE" })
+    const daily = dataFeed({
+      productTypeCode: "primaryTokenizedPrice",
+      assetClass: "Equity",
+      marketHours: "us_equities_24/5",
+    })
+    const sparse = dataFeed({ attributeType: "regular_hours_equity", marketHours: "NYSE" })
+
+    expect(isFeedVisible(regular, "tokenizedEquity", "", { showRegularHoursOnly: true })).toBe(true)
+    expect(isFeedVisible(sparse, "tokenizedEquity", "", { showRegularHoursOnly: true })).toBe(true)
+    expect(isFeedVisible(daily, "tokenizedEquity", "", { showRegularHoursOnly: true })).toBe(false)
+    expect(isFeedVisible(daily, "tokenizedEquity")).toBe(true)
   })
 })
 
@@ -473,5 +535,55 @@ describe("isFeedVisible for 24/5 xStocks tokenized equity feeds", () => {
       docs: { assetClass: "Equity", productTypeCode: "primaryTokenizedPrice", blockchainName: "Base" },
     }
     expect(isFeedVisible(coinbaseFeed, "tokenizedEquity", "", { tokenizedEquityProvider: "xstocks" })).toBe(false)
+  })
+})
+
+describe("SVR searcher tables", () => {
+  it("keeps SVR 2.0 feeds out of the Atlas and Ethereum searcher tables", () => {
+    const legacy = {
+      path: "eth-usd-svr",
+      svrDisplayLabel: "Shared SVR",
+      secondaryProxyAddress: "0xsecondary",
+      docs: {},
+    }
+    const svr2 = { path: "arb-usd-svr", svrDisplayLabel: "Aave SVR", docs: {} }
+
+    expect(isFeedVisible(legacy, "svrAtlas")).toBe(true)
+    expect(isFeedVisible(svr2, "svrAtlas")).toBe(false)
+    expect(isFeedVisible(legacy, "svr")).toBe(true)
+    expect(isFeedVisible(svr2, "svr")).toBe(false)
+  })
+})
+
+describe("SVR 2.0 Data Streams table", () => {
+  it("includes only verifier feeds with the requested report IDs", () => {
+    const reportId = "0x00036d7a1251e3f67d6658466b5e9e7fe8418af7feac9567ff322bff95cc2401"
+    const feed = { contractType: "verifier", feedId: reportId, docs: {} }
+
+    expect(isFeedVisible(feed, "streamsSvr2", "", { feedIds: [reportId] })).toBe(true)
+    expect(isFeedVisible(feed, "streamsSvr2", "", { feedIds: [reportId.toUpperCase()] })).toBe(true)
+    expect(isFeedVisible(feed, "streamsSvr2", "", { feedIds: ["0xother"] })).toBe(false)
+    expect(isFeedVisible({ ...feed, contractType: "aggregator" }, "streamsSvr2", "", { feedIds: [reportId] })).toBe(
+      false
+    )
+    expect(isFeedVisible({ ...feed, feedId: null }, "streamsSvr2", "", { feedIds: [reportId] })).toBe(false)
+  })
+})
+
+describe("SVR 2.0 searcher table", () => {
+  it("shows only SVR 2.0 feeds, including hidden v2-svr feeds", () => {
+    const legacy = {
+      path: "eth-usd-svr",
+      svrDisplayLabel: "Shared SVR",
+      secondaryProxyAddress: "0xsecondary",
+      docs: {},
+    }
+    const cutover = { path: "arb-usd-svr", svrDisplayLabel: "Aave SVR", docs: {} }
+    const v2 = { path: "avax-usd-v2-svr", name: "AVAX / USD", proxyAddress: "0xproxy", docs: { hidden: true } }
+
+    expect(isFeedVisible(cutover, "svr2")).toBe(true)
+    expect(isFeedVisible(v2, "svr2")).toBe(true)
+    expect(isFeedVisible(legacy, "svr2")).toBe(false)
+    expect(isFeedVisible({ ...v2, docs: { hidden: true } }, "default")).toBe(false)
   })
 })

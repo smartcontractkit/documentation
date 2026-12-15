@@ -60,7 +60,7 @@ export const yourSolution: Solution = {
   title: "Your Solution",
   description: "One or two sentences. Shown on the hub card and on the landing page.",
   products: ["ccip", "dataStreams"], // see below
-  categories: ["tokenization", "cross-chain"],
+  categories: ["tokenization", "cross-chain"], // optional. Not displayed on the site or in the exports
   repoUrl: "https://github.com/smartcontractkit/your-repo", // optional. Omit it and no "View on GitHub" button renders
   image: "/images/solutions/your-slug.png", // optional. Social preview image for every page of the solution
   datePublished: "2026-10-01", // optional. Orders the hub, newest first. Undated solutions sort last
@@ -120,8 +120,8 @@ one without a Markdown link to `https://chain.link/terms`, fails the build.
 
 In `src/config/solutions/index.ts`, import your manifest and add it to the `ALL_REGISTERED` array. Two lines.
 
-That is the whole change. You do not touch `src/config/sidebar.ts`, any layout, the hub page or the filters.
-Sidebar placement, the hub card, the hub filters, whether a navigation renders, and the legal disclaimer (default or
+That is the whole change. You do not touch `src/config/sidebar.ts`, any layout or the hub page.
+Sidebar placement, the hub card, whether a navigation renders, and the legal disclaimer (default or
 your manifest's `disclaimer`) are all derived from what you wrote.
 
 ## Complete documentation for AI agents
@@ -156,21 +156,6 @@ The fixtures are marked `hidden: true` in their manifests: they are never render
 cards, no sidebar entries), but they stay in the repo and the build still validates them, so they cannot rot. Read
 them on GitHub, or flip `hidden` to `false` temporarily to preview one locally. Do not set `hidden` on a real
 solution: it would silently keep it out of production.
-
-## The hub switch
-
-The hub at `/solutions` is controlled by one global flag, `SOLUTIONS_HUB_ENABLED` in `src/config/solutions/hub.ts`.
-It is separate from the per-solution `hidden` field.
-
-While it is `false`:
-
-- `/solutions` is not built (404) and is not in the sitemap
-- the "Solutions" entry is removed from the site header, on desktop and mobile
-- the "All Chainlink Solutions" breadcrumb is removed from the bar above each solution
-
-Solutions that are not `hidden` are unaffected: their pages are built and they appear in the "Solutions" group of
-every product sidebar they declare. This is how solutions ship one at a time before the hub is announced. Flip the
-flag to `true` when there are enough solutions to fill the hub. Do not flip it as part of adding a solution.
 
 ## Things that will fail review
 

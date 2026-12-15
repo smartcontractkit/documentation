@@ -1373,6 +1373,10 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
                   title: "Searcher Onboarding: Atlas",
                   url: "data-feeds/svr-feeds/searcher-onboarding-atlas",
                 },
+                {
+                  title: "Searcher Onboarding: SVR 2.0",
+                  url: "data-feeds/svr-feeds/searcher-onboarding-svr-2",
+                },
               ],
             },
             { title: "Rate and Volatility Feeds", url: "data-feeds/rates-feeds" },

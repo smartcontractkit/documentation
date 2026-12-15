@@ -18,7 +18,6 @@ export function withSolutionLayoutContent(body: string, sourcePath: string): str
     sections.push(
       formatHeading(2, "What is it") + solution.description,
       products.map((product) => formatLink(product.label, product.href)).join(" · "),
-      solution.categories.join(", "),
       solution.repoUrl ? formatLink("View on GitHub", solution.repoUrl) : ""
     )
   }

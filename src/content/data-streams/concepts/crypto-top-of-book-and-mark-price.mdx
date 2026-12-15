@@ -10,6 +10,8 @@ whatsnext:
 ---
 
 import { Aside } from "@components"
+import { FeedList } from "@features/feeds"
+import { SOURCE_AVAILABILITY_FEED_IDS } from "@features/feeds/content/sourceDataAvailability"
 
 In addition to Chainlink's standard liquidity-weighted crypto price streams, Data Streams offers **Top-of-Book** streams for perpetual futures markets. These are sourced directly from a single centralized exchange's public order book, rather than aggregated across venues.
 
@@ -55,8 +57,27 @@ Top-of-Book streams are **event-driven**: a new observation is only published wh
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
 
+## Behavior when source data is delayed or unavailable
+
+<Aside type="caution" title="Some streams stop producing reports when source data is unavailable">
+  Whether a Top-of-Book stream stops producing reports or continues with a cached price when its source data is delayed
+  or unavailable **depends on the feed**. Many streams stop producing reports in this case.
+</Aside>
+
+For streams that stop producing reports, **no report** is produced until fresh source data is available again, and reports resume once it is. Streams that do not stop continue to produce reports that carry a cached (stale) price in those cases.
+
+The Binance Top-of-Book streams for BNB, BTC, and ETH are examples of streams that stop producing reports when Binance data is delayed or unavailable. Previously, these streams continued to produce reports with a cached price. The following streams currently behave this way and carry a **Data availability** link in the [Cryptocurrency Data Streams](/data-streams/crypto-streams) table:
+
+<FeedList
+  client:idle
+  initialNetwork="arbitrum"
+  dataFeedType="streamsCrypto"
+  feedIds={[...SOURCE_AVAILABILITY_FEED_IDS]}
+  embedded={true}
+/>
+
 ## Risk considerations
 
-- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed.
+- **Single-source dependency**: Each Top-of-Book feed is sourced from one exchange. If that exchange stops publishing updates, there is no automatic fallback to another venue for that feed. Depending on the feed, reports may stop in that case; see [Behavior when source data is delayed or unavailable](#behavior-when-source-data-is-delayed-or-unavailable).
 - **Venue-specific pricing**: Top-of-Book reflects one exchange's order book, which can diverge from prices on other venues, especially during periods of low liquidity or high volatility on the source exchange.
 - **Review [Developer Responsibilities](/data-streams/developer-responsibilities)** before integrating Top-of-Book streams into a production application.
