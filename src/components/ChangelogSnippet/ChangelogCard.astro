@@ -146,7 +146,8 @@ const safeNetworks = item.networks ? DOMPurify.sanitize(item.networks, sanitizeO
   // One observer for every card. A card hidden with `display: none` (past the first 25 on
   // /changelog, or filtered out) measures 0, so its overflow can only be known once it is shown:
   // the observer fires when it becomes visible, when its width changes, and when images load.
-  const overflowChecks = new Map<Element, () => void>()
+  // Weak references: under ClientRouter this script runs once, so cards from previous pages must not be retained.
+  const overflowChecks = new WeakMap<Element, () => void>()
   const resizeObserver = new ResizeObserver((entries) => {
     entries.forEach((entry) => overflowChecks.get(entry.target)?.())
   })
@@ -193,7 +194,10 @@ const safeNetworks = item.networks ? DOMPurify.sanitize(item.networks, sanitizeO
         }
 
         // Show the button and fade only when the content exceeds the wrapper
-        setFooterVisible(card.scrollHeight > wrapper.clientHeight)
+        const hasOverflow = card.scrollHeight > wrapper.clientHeight
+        setFooterVisible(hasOverflow)
+        // Nothing to expand: keep the invisible button out of the tab order
+        button.style.visibility = hasOverflow ? "" : "hidden"
       }
 
       overflowChecks.set(wrapper, checkCardHeight)
@@ -214,14 +218,16 @@ const safeNetworks = item.networks ? DOMPurify.sanitize(item.networks, sanitizeO
         } else {
           // Collapse wrapper back
           wrapper.style.maxHeight = ""
-          // Show mask and footer
+          // The observer shows the footer again as the wrapper shrinks, if the content overflows
           wrapper.classList.remove("expanded")
-          setFooterVisible(true)
           if (text) text.textContent = "Show more"
         }
       })
     })
   }
+
+  // Stop observing the outgoing page's cards; the next page's cards are observed on astro:page-load.
+  document.addEventListener("astro:before-swap", () => resizeObserver.disconnect())
 
   document.addEventListener("astro:page-load", () => {
     swapDataAttributeImages()
