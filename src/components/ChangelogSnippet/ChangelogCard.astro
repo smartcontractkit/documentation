@@ -143,99 +143,80 @@ const safeNetworks = item.networks ? DOMPurify.sanitize(item.networks, sanitizeO
     })
   }
 
+  // One observer for every card. A card hidden with `display: none` (past the first 25 on
+  // /changelog, or filtered out) measures 0, so its overflow can only be known once it is shown:
+  // the observer fires when it becomes visible, when its width changes, and when images load.
+  const overflowChecks = new Map<Element, () => void>()
+  const resizeObserver = new ResizeObserver((entries) => {
+    entries.forEach((entry) => overflowChecks.get(entry.target)?.())
+  })
+  const initializedWrappers = new WeakSet<Element>()
+
   function initExpandableCards() {
-    const wrappers = document.querySelectorAll('[data-expandable="wrapper"]')
+    const wrappers = document.querySelectorAll<HTMLElement>('[data-expandable="wrapper"]')
 
     wrappers.forEach((wrapper) => {
-      const card = wrapper.querySelector('[data-expandable="card"]') as HTMLElement
-      const content = wrapper.querySelector('[data-expandable="content"]') as HTMLElement
-      const footer = wrapper.querySelector('[data-expandable="footer"]') as HTMLElement
-      const button = wrapper.querySelector('[data-expandable="button"]') as HTMLElement
+      if (initializedWrappers.has(wrapper)) return
+
+      const card = wrapper.querySelector<HTMLElement>('[data-expandable="card"]')
+      const content = wrapper.querySelector<HTMLElement>('[data-expandable="content"]')
+      const footer = wrapper.querySelector<HTMLElement>('[data-expandable="footer"]')
+      const button = wrapper.querySelector<HTMLElement>('[data-expandable="button"]')
       const text = button?.querySelector('[data-expandable="text"]')
 
-      if (!card || !content || !button) return
+      if (!card || !content || !footer || !button) return
+      initializedWrappers.add(wrapper)
 
-      // Check if auto-expand is enabled
-      const autoExpand = (wrapper as HTMLElement).dataset.autoExpand === "true"
+      const setFooterVisible = (visible: boolean) => {
+        footer.style.opacity = visible ? "1" : "0"
+        footer.style.pointerEvents = visible ? "auto" : "none"
+      }
 
-      if (autoExpand) {
+      if (wrapper.dataset.autoExpand === "true") {
         // Auto-expand: set to full height and hide footer
-        ;(wrapper as HTMLElement).style.maxHeight = "none"
+        wrapper.style.maxHeight = "none"
         wrapper.classList.add("expanded")
-        footer.style.opacity = "0"
-        footer.style.pointerEvents = "none"
-        return // Skip the rest of the logic
+        setFooterVisible(false)
+        return
       }
-
-      // Wait for images to load before checking height
-      const images = card.querySelectorAll("img")
-      let loadedImages = 0
-      const totalImages = images.length
-
-      const checkCardHeight = () => {
-        // Check if wrapper's content exceeds its visible height
-        const wrapperEl = wrapper as HTMLElement
-        const hasOverflow = card.scrollHeight > wrapperEl.clientHeight
-
-        if (hasOverflow) {
-          // Content exceeds wrapper, show button and fade
-          footer.style.opacity = "1"
-          footer.style.pointerEvents = "auto"
-        } else {
-          // Content fits within wrapper, hide the button and fade
-          footer.style.opacity = "0"
-          footer.style.pointerEvents = "none"
-        }
-      }
-
-      // Check height after each image loads
-      if (totalImages > 0) {
-        images.forEach((img) => {
-          if (img.complete) {
-            loadedImages++
-            if (loadedImages === totalImages) {
-              checkCardHeight()
-            }
-          } else {
-            img.addEventListener("load", () => {
-              loadedImages++
-              if (loadedImages === totalImages) {
-                checkCardHeight()
-              }
-            })
-            img.addEventListener("error", () => {
-              loadedImages++
-              if (loadedImages === totalImages) {
-                checkCardHeight()
-              }
-            })
-          }
-        })
-      }
-
-      // this is needed to make the fade/show more work.
-      setTimeout(checkCardHeight, 2000)
 
       let isExpanded = false
+
+      const checkCardHeight = () => {
+        // Hidden cards measure 0: wait until they are shown.
+        if (wrapper.clientHeight === 0) return
+
+        if (isExpanded) {
+          // Keep an expanded card fully open if its content reflows (resize, images).
+          wrapper.style.maxHeight = card.scrollHeight + "px"
+          return
+        }
+
+        // Show the button and fade only when the content exceeds the wrapper
+        setFooterVisible(card.scrollHeight > wrapper.clientHeight)
+      }
+
+      overflowChecks.set(wrapper, checkCardHeight)
+      overflowChecks.set(card, checkCardHeight)
+      resizeObserver.observe(wrapper)
+      resizeObserver.observe(card)
 
       button.addEventListener("click", () => {
         isExpanded = !isExpanded
 
         if (isExpanded) {
           // Expand wrapper to full card height
-          ;(wrapper as HTMLElement).style.maxHeight = card.scrollHeight + "px"
+          wrapper.style.maxHeight = card.scrollHeight + "px"
           // Hide mask and footer
           wrapper.classList.add("expanded")
-          footer.style.opacity = "0"
-          footer.style.pointerEvents = "none"
+          setFooterVisible(false)
           if (text) text.textContent = "Show less"
         } else {
           // Collapse wrapper back
-          ;(wrapper as HTMLElement).style.maxHeight = ""
+          wrapper.style.maxHeight = ""
           // Show mask and footer
           wrapper.classList.remove("expanded")
-          footer.style.opacity = "1"
-          footer.style.pointerEvents = "auto"
+          setFooterVisible(true)
           if (text) text.textContent = "Show more"
         }
       })
@@ -245,15 +226,6 @@ const safeNetworks = item.networks ? DOMPurify.sanitize(item.networks, sanitizeO
   document.addEventListener("astro:page-load", () => {
     swapDataAttributeImages()
     initExpandableCards()
-  })
-
-  // Re-check on resize
-  let resizeTimer: ReturnType<typeof setTimeout>
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer)
-    resizeTimer = setTimeout(() => {
-      initExpandableCards()
-    }, 250)
   })
 </script>
 
