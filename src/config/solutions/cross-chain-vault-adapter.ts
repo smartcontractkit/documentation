@@ -8,6 +8,7 @@ export const crossChainVaultAdapter: Solution = {
   products: ["ccip"],
   categories: ["cross-chain", "vaults"],
   repoUrl: "https://github.com/smartcontractkit/cross-chain-vault-adapters",
+  datePublished: "2026-11-01",
   nav: [
     { group: "Overview", pages: ["index", "overview/how-it-works", "overview/failures-and-recovery"] },
     {
