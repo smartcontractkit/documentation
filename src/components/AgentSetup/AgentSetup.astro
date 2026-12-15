@@ -1,5 +1,4 @@
 ---
-import AgentSetupButton from "./AgentSetupButton.astro"
 import CodeCopyButton from "../CodeSample/CodeCopyButton.astro"
 
 const install = "npx skills add smartcontractkit/chainlink-agent-skills"
@@ -7,7 +6,6 @@ const serviceInstall = "npx skills add smartcontractkit/chainlink-for-agents"
 const showServiceFirst = /^\/solutions\/chainlink-for-agents(?:\/|$)/.test(Astro.url.pathname)
 ---
 
-<AgentSetupButton />
 <dialog id="agent-setup-dialog" aria-labelledby="agent-setup-title" data-install={install}>
   <div class="panel">
     <header>
@@ -108,7 +106,6 @@ const showServiceFirst = /^\/solutions\/chainlink-for-agents(?:\/|$)/.test(Astro
     ["nodeOperator", "chainlink-nop-skill"],
     ["vrf", "chainlink-vrf-skill"],
   ])
-  const triggerSelector = 'button[aria-controls="agent-setup-dialog"]'
   const copyFeedback = new WeakMap<HTMLButtonElement, { label: string; timeout: number }>()
 
   function updateProductSkill(dialog: HTMLDialogElement) {
@@ -179,28 +176,29 @@ const showServiceFirst = /^\/solutions\/chainlink-for-agents(?:\/|$)/.test(Astro
     selectTab(next)
   })
 
-  document.addEventListener("click", async (event) => {
-    const target = event.target
-    if (!(target instanceof Element)) return
-
+  document.addEventListener("open-agent-setup", (event) => {
+    const trigger = event.target
     const dialog = document.querySelector<HTMLDialogElement>("#agent-setup-dialog")
     const status = dialog?.querySelector('[role="status"]')
-    if (!dialog || !status) return
+    if (!(trigger instanceof HTMLButtonElement) || !dialog || dialog.open || !status) return
 
-    const trigger = target.closest<HTMLButtonElement>(triggerSelector)
-    if (trigger) {
-      updateProductSkill(dialog)
-      status.textContent = ""
-      trigger.focus()
-      dialog.showModal()
-      // Close the modal if the sidebar is hidden while it is open.
-      const visibility = new ResizeObserver(() => {
-        if (dialog.open && !trigger.getClientRects().length) dialog.close()
-      })
-      visibility.observe(trigger)
-      dialog.addEventListener("close", () => visibility.disconnect(), { once: true })
-      return
-    }
+    updateProductSkill(dialog)
+    status.textContent = ""
+    trigger.focus()
+    dialog.showModal()
+    // Close the modal if the sidebar is hidden while it is open.
+    const visibility = new ResizeObserver(() => {
+      if (dialog.open && !trigger.getClientRects().length) dialog.close()
+    })
+    visibility.observe(trigger)
+    dialog.addEventListener("close", () => visibility.disconnect(), { once: true })
+  })
+
+  document.addEventListener("click", async (event) => {
+    const target = event.target
+    const dialog = document.querySelector<HTMLDialogElement>("#agent-setup-dialog")
+    const status = dialog?.querySelector('[role="status"]')
+    if (!(target instanceof Element) || !dialog || !status) return
 
     if (target === dialog) {
       dialog.close()

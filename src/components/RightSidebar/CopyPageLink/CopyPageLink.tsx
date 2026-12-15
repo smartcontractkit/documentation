@@ -57,6 +57,11 @@ export function CopyPageLink({ className, children }: PropsWithChildren<CopyPage
     setIsDropdownOpen(!isDropdownOpen)
   }
 
+  const openAgentSetup = () => {
+    setIsDropdownOpen(false)
+    buttonRef.current?.dispatchEvent(new Event("open-agent-setup", { bubbles: true }))
+  }
+
   const handleAction = async (action: CopyAction) => {
     setIsDropdownOpen(false)
 
@@ -282,6 +287,38 @@ Please ask me to paste it now. After I paste, please:
                   <div className={styles.itemDescription}>View this page as plain text</div>
                 </div>
               </button>
+
+              {children && (
+                <button
+                  className={styles.dropdownItem}
+                  onClick={openAgentSetup}
+                  role="menuitem"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="agent-setup-dialog"
+                >
+                  <svg
+                    className={styles.itemIcon}
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m4 6 6 6-6 6m9 0h7"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <div className={styles.itemContent}>
+                    <div className={styles.itemTitle}>Set up agent</div>
+                    <div className={styles.itemDescription}>Get Chainlink skills for your agent</div>
+                  </div>
+                </button>
+              )}
 
               <button
                 className={styles.dropdownItem}
