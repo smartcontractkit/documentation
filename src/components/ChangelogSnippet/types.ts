@@ -1,5 +1,6 @@
 /** A changelog topic in kebab case, matched against item topics ignoring case and punctuation. */
 export type ChangelogTopicQuery =
+  | "ace"
   | "ccip"
   | "cre"
   | "data-streams"
