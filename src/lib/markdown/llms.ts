@@ -1,4 +1,6 @@
 import { transformPageBodyToMarkdown } from "./buildMarkdownArtifact.js"
+import { SVR2_CONTRACTS } from "../../features/feeds/utils/svr2Contracts.ts"
+import { SVR2_FEEDS } from "../../features/feeds/utils/svr2Feeds.ts"
 import { unescapeMarkdown } from "./formatters.js"
 import type { MarkdownArtifact, TransformConfig } from "./types.js"
 import {
@@ -10,6 +12,35 @@ import {
 } from "./utils.js"
 
 const SITE_BASE = "https://docs.chain.link"
+
+function markdownTable(headers: string[], rows: string[][]): string {
+  return [
+    `| ${headers.join(" | ")} |`,
+    `| ${headers.map(() => "---").join(" | ")} |`,
+    ...rows.map((row) => `| ${row.join(" | ")} |`),
+  ].join("\n")
+}
+
+/** Expand data-driven guide tables so their content survives the llms markdown transform. */
+function expandDataDrivenGuideTables(body: string): string {
+  let out = body
+  if (out.includes("<Svr2ContractsTable")) {
+    const entry = SVR2_CONTRACTS.arbitrum
+    const table = markdownTable(
+      ["Contract", "Address"],
+      entry.contracts.map((row) => [row.label, `\`${row.address}\``])
+    )
+    out = out.replace(/<Svr2ContractsTable[^>]*\/>/g, table)
+  }
+  if (out.includes("<Svr2FeedTable")) {
+    const table = markdownTable(
+      ["Feed", "Data Streams feed ID"],
+      SVR2_FEEDS.map((feed) => [feed.pair, `\`${feed.feedId}\``])
+    )
+    out = out.replace(/<Svr2FeedTable[^>]*\/>/g, table)
+  }
+  return out
+}
 
 // Body text uses transformPageBodyToMarkdown, the same function as the Markdown route.
 // unescapeMarkdown only cleans the plain-text llms dump after that transform.
@@ -25,7 +56,7 @@ export async function renderLlmsPageMarkdown(
   const sourceUrl = toCanonicalUrl(section, relFromContent, SITE_BASE)
   const title = fmTitle || inferTitleFromPath(relFromContent)
   const lastModified = getIsoStringOrUndefined(fmLastModified)
-  const transformed = await transformPageBodyToMarkdown(body, absFile, {
+  const transformed = await transformPageBodyToMarkdown(expandDataDrivenGuideTables(body), absFile, {
     siteBase: SITE_BASE,
     targetLanguage,
     onDropComponent: options.onDropComponent,

@@ -1,4 +1,5 @@
 import { Chain } from "../chains.ts"
+import { isSvr2Feed } from "../../feeds/utils/svrTypes.ts"
 
 // Interface for decoding variables in MVR feeds
 export interface DecodingVariable {
@@ -71,7 +72,11 @@ export const getChainMetadata = async (chain: Chain): Promise<ChainMetadata | an
           .then((metadata) => ({
             ...network,
             metadata: metadata.filter(
-              (meta) => meta.docs?.hidden !== true && (meta.proxyAddress || meta.transmissionsAccount || meta.feedId)
+              (meta) =>
+                // Hidden SVR 2.0 feeds still belong on the SVR 2.0 searcher table;
+                // they stay hidden everywhere else via isFeedVisible.
+                (meta.docs?.hidden !== true || isSvr2Feed(meta)) &&
+                (meta.proxyAddress || meta.transmissionsAccount || meta.feedId)
             ),
           }))
           .catch(() => ({ ...network, metadata: [] }))
