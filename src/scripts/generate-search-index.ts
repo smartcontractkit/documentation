@@ -128,8 +128,12 @@ export async function createSearchPageCompiler(root: string): Promise<SearchPage
     let code = source
     for (const transform of transforms) {
       // These MDX compilation hooks do not resolve or execute imported components.
-      // Vite's environment API: MDX post-processing reads `this.environment.name` to compile for the server
-      const context = { environment: { name: "ssr" } } as unknown as ThisParameterType<typeof transform>
+      // Vite's environment API: MDX post-processing reads `this.environment.name` to compile for the server,
+      // and (@astrojs/mdx >= 8.2) `this.environment.config.command`. "serve" skips its build-only path
+      // rewriting, which needs the module graph (`this.getModuleInfo`) this standalone compile does not have.
+      const context = {
+        environment: { name: "ssr", config: { command: "serve" } },
+      } as unknown as ThisParameterType<typeof transform>
       const result = await transform.call(context, code, file, { ssr: true })
       if (typeof result === "string") code = result
       else if (result) code = result.code
