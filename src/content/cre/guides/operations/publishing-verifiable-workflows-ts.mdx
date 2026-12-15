@@ -17,6 +17,11 @@ import { Aside } from "@components"
   (Go)](/cre/guides/operations/publishing-verifiable-workflows-go).
 </Aside>
 
+<Aside type="caution" title="Closed beta">
+  Publishing on the Chainlink Explorer is available in closed beta. Contact your Chainlink representative to request
+  access for your organization.
+</Aside>
+
 The Chainlink Explorer is a public block explorer for CRE workflows, designed to help you build trust with your users and stakeholders through transparency and independent verification.
 
 When you publish a workflow, anyone can view its ownership information, workflow ID, and deployment history. By sharing the source code and configuration associated with a deployment, you also enable anyone to independently verify that the deployed workflow matches its source code.
@@ -66,6 +71,8 @@ For TypeScript workflows, use the Docker-based reproducible build process descri
    This generates `bun.lock` inside a Docker container to ensure cross-platform consistency.
 
 1. **Commit `bun.lock`** so verifiers can reproduce your build exactly.
+
+1. **Set the default target in `.env.public`.** The template ships a committed `.env.public` at the project root. Before you deploy, set `CRE_TARGET` to your production target (for example, `CRE_TARGET=production-settings`) so deployment and verification resolve the same target without a `--target` flag. See [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
 
 For the full walkthrough, see [Third-party verification](/cre/guides/operations/verifying-workflows#third-party-verification) in Verifying Workflows.
 
@@ -144,13 +151,15 @@ If you have shared your source code, we recommend independently verifying the de
 
 1. Make sure Docker is running. The build runs inside a pinned Docker image.
 
+1. Confirm the committed `.env.public` sets `CRE_TARGET` to the target used for the deployment.
+
 1. Compute the workflow hash:
 
    ```bash
-   cre workflow hash workflow --public_key <OWNER_ADDRESS> --target production-settings
+   cre workflow hash workflow --public_key <OWNER_ADDRESS>
    ```
 
-   Replace `<OWNER_ADDRESS>` with the workflow owner's public address.
+   Replace `<OWNER_ADDRESS>` with the workflow owner's public address. The CLI resolves the target from `.env.public`; if it does not load the file automatically, append `-E .env.public`.
 
 1. Compare the `Workflow hash` in the output against the workflow ID shown on the Explorer. If they match, the published source reproduces the deployed workflow.
 

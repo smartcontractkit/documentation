@@ -17,6 +17,11 @@ import { Aside } from "@components"
   (TypeScript)](/cre/guides/operations/publishing-verifiable-workflows-ts).
 </Aside>
 
+<Aside type="caution" title="Closed beta">
+  Publishing on the Chainlink Explorer is available in closed beta. Contact your Chainlink representative to request
+  access for your organization.
+</Aside>
+
 The Chainlink Explorer is a public block explorer for CRE workflows, designed to help you build trust with your users and stakeholders through transparency and independent verification.
 
 When you publish a workflow, anyone can view its ownership information, workflow ID, and deployment history. By sharing the source code and configuration associated with a deployment, you also enable anyone to independently verify that the deployed workflow matches its source code.
@@ -54,15 +59,16 @@ While reproducible builds are not required to publish a workflow, they are neces
 
 Go workflows are reproducible by default and do not require a template or Docker, but you should pin the Go toolchain version so verifiers build with the same toolchain:
 
-1. **Add a `.env.public` file** to your workflow folder with `GOTOOLCHAIN` set to the Go toolchain version you build with. Add this file _before_ running `cre workflow deploy`:
+1. **Add a `.env.public` file** at your project root with `GOTOOLCHAIN` set to the Go toolchain version you build with and `CRE_TARGET` set to your production target. Add this file _before_ running `cre workflow deploy`:
 
    ```
    GOTOOLCHAIN=go1.23.0
+   CRE_TARGET=production-settings
    ```
 
-   Use the toolchain string reported by `go version` (for example, `go1.23.0 linux/amd64` → `go1.23.0`).
+   Use the toolchain string reported by `go version` (for example, `go1.23.0 linux/amd64` → `go1.23.0`). For the target, see [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
 
-1. **Commit `.env.public`** so verifiers use the same toolchain to reproduce your build.
+1. **Commit `.env.public`** so verifiers use the same toolchain and target to reproduce your build. Never put secrets in this file.
 
 For the full walkthrough, see [Third-party verification](/cre/guides/operations/verifying-workflows#third-party-verification) in Verifying Workflows.
 
@@ -139,13 +145,15 @@ If you have shared your source code, we recommend independently verifying the de
 
 1. Clone the repository at the commit SHA associated with the deployment.
 
+1. Confirm the committed `.env.public` sets `CRE_TARGET` to the target used for the deployment.
+
 1. Compute the workflow hash:
 
    ```bash
    cre workflow hash ./workflow-folder --public_key <OWNER_ADDRESS>
    ```
 
-   Replace `./workflow-folder` with the path to the workflow source and `<OWNER_ADDRESS>` with the workflow owner's public address.
+   Replace `./workflow-folder` with the path to the workflow source and `<OWNER_ADDRESS>` with the workflow owner's public address. The CLI resolves the target from `.env.public`; if it does not load the file automatically, append `-E .env.public`.
 
 1. Compare the `Workflow hash` in the output against the workflow ID shown on the Explorer. If they match, the published source reproduces the deployed workflow.
 
