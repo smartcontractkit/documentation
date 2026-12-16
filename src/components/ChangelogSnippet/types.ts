@@ -3,6 +3,7 @@ export type ChangelogTopicQuery =
   | "ace"
   | "ccip"
   | "cre"
+  | "cre-connect"
   | "data-streams"
   | "smart-data"
   | "nodes"
