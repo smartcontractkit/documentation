@@ -38,7 +38,7 @@ export type Solution = {
   repoUrl?: string
   /** Hub card image, path under /public. */
   image?: string
-  /** ISO date string. Orders the hub, newest first. */
+  /** Publication date as an ISO date string. */
   datePublished?: string
   /**
    * Hides the solution from every rendered surface: no routes, no hub card, no sidebar

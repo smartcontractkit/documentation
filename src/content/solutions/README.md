@@ -63,7 +63,7 @@ export const yourSolution: Solution = {
   categories: ["tokenization", "cross-chain"], // optional. Not displayed on the site or in the exports
   repoUrl: "https://github.com/smartcontractkit/your-repo", // optional. Omit it and no "View on GitHub" button renders
   image: "/images/solutions/your-slug.png", // optional. Social preview image for every page of the solution
-  datePublished: "2026-10-01", // optional. Orders the hub, newest first. Undated solutions sort last
+  datePublished: "2026-10-01", // optional. Publication date
 
   // optional. Multi-page solutions only. Omit this field entirely if you wrote one page.
   nav: [
@@ -118,7 +118,8 @@ one without a Markdown link to `https://chain.link/terms`, fails the build.
 
 ### 3. Register it
 
-In `src/config/solutions/index.ts`, import your manifest and add it to the `ALL_REGISTERED` array. Two lines.
+In `src/config/solutions/index.ts`, import your manifest and add it to the `ALL_REGISTERED` array. The hub and product
+sidebars display visible solutions in the order you list them in that array.
 
 That is the whole change. You do not touch `src/config/sidebar.ts`, any layout or the hub page.
 Sidebar placement, the hub card, whether a navigation renders, and the legal disclaimer (default or
