@@ -733,7 +733,7 @@ export const REDIRECTS: Record<string, string> = {
 
   // /changelog
   // Old entry URLs that src/data/legacyChangelogSlugs.json does not keep: entries missing from that table, a
-  // title that gained a trailing space, and announcements the old site had published twice.
+  // title whose trailing space the table's key lacked, and announcements the old site had published twice.
   "/changelog/ccip-on-polygon-katana-mainnet-and-botanix-mainnet":
     "/changelog/ccip-on-katana-mainnet-and-botanix-mainnet",
   "/changelog/cre-cli-v1-29-0--monad-mainnet-simulation-and-confidential-workflows-7852a":
