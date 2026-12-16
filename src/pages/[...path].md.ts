@@ -66,8 +66,11 @@ async function htmlFallback(request: Request, htmlPath: string): Promise<Respons
 
   const headers = new Headers()
   headers.set("accept", "text/html")
-  const acceptLanguage = request.headers.get("accept-language")
-  if (acceptLanguage) headers.set("accept-language", acceptLanguage)
+  // The cookie and bypass header get past deployment protection on previews.
+  for (const name of ["accept-language", "authorization", "cookie", "x-vercel-protection-bypass"]) {
+    const value = request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
 
   try {
     const htmlResponse = await fetch(htmlUrl, { headers, redirect: "manual", signal: AbortSignal.timeout(20000) })
