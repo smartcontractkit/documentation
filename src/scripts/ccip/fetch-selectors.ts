@@ -105,44 +105,41 @@ async function processAndSaveSelectors(
 /**
  * Verifies that all selectors in the file are stored as strings.
  * This helps catch any parsing issues or new selector formats.
+ *
+ * @throws {Error} If the file cannot be parsed or any selector is not a string
  */
 async function verifySelectorStrings(configPath: string, chainType: string): Promise<void> {
-  try {
-    // Define interface for selector values
-    interface SelectorValue {
-      selector?: unknown
-      name?: string
-      [key: string]: unknown
-    }
-
-    const fileContent = await fs.readFile(configPath, "utf8")
-    // We need to dynamically import js-yaml for parsing
-    const jsYaml = await import("js-yaml").catch(() => ({
-      load: (content: string) => JSON.parse(content), // Fallback if js-yaml not available
-    }))
-
-    const parsed = jsYaml.load(fileContent) as { selectors?: Record<string, SelectorValue> }
-
-    let nonStringFound = false
-
-    // Check each selector
-    if (parsed?.selectors) {
-      Object.entries(parsed.selectors).forEach(([key, value]: [string, SelectorValue]) => {
-        if (value?.selector && typeof value.selector !== "string") {
-          console.error(`Warning: Non-string selector found in ${chainType} config for key ${key}: ${value.selector}`)
-          nonStringFound = true
-        }
-      })
-    }
-
-    if (!nonStringFound) {
-      console.log(`✓ Verified all ${chainType} selectors are strings`)
-    } else {
-      console.error(`⚠ Some ${chainType} selectors are not strings - fixing may be required`)
-    }
-  } catch (error) {
-    console.error(`Error verifying selectors in ${configPath}:`, error.message)
+  // Define interface for selector values
+  interface SelectorValue {
+    selector?: unknown
+    name?: string
+    [key: string]: unknown
   }
+
+  const fileContent = await fs.readFile(configPath, "utf8")
+  // We need to dynamically import js-yaml for parsing
+  const jsYaml = await import("js-yaml").catch(() => ({
+    load: (content: string) => JSON.parse(content), // Fallback if js-yaml not available
+  }))
+
+  const parsed = jsYaml.load(fileContent) as { selectors?: Record<string, SelectorValue> }
+
+  let nonStringFound = false
+
+  // Check each selector
+  if (parsed?.selectors) {
+    Object.entries(parsed.selectors).forEach(([key, value]: [string, SelectorValue]) => {
+      if (value?.selector && typeof value.selector !== "string") {
+        console.error(`Warning: Non-string selector found in ${chainType} config for key ${key}: ${value.selector}`)
+        nonStringFound = true
+      }
+    })
+  }
+
+  if (nonStringFound) {
+    throw new Error(`Some ${chainType} selectors in ${configPath} are not strings`)
+  }
+  console.log(`✓ Verified all ${chainType} selectors are strings`)
 }
 
 /**
@@ -152,7 +149,8 @@ async function verifySelectorStrings(configPath: string, chainType: string): Pro
  * 3. Saves the updated content
  * 4. Verifies all selectors are stored as strings
  *
- * @throws {Error} If any step in the process fails
+ * A failure for one chain type does not stop the others, but the process exits
+ * non-zero so scheduled CI runs surface it instead of silently keeping stale data.
  */
 async function main() {
   try {
@@ -160,6 +158,7 @@ async function main() {
 
     // Get the list of chain types from the SELECTOR_FILES object
     const chainTypes = Object.keys(SELECTOR_FILES) as Array<keyof typeof SELECTOR_FILES>
+    const failed: string[] = []
 
     // Process each chain type
     for (const chainType of chainTypes) {
@@ -179,8 +178,14 @@ async function main() {
         console.log(`✓ ${chainType} selectors updated successfully`)
       } catch (error) {
         console.error(`❌ Failed to process ${chainType} selectors:`, error.message)
+        failed.push(chainType)
         // Continue with other chain types
       }
+    }
+
+    if (failed.length) {
+      console.error(`\n❌ Selectors update failed for: ${failed.join(", ")}`)
+      process.exit(1)
     }
 
     console.log("\n✓ Successfully completed selectors update process")
