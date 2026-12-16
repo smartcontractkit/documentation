@@ -294,7 +294,7 @@ The mechanism by which a DON comes to a single, reliable, and tamper-proof resul
 
 # Service Quotas
 Source: https://docs.chain.link/cre/service-quotas
-Last Updated: 2026-10-29
+Last Updated: 2026-12-11
 
 This page documents the service quotas for Chainlink Runtime Environment (CRE) workflows.
 
@@ -486,6 +486,19 @@ These quotas apply to each individual workflow.
 > validate limits before deploying. See [Testing Production Limits](/cre/guides/operations/understanding-limits) for
 > details.
 
+## Check usage with the CLI
+
+Use the `cre quotas` commands to see your organization's usage for linked keys and for workflows in the private and onchain registries:
+
+```bash
+cre quotas            # Combined organization, registry, and workflow-owner view
+cre quotas org        # Organization-level quotas only
+cre quotas registry   # Active workflows per DON family for each registry
+cre quotas owners     # Usage per workflow owner
+```
+
+Add `--json` to any scope for machine-readable output. You must be logged in with `cre login`. See [Quotas Commands](/cre/reference/cli/quotas).
+
 ---
 
 # Network Upgrades
@@ -585,7 +598,7 @@ To help us assist you faster, please include:
 
 # Release Notes
 Source: https://docs.chain.link/cre/release-notes
-Last Updated: 2026-12-09
+Last Updated: 2026-12-11
 
 This page provides detailed release notes for CRE. It includes information on new features, significant changes, and known limitations.
 
@@ -600,6 +613,56 @@ This page provides detailed release notes for CRE. It includes information on ne
 - **Action required only if your workflow sets a gas limit**: Add extra gas headroom or unset the limit, then confirm your workflows still succeed. See [Network Upgrades](/cre/network-upgrades#preparation) for preparation steps.
 - **Expect brief write failures**: Onchain writes to Ethereum Hoodi may fail for roughly 30 minutes before and after the upgrade. If a write fails during this window, retry it after the upgrade completes.
 - **Ethereum Mainnet date still pending**: The Mainnet activation date has not been announced. [Network Upgrades](/cre/network-upgrades) will be updated when it is.
+
+## CLI v1.43.0 - December 11, 2026
+
+**[CRE CLI version 1.43.0](https://github.com/smartcontractkit/cre-cli/releases/tag/v1.43.0) is now available.**
+
+- **Service quotas from the CLI**: The new `cre quotas` commands show how much of your organization's service quotas you are using. Run `cre quotas` for a combined organization, registry, and workflow-owner view, or scope the output with `cre quotas org`, `cre quotas registry [registry-id]`, and `cre quotas owners [--owner <address>]`. Add `--json` for scripts and dashboards. See [Quotas Commands](/cre/reference/cli/quotas).
+- **Unminified TypeScript builds**: `cre workflow build`, `simulate`, `deploy`, and `hash` accept `--no-minify`, which passes `--no-minify` to `cre-compile` so the generated JavaScript stays readable and byte-stable for debugging and review. The flag requires `@chainlink/cre-sdk` v1.24.0 or later; because minification became the default in SDK v1.24.0, upgrading the SDK changes the workflow hash even without the flag, and the flag has no effect on custom Makefile builds. The unminified build is larger and produces a different binary and workflow hash than the default build, so keep the flag consistent across `build`, `hash`, and `deploy`; production deployments should normally use the default minified build.
+- **ZKsync Era Testnet**: `cre workflow simulate` and the Go and TypeScript SDKs now support ZKsync Era Testnet (chain 312, selector `17975710984556125607`), which replaces the deprecated ZKsync Era Sepolia (chain 300). Use the chain name `zksync-testnet`. See [Supported Networks](/cre/supported-networks) and the [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory).
+- **Updated SDK versions**: The CLI bundles Go SDK v1.23.0, and newly initialized TypeScript workflows use TypeScript SDK v1.25.0. See [Go SDK v1.23.0](#go-sdk-v1230---december-10-2026).
+- **Lower memory use for `--limits none` simulations**: Fixed `cre workflow simulate --limits none` intermittently growing to several GB of memory and being OOM-killed. The simulator previously preallocated a roughly 16 GiB buffer per trigger subscription and execution because `--limits none` made the log event limit effectively unbounded. The log event limit is still enforced per log line.
+
+**How to update:**
+
+- **Automatic update**: When you run any CRE command, the CLI will automatically detect if a newer version is available and prompt you to update. Simply run `cre update` to install the latest version.
+- **Fresh installation**: If you're installing the CLI for the first time, follow the [CLI Installation guide](/cre/getting-started/cli-installation).
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.42.0...v1.43.0)
+
+## Go SDK v1.23.0 - December 10, 2026
+
+**Go SDK version 1.23.0** adds runtime execution metadata, ZKsync Era Testnet support, and reliability fixes.
+
+- **Workflow execution metadata on runtimes**: Workflow code can now read the execution's `WorkflowID`, `ExecutionID`, `WorkflowOwner`, `DonID`, and `DonF` from the runtime with `cre.ExecutionMetadata(runtime)`, so a workflow can route or report without parsing report metadata indirectly. Older hosts return zero values for this metadata.
+- **ZKsync Era Testnet**: Added the `evm.ZksyncTestnet` chain constant for chain 312 (selector `17975710984556125607`). See [Supported Networks](/cre/supported-networks).
+- **Solana report verification**: Added Solana report verification to the SDK.
+- **TEE runtime randomness**: TEE runtimes in node mode now provide randomness.
+- **us-east-2 region**: Added the `us-east-2` region.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-go/compare/v1.21.0...v1.23.0)
+
+## TS SDK v1.25.0 - December 10, 2026
+
+**TypeScript SDK version 1.25.0** adds ZKsync Era Testnet support and the `us-east-2` region.
+
+- **ZKsync Era Testnet**: Added support for ZKsync Era Testnet (chain 312, selector `17975710984556125607`). Use the chain name `zksync-testnet`. See [Supported Networks](/cre/supported-networks).
+- **us-east-2 region**: Added the `us-east-2` region.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.24.1...v1.25.0)
+
+## TS SDK v1.24.0 - December 2, 2026
+
+**TypeScript SDK version 1.24.0** adds execution metadata, Solana report verification, TEE runtime randomness, and minifies TypeScript builds by default.
+
+- **Workflow execution metadata**: Workflow code can read `workflowID`, `executionID`, `workflowOwner`, `donID`, and `donF` from the runtime with `executionMetadata(runtime)`.
+- **Solana report verification**: Added Solana report verification to the SDK.
+- **TEE runtime randomness**: TEE runtimes in node mode now provide randomness.
+- **Minification by default**: TypeScript workflow builds are now minified by default, which produces a smaller binary. This changes the workflow hash compared with earlier SDKs and enables the CLI `--no-minify` flag for unminified builds. See [`cre workflow build`](/cre/reference/cli/workflow#cre-workflow-build).
+- **EVM report parsing**: Report parsing and verification are now limited to the EVM encoder.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.23.0...v1.24.0)
 
 ## CLI v1.42.0 - November 27, 2026
 
@@ -619,7 +682,7 @@ This page provides detailed release notes for CRE. It includes information on ne
 **[CRE CLI version 1.41.0](https://github.com/smartcontractkit/cre-cli/releases/tag/v1.41.0) is now available.**
 
 - **Cron triggers in listen mode**: `cre workflow simulate --listen` now supports cron triggers and runs them on their configured schedule, so you can keep a simulator session open and observe each scheduled execution. A single simulation run still executes the cron trigger immediately. See [Listen mode](/cre/guides/operations/simulating-workflows#listen-mode).
-- **Private-key ownership warnings on every signing command**: Commands that sign with `CRE_ETH_PRIVATE_KEY` — including `cre workflow deploy`, `activate`, `pause`, `delete`, `cre account link-key`, and `cre secrets` — now warn that private-key ownership is permanent and suggest multi-sig ownership with `--unsigned` or `--changeset`. Previously only `cre workflow deploy` warned. See [Linking Wallet Keys](/cre/organization/linking-keys).
+- **Private-key ownership warnings on every signing command**: Commands that sign with `CRE_ETH_PRIVATE_KEY` — including `cre workflow deploy`, `activate`, `pause`, `delete`, `cre account link-key`, and `cre secrets` — now warn that private-key ownership is permanent and suggest multi-sig ownership with `--unsigned` or `--changeset`. Previously only `cre workflow deploy` warned. See [Linking Wallet Keys](/cre/guides/operations/linking-wallet-keys).
 
 **How to update:**
 
@@ -667,7 +730,7 @@ This page provides detailed release notes for CRE. It includes information on ne
 
 **[CRE CLI version 1.38.0](https://github.com/smartcontractkit/cre-cli/releases/tag/v1.38.0) is now available.**
 
-- **Permanent link warning for workflow owner addresses**: `cre account link-key` now warns that linking a workflow owner address is permanent and asks you to confirm before linking. Once an address is linked to an organization, it can never be transferred to or reused in another organization. In non-interactive mode, `cre account link-key --non-interactive` and `cre workflow deploy --non-interactive` now require `--yes` when linking an unlinked owner. See [Linking Wallet Keys](/cre/organization/linking-keys).
+- **Permanent link warning for workflow owner addresses**: `cre account link-key` now warns that linking a workflow owner address is permanent and asks you to confirm before linking. Once an address is linked to an organization, it can never be transferred to or reused in another organization. In non-interactive mode, `cre account link-key --non-interactive` and `cre workflow deploy --non-interactive` now require `--yes` when linking an unlinked owner. See [Linking Wallet Keys](/cre/guides/operations/linking-wallet-keys).
 - **Refreshed user context cache**: The CLI now refreshes your cached user context when it was written by a different CLI version or is older than 24 hours, so new environments and server-side configuration changes appear without a manual `cre login`. If a refresh fails (for example, while offline), the CLI falls back to the cached copy.
 
 **How to update:**
@@ -681,7 +744,7 @@ This page provides detailed release notes for CRE. It includes information on ne
 
 **[CRE CLI version 1.37.0](https://github.com/smartcontractkit/cre-cli/releases/tag/v1.37.0) is now available.**
 
-- **Deployment type in access requests**: When you request deploy access with `cre account access`, the CLI now asks you the purpose of your request. See [Requesting Deploy Access](/cre/account/deploy-access).
+- **Deployment type in access requests**: When you request deploy access with `cre account access`, the CLI now asks you the purpose of your request. See [Requesting Deploy Access](/cre/guides/operations/deploy-access).
 
 **How to update:**
 
@@ -703,6 +766,14 @@ This page provides detailed release notes for CRE. It includes information on ne
 - **Fresh installation**: If you're installing the CLI for the first time, follow the [CLI Installation guide](/cre/getting-started/cli-installation).
 
 [See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.35.0...v1.36.0)
+
+## TS SDK v1.23.0 - September 29, 2026
+
+**TypeScript SDK version 1.23.0** adds an unrestricted import path.
+
+- **Unrestricted import path**: Added the `@chainlink/cre-sdk/unrestricted` entry, which turns off the SDK's type restrictions (for example, in a project that also typechecks Node.js tooling such as tests or deploy scripts).
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.22.0...v1.23.0)
 
 ## CLI v1.35.0 - September 18, 2026
 
@@ -1526,9 +1597,9 @@ For details on using time in workflows, see [Time in CRE](/cre/guides/workflow/t
 
 [See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.0.4...v1.0.5)
 
-## ZKSync Era Support - January 26, 2026
+## ZKsync Era Support - January 26, 2026
 
-CRE now supports **ZKSync Era mainnet and testnet** for workflow simulation and production deployment. You can now build and test workflows that interact with ZKSync Era chains.
+CRE now supports **ZKsync Era mainnet and testnet** for workflow simulation and production deployment. You can now build and test workflows that interact with ZKsync Era chains.
 
 **Required versions:** CLI v1.0.6+, Go SDK v1.1.3+ (mainnet) / v1.1.2+ (testnet), TS SDK v1.0.7+
 
@@ -1542,7 +1613,7 @@ CRE now supports **ZKSync Era mainnet and testnet** for workflow simulation and 
 
 **[CRE CLI version 1.0.6](https://github.com/smartcontractkit/cre-cli/releases/tag/v1.0.6) is now available.**
 
-- **ZKSync Era support**: Added ZKSync Era testnet and mainnet to the simulator
+- **ZKsync Era support**: Added ZKsync Era testnet and mainnet to the simulator
 
 This release also includes various small improvements and bug fixes, such as better error messages when hitting workflow limits.
 
@@ -8796,7 +8867,7 @@ See the [repository README](https://github.com/smartcontractkit/cre-gcp-predicti
 
 # CLI Reference
 Source: https://docs.chain.link/cre/reference/cli
-Last Updated: 2026-07-09
+Last Updated: 2026-12-11
 
 The CRE Command Line Interface (CLI) is your primary tool for developing, testing, deploying, and managing workflows. It handles project setup, contract binding generation (Go and TypeScript), local simulation, and workflow lifecycle management.
 
@@ -8871,7 +8942,7 @@ Manage workflows throughout their entire lifecycle.
 - **`cre workflow delete`** — Delete all versions of a workflow from the Workflow Registry
 - **`cre workflow list`** — List workflows deployed for your organization; use `--output json` for scripts
 - **`cre workflow get`** — Show deployment health and the most recent execution for the workflow configured in `workflow.yaml`
-- **`cre workflow supported-chains`** — List chain names the CLI supports for local simulation; use `--output json` for scripts
+- **`cre workflow supported-chains`** — List the chains and forwarder addresses enabled for your tenant; use `--output json` for scripts
 - **`cre workflow custom-build`** — Convert a workflow to use a custom self-compiled WASM build
 
 [View workflow commands →](/cre/reference/cli/workflow)
@@ -8911,6 +8982,19 @@ Inspect the workflow registries available to your organization. A workflow regis
 - **`cre registry list`** — Display the registries configured for your organization, including type and on-chain address
 
 [View registry commands →](/cre/reference/cli/registry)
+
+***
+
+### Quotas Commands
+
+Check how much of your organization's service quotas you are using.
+
+- **`cre quotas`** — Show organization, registry, and workflow-owner quota usage
+- **`cre quotas org`** — Show organization-level quotas
+- **`cre quotas registry`** — Show active workflows per DON family for each registry; optionally filter by registry ID
+- **`cre quotas owners`** — Show usage per workflow owner; optionally filter by owner address
+
+[View quotas commands →](/cre/reference/cli/quotas)
 
 ***
 
@@ -9338,7 +9422,7 @@ When you run this command, the CLI will:
 
 # Workflow Commands
 Source: https://docs.chain.link/cre/reference/cli/workflow
-Last Updated: 2026-12-01
+Last Updated: 2026-12-11
 
 The `cre workflow` commands manage workflows throughout their entire lifecycle, from local testing to deployment and ongoing management.
 
@@ -9362,10 +9446,19 @@ cre workflow build <workflow-folder-path> [flags]
 
 **Flags:**
 
-| Flag                 | Description                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`       | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                    |
-| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds |
+| Flag                 | Description                                                                                                                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`       | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                                                                                                                                                                        |
+| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                     |
+| `--no-minify`        | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds. |
+
+> **NOTE: TypeScript builds require Bun**
+>
+> TypeScript workflow compilation requires Bun 1.2.21 or later in your `PATH`. If Bun is missing, `cre workflow build` fails with `bun is required for TypeScript workflows`. See [Project Setup](/cre/getting-started/part-1-project-setup-ts#prerequisites).
+
+> **CAUTION: --no-minify changes the build artifact**
+>
+> The unminified JavaScript produces a larger WASM binary and a different workflow hash than the default minified build. `--no-minify` requires `@chainlink/cre-sdk` v1.24.0 or later in your project; with an older SDK, `cre-compile` fails with `Unknown option: --no-minify`. Minification is the default from SDK v1.24.0, so upgrading to v1.24.0 or later changes the workflow hash even without the flag. The flag has no effect on custom Makefile builds. Use `--no-minify` for debugging and review, and normally deploy the default minified build. If you do build with `--no-minify`, use the same flag with `cre workflow hash` and `cre workflow deploy` when comparing or deploying that artifact.
 
 **Example:**
 
@@ -9378,7 +9471,7 @@ cre workflow build ./my-workflow
 ```
 Compiling workflow...
 ✓ Workflow compiled successfully
-  Binary hash: 0x3a7f...c21b
+  Binary hash: 3a7f...c21b
 ✓ Build output written to ./my-workflow/binary.wasm
 ```
 
@@ -9428,6 +9521,7 @@ cre workflow simulate <workflow-name-or-path> [flags]
 | `--limits <string>`                | Production limits to enforce during simulation: `default` (embedded prod limits), a path to a limits JSON file (e.g. from `cre workflow limits export`), or `none` to disable. See [Testing Production Limits](/cre/guides/operations/understanding-limits) (default: `default`)                                                                                                                                                                                                                                                                                                                                                |
 | `--wasm <string>`                  | Path or URL to a pre-built WASM binary. Skips compilation, so the simulator runs the binary as-is and ignores changes to your workflow source. A local path can be at most 97 characters, and a relative path is resolved from the workflow directory, not from where you ran the command. Use with [`cre workflow build`](#cre-workflow-build). See [Simulating with a pre-built binary](/cre/guides/operations/simulating-workflows#simulating-with-a-pre-built-binary)                                                                                                                                                       |
 | `--skip-type-checks`               | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `--no-minify`                      | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds.                                                                                                                                                                                                                                                                                                                                                 |
 
 **Examples:**
 
@@ -9506,9 +9600,9 @@ cre workflow simulate <workflow-name-or-path> [flags]
 >
 > By default, `cre workflow simulate` performs a **dry run** for onchain write operations. It simulates the transaction to confirm it would succeed, but does not broadcast it to the network. This results in a successful log with an empty transaction hash (`0x`). To send a real transaction, use the `--broadcast` flag.
 
-> **TIP: Which chains can I simulate?**
+> **TIP: Which chains are enabled for my tenant?**
 >
-> Run [`cre workflow supported-chains`](/cre/reference/cli/workflow#cre-workflow-supported-chains) to list the chains and forwarder addresses enabled for your tenant. Authentication is required — run `cre login` first.
+> Run [`cre workflow supported-chains`](/cre/reference/cli/workflow#cre-workflow-supported-chains) to list the chains and forwarder addresses enabled for your tenant. This list is tenant-scoped and may not include every chain that is available for simulation or deployment. For the supported networks, see [Supported Networks](/cre/supported-networks). Authentication is required — run `cre login` first.
 
 ## `cre workflow supported-chains`
 
@@ -9518,9 +9612,9 @@ cre workflow simulate <workflow-name-or-path> [flags]
 > logged in, or run `cre login` to authenticate. See [Creating Your Account](/chainlink-platform/creating-an-account?parent=cre) and [Logging
 > in with the CLI](/cre/guides/cli/cli-login) for further details.
 
-Lists the chains enabled for your tenant and their forwarder addresses. Chains are returned from the platform based on your login session (`cre login` or `CRE_API_KEY`). Non-EVM chains configured for your tenant also appear in the output.
+Lists the chains enabled for your tenant and their forwarder addresses. Chains are returned from the platform based on your login session (`cre login` or `CRE_API_KEY`). Non-EVM chains configured for your tenant also appear in the output. This list is tenant-scoped and may not include every chain available for simulation or deployment—for example, `zksync-testnet` (312) may be absent from your tenant's list. Check [Supported Networks](/cre/supported-networks) for the networks CRE supports. The JSON output includes both the production Keystone forwarder in `address` and the simulation mock forwarder in `mockAddress`.
 
-Use this command to confirm chain availability and copy the forwarder address for use in consumer contracts. If no authenticated context is found, the CLI will prompt you to run `cre login`.
+Use this command to confirm the chains and forwarder addresses enabled for your tenant and to copy the forwarder address for use in consumer contracts. If no authenticated context is found, the CLI will prompt you to run `cre login`.
 
 **Usage:**
 
@@ -9544,13 +9638,13 @@ cre workflow supported-chains --output json
 **Example (default output, excerpt):**
 
 ```text
-Chains and forwarders (tenant-scoped):
+Tenant-scoped chains, forwarders and mock forwarders:
 
-CHAIN                              SELECTOR              FORWARDER
-ethereum-mainnet-arbitrum-1        4949039107694359620   0xF8344CFd5c43616a4366C34E3EEE75af79a74482
-ethereum-mainnet                   5009297550715157269   0x0b93082D9b3C7C97fAcd250082899BAcf3af3885
-ethereum-testnet-sepolia           16015286601757825753  0xF8344CFd5c43616a4366C34E3EEE75af79a74482
-polygon-mainnet                    4051577828743386545   0x76c9cf548b4179F8901cda1f8623568b58215E62
+CHAIN                                  SELECTOR              FORWARDER ADDRESS                           MOCK FORWARDER ADDRESS
+polygon-mainnet                        4051577828743386545   0x76c9cf548b4179F8901cda1f8623568b58215E62  0xf458d621885e29a5003ea9bbba5280d54e19b1ce
+ethereum-mainnet-arbitrum-1            4949039107694359620   0xF8344CFd5c43616a4366C34E3EEE75af79a74482  0xd770499057619c9a76205fd4168161cf94abc532
+ethereum-mainnet                       5009297550715157269   0x0b93082D9b3C7C97fAcd250082899BAcf3af3885  0xa3d1ad4ac559a6575a114998affb2fb2ec97a7d9
+ethereum-testnet-sepolia               16015286601757825753  0xF8344CFd5c43616a4366C34E3EEE75af79a74482  0x15fC6ae953E024d975e77382eEeC56A9101f9F88
 ...
 ```
 
@@ -9561,20 +9655,27 @@ polygon-mainnet                    4051577828743386545   0x76c9cf548b4179F8901cd
   {
     "chainName": "ethereum-mainnet-arbitrum-1",
     "chainSelector": 4949039107694359620,
-    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482"
+    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+    "mockAddress": "0xd770499057619c9a76205fd4168161cf94abc532"
   },
   {
     "chainName": "ethereum-mainnet",
     "chainSelector": 5009297550715157269,
-    "address": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885"
+    "address": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885",
+    "mockAddress": "0xa3d1ad4ac559a6575a114998affb2fb2ec97a7d9"
   },
   {
     "chainName": "ethereum-testnet-sepolia",
     "chainSelector": 16015286601757825753,
-    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482"
+    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+    "mockAddress": "0x15fC6ae953E024d975e77382eEeC56A9101f9F88"
   }
 ]
 ```
+
+> **NOTE: Large chain selectors**
+>
+> `chainSelector` values are larger than JavaScript's safe integer range. If you parse this JSON in JavaScript, use a bigint-aware parser or compare the selector as a string; `JSON.parse` can round the last digits.
 
 The chain list is tenant-specific and may vary between organizations. Run the command locally for the full set of chains and forwarder addresses enabled for your account. For a full reference of forwarder addresses by network, see the [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory).
 
@@ -9607,15 +9708,16 @@ cre workflow deploy <workflow-name-or-path> [flags]
 
 **Flags:**
 
-| Flag                 | Description                                                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`       | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                |
-| `--wasm`             | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines |
-| `--config`           | Override the config file path from `workflow.yaml`                                                                            |
-| `--no-config`        | Deploy without a config file                                                                                                  |
-| `--unsigned`         | Onchain registry only: return the raw transaction instead of sending it to the network                                        |
-| `--yes`              | Skip the confirmation prompt and proceed with the operation                                                                   |
-| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds   |
+| Flag                 | Description                                                                                                                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`       | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                                                                                                                                                                  |
+| `--wasm`             | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines                                                                                                                                                   |
+| `--config`           | Override the config file path from `workflow.yaml`                                                                                                                                                                                                                              |
+| `--no-config`        | Deploy without a config file                                                                                                                                                                                                                                                    |
+| `--unsigned`         | Onchain registry only: return the raw transaction instead of sending it to the network                                                                                                                                                                                          |
+| `--yes`              | Skip the confirmation prompt and proceed with the operation                                                                                                                                                                                                                     |
+| `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                     |
+| `--no-minify`        | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds. |
 
 **Examples:**
 
@@ -9647,7 +9749,7 @@ cre workflow deploy <workflow-name-or-path> [flags]
 
 > **CAUTION: Automatic key linking is permanent**
 >
-> If your workflow owner address is not yet linked, `cre workflow deploy` prompts you to link it. Linking is permanent: once linked, the address cannot be transferred to or reused in another organization. The CLI prints a warning and asks for confirmation before linking. In non-interactive mode, `cre workflow deploy --non-interactive` requires `--yes` when linking an unlinked owner. See [Linking Wallet Keys](/cre/organization/linking-keys).
+> If your workflow owner address is not yet linked, `cre workflow deploy` prompts you to link it. Linking is permanent: once linked, the address cannot be transferred to or reused in another organization. The CLI prints a warning and asks for confirmation before linking. In non-interactive mode, `cre workflow deploy --non-interactive` requires `--yes` when linking an unlinked owner. See [Linking Wallet Keys](/cre/guides/operations/linking-wallet-keys).
 
 For more details, see [Deploying Workflows](/cre/guides/operations/deploying-workflows).
 
@@ -9959,6 +10061,11 @@ cre workflow hash <workflow-folder-path> [flags]
 | `--config`           | Override the config file path from `workflow.yaml`                                                                                                                                                                                                                                                 |
 | `--no-config`        | Compute hash without a config file                                                                                                                                                                                                                                                                 |
 | `--skip-type-checks` | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                        |
+| `--no-minify`        | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds.                    |
+
+> **CAUTION: Use the same --no-minify setting**
+>
+> If you built with `--no-minify`, pass it to `cre workflow hash` as well. Otherwise the binary hash and workflow hash will not match the unminified artifact. The flag requires `@chainlink/cre-sdk` v1.24.0 or later, and it has no effect on custom Makefile builds.
 
 > **NOTE: Owner address required**
 >
@@ -10220,7 +10327,7 @@ cre execution logs 7f3d8a12-b1c2-4d3e-9f0a-1b2c3d4e5f6g --output json
 
 # Registry Commands
 Source: https://docs.chain.link/cre/reference/cli/registry
-Last Updated: 2026-05-08
+Last Updated: 2026-12-11
 
 The `cre registry` commands let you view and inspect the workflow registries available to your organization.
 
@@ -10247,7 +10354,7 @@ Each workflow can declare a **`deployment-registry`** in `workflow.yaml` (under 
 
 ## `cre registry list`
 
-Displays the workflow registries configured for your organization, including each registry's label, ID, type, and onchain address (where applicable). Registry data is sourced from `~/.cre/context.yaml`, which is fetched from the CRE platform when you run `cre login`. The CLI may also print a short reminder for setting **`deployment-registry`** in `workflow.yaml` (see example output below).
+Displays the workflow registries configured for your organization, including each registry's label, ID, type, and onchain address (where applicable). Registry data is sourced from `~/.cre/context.yaml`, which is fetched from the CRE platform when you run `cre login`. The CLI may also print a short reminder for setting **`deployment-registry`** in `workflow.yaml` (see example output below). To see how many workflows and linked owners count against your registry limits, run [`cre quotas`](/cre/reference/cli/quotas).
 
 **Usage:**
 
@@ -10261,7 +10368,7 @@ cre registry list
 Registries available to your organization
 
 ethereum-mainnet (0x4Ac5...E7e5)
-  ID:   on-chain:ethereum-mainnet
+  ID:   onchain:ethereum-mainnet
   Type: on-chain
   Addr: 0x4Ac54353FA4Fa961AfcC5ec4B118596d3305E7e5
 
@@ -10275,6 +10382,8 @@ Targeting a registry
   <target-name>:
     user-workflow:
       deployment-registry: "onchain:ethereum-mainnet"
+
+  Run `cre quotas` to see your usage against service quotas.
 ```
 
 Exact registries depend on your organization. Some environments list only on-chain registries; others also include off-chain (private) entries. If no registries are found, the command prints a warning and exits cleanly.
@@ -10283,6 +10392,169 @@ Exact registries depend on your organization. Some environments list only on-cha
 
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows) — End-to-end deployment guide
 - [Authentication](/cre/reference/cli/authentication) — Managing your CLI login session and tenant context cache
+
+---
+
+# Quotas Commands
+Source: https://docs.chain.link/cre/reference/cli/quotas
+Last Updated: 2026-12-11
+
+The `cre quotas` commands show how much of your organization's [service quotas](/cre/service-quotas) you are using. Use them to check headroom before you deploy or scale workflows, and to see which registry or workflow owner is close to a limit.
+
+> **NOTE: Authentication required**
+>
+> Running `cre quotas` commands requires you to be logged in. Run `cre whoami` to verify your session, or `cre login` to authenticate. If no user context is available, the command tells you to run `cre login` and retry.
+
+> **NOTE: Global flags**
+>
+> All `cre` commands support [global flags](/cre/reference/cli#global-flags) like `--env`, `--target`, `--project-root`, and `--verbose`.
+
+## `cre quotas`
+
+Shows how much of your organization's service quotas you are using. The default view covers organization, registry, and workflow-owner quotas. Use a subcommand to show a single scope.
+
+**Usage:**
+
+```bash
+cre quotas
+```
+
+**Flags:**
+
+| Flag                | Description                                               |
+| ------------------- | --------------------------------------------------------- |
+| `--json`            | Output as JSON (shorthand for `--output=json`)            |
+| `--output <string>` | Output format: `json` prints the quotas as JSON to stdout |
+
+Run [`cre registry list`](/cre/reference/cli/registry#cre-registry-list) to see the registry IDs you can pass to `cre quotas registry`.
+
+## `cre quotas org`
+
+Shows the quotas that apply to your whole organization.
+
+**Usage:**
+
+```bash
+cre quotas org
+```
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## `cre quotas registry`
+
+Shows, for each workflow registry available to your organization, how many workflows are active against the limit of each DON family. Pass a registry ID from `cre registry list` to show a single registry.
+
+**Usage:**
+
+```bash
+cre quotas registry [registry-id] [flags]
+```
+
+**Examples:**
+
+```bash
+cre quotas registry
+cre quotas registry private
+cre quotas registry --json
+```
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## `cre quotas owners`
+
+Shows the quotas that apply to each workflow owner in your on-chain registries, and how many workflows each owner is running against their limit.
+
+**Usage:**
+
+```bash
+cre quotas owners [flags]
+```
+
+**Flags:**
+
+| Flag               | Description                           |
+| ------------------ | ------------------------------------- |
+| `--owner <string>` | Show only this workflow owner address |
+
+This scope accepts the shared `--json` and `--output` flags.
+
+## JSON output
+
+`--json` returns an object with `organizationId`, `generatedAt`, a `quotas` array, and an optional `warnings` array. Each quota row describes:
+
+- `key` — The quota identifier.
+- `subject` — The organization, registry, or workflow owner the quota applies to.
+- `dimensions` — Additional dimensions such as `registry`, `donFamily`, or `owner`.
+- `limit.effective` — The enforced limit.
+- `usage.current` — Current usage. `usage` is `null` when current usage is unknown; `state` is then `UNKNOWN`, or `DISABLED` if the limit is zero.
+- `usage.utilization` — Current usage divided by the limit.
+- `usage.method` — How usage is counted (for example, `EXACT_COUNT`).
+- `state` — The quota state: `OK`, `NEAR_LIMIT` (80% or more of the limit), `AT_LIMIT`, `OVER_LIMIT`, `DISABLED`, or `UNKNOWN`.
+
+The top-level object also includes an optional `warnings` array. It lists any quotas the API could not read and is omitted when empty.
+
+Example:
+
+```json
+{
+  "organizationId": "org_...",
+  "generatedAt": "2026-12-14T23:15:12Z",
+  "quotas": [
+    {
+      "key": "PerOrg.OnchainRegistry.LinkedKeyLimit",
+      "subject": {
+        "type": "ORGANIZATION",
+        "id": "org_..."
+      },
+      "dimensions": [],
+      "limit": {
+        "effective": 1
+      },
+      "usage": {
+        "current": 0,
+        "utilization": 0,
+        "method": "EXACT_COUNT"
+      },
+      "state": "OK"
+    },
+    {
+      "key": "PerOrg.PrivateRegistry.WorkflowLimit",
+      "subject": {
+        "type": "ORGANIZATION",
+        "id": "org_..."
+      },
+      "dimensions": [
+        {
+          "name": "registry",
+          "value": "private"
+        },
+        {
+          "name": "donFamily",
+          "value": "zone-a"
+        }
+      ],
+      "limit": {
+        "effective": 3
+      },
+      "usage": {
+        "current": 1,
+        "utilization": 0.3333333333333333,
+        "method": "EXACT_COUNT"
+      },
+      "state": "OK"
+    }
+  ]
+}
+```
+
+An empty `quotas` array is valid. For example, `cre quotas owners --json` returns an empty array when there are no workflow-owner quotas in the selected environment.
+
+If the API cannot read a quota, the text output marks that row as unavailable instead of reporting it as zero. With `--json`, the quota is omitted from `quotas` and the error is reported in the top-level `warnings` array. The command still exits successfully, so check `warnings` in scripts. A `401` or `403` response asks you to re-run `cre login`; an API permission error for quota data reports that quota access is denied.
+
+## Learn more
+
+- [Service Quotas](/cre/service-quotas) — The quota values enforced in production
+- [Registry Commands](/cre/reference/cli/registry) — List the registries and registry IDs used by `cre quotas registry`
 
 ---
 
@@ -13910,7 +14182,7 @@ For most read operations, use the standard confidence levels by passing [`LATEST
 > gap exceeds the normal environment. When this happens, calls to `finalized` and/or `safe` blocks will return an error.
 >
 > The following chains have exhibited this behavior and safe and finalized reads may periodically return errors.
-> **Mainnet:** Polygon, Mantle, Scroll, Linea, Base, Arbitrum One, Ink, World Chain, Celo. **Testnet:** Polygon Amoy, Linea Sepolia, Arbitrum Sepolia, ZKSync Era Sepolia, Avalanche Fuji.
+> **Mainnet:** Polygon, Mantle, Scroll, Linea, Base, Arbitrum One, Ink, World Chain, Celo. **Testnet:** Polygon Amoy, Linea Sepolia, Arbitrum Sepolia, ZKsync Era Sepolia (deprecated), Avalanche Fuji.
 
 ### Custom block depths
 
@@ -17973,7 +18245,7 @@ No. Design your consuming contract so that no one can exploit information before
 
 # Forwarder Directory
 Source: https://docs.chain.link/cre/guides/workflow/using-evm-client/forwarder-directory-ts
-Last Updated: 2026-09-18
+Last Updated: 2026-12-11
 
 > **NOTE: Looking for supported networks?**
 >
@@ -18046,45 +18318,48 @@ The tables below reflect chains commonly enabled for simulation. Your tenant may
 | Sonic               | sonic-mainnet                 | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
 | World Chain         | ethereum-mainnet-worldchain-1 | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
 | XLayer Mainnet      | ethereum-mainnet-xlayer-1     | 0x2B3068C4B288A2CD1f8B3613b8f33ef7cEecadC4 |
-| ZKSync Era          | ethereum-mainnet-zksync-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| ZKsync Era          | ethereum-mainnet-zksync-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
 
 ### Simulation Testnets
 
-| Network                     | Chain Name                            | Mock Forwarder Address                     |
-| --------------------------- | ------------------------------------- | ------------------------------------------ |
-| ADI Testnet                 | adi-testnet                           | 0x9eF6468C5f37b976E57d52054c693269479A784d |
-| Apechain Curtis             | apechain-testnet-curtis               | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Arc Testnet                 | arc-testnet                           | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Arbitrum Sepolia            | ethereum-testnet-sepolia-arbitrum-1   | 0xd41263567ddfead91504199b8c6c87371e83ca5d |
-| Avalanche Fuji              | avalanche-testnet-fuji                | 0x2e7371a5d032489e4f60216d8d898a4c10805963 |
-| Base Sepolia                | ethereum-testnet-sepolia-base-1       | 0x82300bd7c3958625581cc2f77bc6464dcecdf3e5 |
-| BSC Testnet                 | binance_smart_chain-testnet         | 0xa238e42cb8782808dbb2f37e19859244ec4779b0 |
-| Celo Sepolia                | celo-sepolia                          | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Cronos Testnet              | cronos-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Ethereum Hoodi Testnet      | ethereum-hoodi-testnet                | 0x9eF6468C5f37b976E57d52054c693269479A784d |
-| Ethereum Sepolia            | ethereum-testnet-sepolia              | 0x15fC6ae953E024d975e77382eEeC56A9101f9F88 |
-| Gnosis Chiado               | gnosis_chain-testnet-chiado          | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Hyperliquid Testnet         | hyperliquid-testnet                   | 0xB27fA1c28288c50542527F64BCda22C9FbAc24CB |
-| Ink Sepolia                 | ink-testnet-sepolia                   | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Jovay Testnet               | jovay-testnet                         | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Linea Sepolia               | ethereum-testnet-sepolia-linea-1      | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Mantle Sepolia              | ethereum-testnet-sepolia-mantle-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| MegaETH Testnet 2           | megaeth-testnet-2                     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Monad Testnet               | monad-testnet                         | 0xB9F79d863261869B234c481D1f9A7af84AeAd192 |
-| OP Sepolia                  | ethereum-testnet-sepolia-optimism-1   | 0xa2888380dff3704a8ab6d1cd1a8f69c15fea5ee3 |
-| Pharos Atlantic Testnet     | pharos-atlantic-testnet               | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Plasma Testnet              | plasma-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Polygon Amoy                | polygon-testnet-amoy                  | 0x3675a5eb2286a3f87e8278fc66edf458a2e3bb74 |
-| Robinhood Testnet           | robinhood-testnet                     | 0x0b93082D9b3C7C97fAcd250082899BAcf3af3885 |
-| Scroll Sepolia (deprecated) | ethereum-testnet-sepolia-scroll-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Sonic Testnet               | sonic-testnet                         | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| Stable Testnet              | stable-testnet                        | 0x9081624a30231767C3093A5F2Ae1C57A4457C88F |
-| TAC Testnet                 | tac-testnet                           | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| T-REX Testnet (deprecated)  | t-rex-testnet                         | 0x53bC8B33F9Fd9cf5323b260CC078967cC3f30297 |
-| Unichain Sepolia            | ethereum-testnet-sepolia-unichain-1   | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| World Chain Sepolia         | ethereum-testnet-sepolia-worldchain-1 | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| XLayer Testnet              | xlayer-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
-| ZKSync Era Sepolia          | ethereum-testnet-sepolia-zksync-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Network                         | Chain Name                            | Mock Forwarder Address                     |
+| ------------------------------- | ------------------------------------- | ------------------------------------------ |
+| ADI Testnet                     | adi-testnet                           | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+| Apechain Curtis                 | apechain-testnet-curtis               | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Arc Testnet                     | arc-testnet                           | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Arbitrum Sepolia                | ethereum-testnet-sepolia-arbitrum-1   | 0xd41263567ddfead91504199b8c6c87371e83ca5d |
+| Avalanche Fuji                  | avalanche-testnet-fuji                | 0x2e7371a5d032489e4f60216d8d898a4c10805963 |
+| Base Sepolia                    | ethereum-testnet-sepolia-base-1       | 0x82300bd7c3958625581cc2f77bc6464dcecdf3e5 |
+| BSC Testnet                     | binance_smart_chain-testnet         | 0xa238e42cb8782808dbb2f37e19859244ec4779b0 |
+| Celo Sepolia                    | celo-sepolia                          | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Cronos Testnet                  | cronos-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Ethereum Hoodi Testnet          | ethereum-hoodi-testnet                | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+| Ethereum Sepolia                | ethereum-testnet-sepolia              | 0x15fC6ae953E024d975e77382eEeC56A9101f9F88 |
+| Gnosis Chiado                   | gnosis_chain-testnet-chiado          | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Hyperliquid Testnet             | hyperliquid-testnet                   | 0xB27fA1c28288c50542527F64BCda22C9FbAc24CB |
+| Ink Sepolia                     | ink-testnet-sepolia                   | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Jovay Testnet                   | jovay-testnet                         | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Linea Sepolia                   | ethereum-testnet-sepolia-linea-1      | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Mantle Sepolia                  | ethereum-testnet-sepolia-mantle-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| MegaETH Testnet 2               | megaeth-testnet-2                     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Monad Testnet                   | monad-testnet                         | 0xB9F79d863261869B234c481D1f9A7af84AeAd192 |
+| OP Sepolia                      | ethereum-testnet-sepolia-optimism-1   | 0xa2888380dff3704a8ab6d1cd1a8f69c15fea5ee3 |
+| Pharos Atlantic Testnet         | pharos-atlantic-testnet               | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Plasma Testnet                  | plasma-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Polygon Amoy                    | polygon-testnet-amoy                  | 0x3675a5eb2286a3f87e8278fc66edf458a2e3bb74 |
+| Robinhood Testnet               | robinhood-testnet                     | 0x0b93082D9b3C7C97fAcd250082899BAcf3af3885 |
+| Scroll Sepolia (deprecated)     | ethereum-testnet-sepolia-scroll-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Sonic Testnet                   | sonic-testnet                         | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| Stable Testnet                  | stable-testnet                        | 0x9081624a30231767C3093A5F2Ae1C57A4457C88F |
+| TAC Testnet                     | tac-testnet                           | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| T-REX Testnet (deprecated)      | t-rex-testnet                         | 0x53bC8B33F9Fd9cf5323b260CC078967cC3f30297 |
+| Unichain Sepolia                | ethereum-testnet-sepolia-unichain-1   | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| World Chain Sepolia             | ethereum-testnet-sepolia-worldchain-1 | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| XLayer Testnet                  | xlayer-testnet                        | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| ZKsync Era Sepolia (deprecated) | ethereum-testnet-sepolia-zksync-1     | 0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1 |
+| ZKsync Era Testnet              | zksync-testnet                        | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+
+ZKsync Era Sepolia (chain 300) is deprecated. Use ZKsync Era Testnet (chain 312) with the chain name `zksync-testnet`; see [Supported Networks](/cre/supported-networks).
 
 ## Production Forwarders
 
@@ -18117,45 +18392,46 @@ These `KeystoneForwarder` addresses are used by deployed workflows. Use these ad
 | [Sonic](https://sonicscan.org/address/0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1)                              | sonic-mainnet                 | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
 | [World Chain](https://worldscan.org/address/0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1)                        | ethereum-mainnet-worldchain-1 | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
 | [XLayer Mainnet](https://www.oklink.com/xlayer/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)             | ethereum-mainnet-xlayer-1     | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [ZKSync Era](https://explorer.zksync.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                    | ethereum-mainnet-zksync-1     | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [ZKsync Era](https://explorer.zksync.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                    | ethereum-mainnet-zksync-1     | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
 
 ### Testnets
 
-| Network                                                                                                              | Chain Name                            | Forwarder Address                          |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------ |
-| [ADI Testnet](https://explorer.testnet.adifoundation.ai/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)          | adi-testnet                           | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Apechain Curtis](https://explorer.curtis.apechain.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)           | apechain-testnet-curtis               | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Arc Testnet](https://testnet.arcscan.app/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                        | arc-testnet                           | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Arbitrum Sepolia](https://sepolia.arbiscan.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                   | ethereum-testnet-sepolia-arbitrum-1   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Avalanche Fuji](https://testnet.snowscan.xyz/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                    | avalanche-testnet-fuji                | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Base Sepolia](https://sepolia.basescan.org/address/0xF8344CFd5c43616a4366C34E3EEE75af79a74482)                      | ethereum-testnet-sepolia-base-1       | 0xF8344CFd5c43616a4366C34E3EEE75af79a74482 |
-| [BSC Testnet](https://testnet.bscscan.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                        | binance_smart_chain-testnet         | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Celo Sepolia](https://celo-sepolia.blockscout.com/address/0x9eF6468C5f37b976E57d52054c693269479A784d)               | celo-sepolia                          | 0x9eF6468C5f37b976E57d52054c693269479A784d |
-| [Cronos Testnet](https://explorer.cronos.org/testnet/address/0x9eF6468C5f37b976E57d52054c693269479A784d)             | cronos-testnet                        | 0x9eF6468C5f37b976E57d52054c693269479A784d |
-| [Ethereum Hoodi Testnet](https://hoodi.etherscan.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)              | ethereum-hoodi-testnet                | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Ethereum Sepolia](https://sepolia.etherscan.io/address/0xF8344CFd5c43616a4366C34E3EEE75af79a74482)                  | ethereum-testnet-sepolia              | 0xF8344CFd5c43616a4366C34E3EEE75af79a74482 |
-| [Gnosis Chiado](https://gnosis-chiado.blockscout.com/address/0x0b93082D9b3C7C97fAcd250082899BAcf3af3885)             | gnosis_chain-testnet-chiado          | 0x0b93082D9b3C7C97fAcd250082899BAcf3af3885 |
-| [Hyperliquid Testnet](https://explore-testnet.hyperpc.app/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)        | hyperliquid-testnet                   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Ink Sepolia](https://explorer-sepolia.inkonchain.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)            | ink-testnet-sepolia                   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Jovay Testnet](https://sepolia-explorer.jovay.io/l2/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)             | jovay-testnet                         | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Linea Sepolia](https://sepolia.lineascan.build/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                  | ethereum-testnet-sepolia-linea-1      | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Mantle Sepolia](https://sepolia.mantlescan.xyz/address/0xB9F79d863261869B234c481D1f9A7af84AeAd192)                  | ethereum-testnet-sepolia-mantle-1     | 0xB9F79d863261869B234c481D1f9A7af84AeAd192 |
-| [MegaETH Testnet 2](https://megaexplorer.xyz/address/0x9eF6468C5f37b976E57d52054c693269479A784d)                     | megaeth-testnet-2                     | 0x9eF6468C5f37b976E57d52054c693269479A784d |
-| [Monad Testnet](https://testnet.monadscan.com/address/0xF8344CFd5c43616a4366C34E3EEE75af79a74482)                    | monad-testnet                         | 0xF8344CFd5c43616a4366C34E3EEE75af79a74482 |
-| [OP Sepolia](https://sepolia-optimism.etherscan.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)               | ethereum-testnet-sepolia-optimism-1   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Pharos Atlantic Testnet](https://atlantic.pharosscan.xyz/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)        | pharos-atlantic-testnet               | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Plasma Testnet](https://testnet.plasmascan.to/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                   | plasma-testnet                        | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Polygon Amoy](https://amoy.polygonscan.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                      | polygon-testnet-amoy                  | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [Robinhood Testnet](https://explorer.testnet.chain.robinhood.com/address/0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19) | robinhood-testnet                     | 0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19 |
-| Scroll Sepolia (deprecated)                                                                                          | ethereum-testnet-sepolia-scroll-1     | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
-| [Sonic Testnet](https://explorer.testnet.soniclabs.com/address/0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1)           | sonic-testnet                         | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
-| [Stable Testnet](https://testnet.stablescan.xyz/address/0x701d026D1c85BA1DCbc3EEbe3636D646D88a0Aae)                  | stable-testnet                        | 0x701d026D1c85BA1DCbc3EEbe3636D646D88a0Aae |
-| [TAC Testnet](https://spb.explorer.tac.build/address/0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c)                     | tac-testnet                           | 0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c |
-| T-REX Testnet (deprecated)                                                                                           | t-rex-testnet                         | 0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19 |
-| [Unichain Sepolia](https://sepolia.uniscan.xyz/address/0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1)                   | ethereum-testnet-sepolia-unichain-1   | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
-| [World Chain Sepolia](https://sepolia.worldscan.org/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)              | ethereum-testnet-sepolia-worldchain-1 | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
-| [XLayer Testnet](https://www.oklink.com/xlayer-test/address/0x9eF6468C5f37b976E57d52054c693269479A784d)              | xlayer-testnet                        | 0x9eF6468C5f37b976E57d52054c693269479A784d |
-| [ZKSync Era Sepolia](https://sepolia.explorer.zksync.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)          | ethereum-testnet-sepolia-zksync-1     | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| Network                                                                                                                       | Chain Name                            | Forwarder Address                          |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------ |
+| [ADI Testnet](https://explorer.testnet.adifoundation.ai/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                   | adi-testnet                           | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Apechain Curtis](https://explorer.curtis.apechain.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                    | apechain-testnet-curtis               | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Arc Testnet](https://testnet.arcscan.app/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                                 | arc-testnet                           | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Arbitrum Sepolia](https://sepolia.arbiscan.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                            | ethereum-testnet-sepolia-arbitrum-1   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Avalanche Fuji](https://testnet.snowscan.xyz/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                             | avalanche-testnet-fuji                | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Base Sepolia](https://sepolia.basescan.org/address/0xF8344CFd5c43616a4366C34E3EEE75af79a74482)                               | ethereum-testnet-sepolia-base-1       | 0xF8344CFd5c43616a4366C34E3EEE75af79a74482 |
+| [BSC Testnet](https://testnet.bscscan.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                                 | binance_smart_chain-testnet         | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Celo Sepolia](https://celo-sepolia.blockscout.com/address/0x9eF6468C5f37b976E57d52054c693269479A784d)                        | celo-sepolia                          | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+| [Cronos Testnet](https://explorer.cronos.org/testnet/address/0x9eF6468C5f37b976E57d52054c693269479A784d)                      | cronos-testnet                        | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+| [Ethereum Hoodi Testnet](https://hoodi.etherscan.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                       | ethereum-hoodi-testnet                | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Ethereum Sepolia](https://sepolia.etherscan.io/address/0xF8344CFd5c43616a4366C34E3EEE75af79a74482)                           | ethereum-testnet-sepolia              | 0xF8344CFd5c43616a4366C34E3EEE75af79a74482 |
+| [Gnosis Chiado](https://gnosis-chiado.blockscout.com/address/0x0b93082D9b3C7C97fAcd250082899BAcf3af3885)                      | gnosis_chain-testnet-chiado          | 0x0b93082D9b3C7C97fAcd250082899BAcf3af3885 |
+| [Hyperliquid Testnet](https://explore-testnet.hyperpc.app/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                 | hyperliquid-testnet                   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Ink Sepolia](https://explorer-sepolia.inkonchain.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                     | ink-testnet-sepolia                   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Jovay Testnet](https://sepolia-explorer.jovay.io/l2/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                      | jovay-testnet                         | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Linea Sepolia](https://sepolia.lineascan.build/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                           | ethereum-testnet-sepolia-linea-1      | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Mantle Sepolia](https://sepolia.mantlescan.xyz/address/0xB9F79d863261869B234c481D1f9A7af84AeAd192)                           | ethereum-testnet-sepolia-mantle-1     | 0xB9F79d863261869B234c481D1f9A7af84AeAd192 |
+| [MegaETH Testnet 2](https://megaexplorer.xyz/address/0x9eF6468C5f37b976E57d52054c693269479A784d)                              | megaeth-testnet-2                     | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+| [Monad Testnet](https://testnet.monadscan.com/address/0xF8344CFd5c43616a4366C34E3EEE75af79a74482)                             | monad-testnet                         | 0xF8344CFd5c43616a4366C34E3EEE75af79a74482 |
+| [OP Sepolia](https://sepolia-optimism.etherscan.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                        | ethereum-testnet-sepolia-optimism-1   | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Pharos Atlantic Testnet](https://atlantic.pharosscan.xyz/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                 | pharos-atlantic-testnet               | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Plasma Testnet](https://testnet.plasmascan.to/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                            | plasma-testnet                        | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Polygon Amoy](https://amoy.polygonscan.com/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                               | polygon-testnet-amoy                  | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [Robinhood Testnet](https://explorer.testnet.chain.robinhood.com/address/0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19)          | robinhood-testnet                     | 0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19 |
+| Scroll Sepolia (deprecated)                                                                                                   | ethereum-testnet-sepolia-scroll-1     | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
+| [Sonic Testnet](https://explorer.testnet.soniclabs.com/address/0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1)                    | sonic-testnet                         | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
+| [Stable Testnet](https://testnet.stablescan.xyz/address/0x701d026D1c85BA1DCbc3EEbe3636D646D88a0Aae)                           | stable-testnet                        | 0x701d026D1c85BA1DCbc3EEbe3636D646D88a0Aae |
+| [TAC Testnet](https://spb.explorer.tac.build/address/0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c)                              | tac-testnet                           | 0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c |
+| T-REX Testnet (deprecated)                                                                                                    | t-rex-testnet                         | 0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19 |
+| [Unichain Sepolia](https://sepolia.uniscan.xyz/address/0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1)                            | ethereum-testnet-sepolia-unichain-1   | 0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1 |
+| [World Chain Sepolia](https://sepolia.worldscan.org/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)                       | ethereum-testnet-sepolia-worldchain-1 | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [XLayer Testnet](https://www.oklink.com/xlayer-test/address/0x9eF6468C5f37b976E57d52054c693269479A784d)                       | xlayer-testnet                        | 0x9eF6468C5f37b976E57d52054c693269479A784d |
+| [ZKsync Era Sepolia (deprecated)](https://sepolia.explorer.zksync.io/address/0x76c9cf548b4179F8901cda1f8623568b58215E62)      | ethereum-testnet-sepolia-zksync-1     | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
+| [ZKsync Era Testnet](https://block-explorer.zksync-era-testnet.zksync.dev/address/0x76c9cf548b4179F8901cda1f8623568b58215E62) | zksync-testnet                        | 0x76c9cf548b4179F8901cda1f8623568b58215E62 |
 
 ---
 
@@ -26683,7 +26959,7 @@ function zoneFromEnvironment(environment: Environment, donID: number): Zone
 
 # SDK Reference: EVM Client
 Source: https://docs.chain.link/cre/reference/sdk/evm-client-ts
-Last Updated: 2026-09-18
+Last Updated: 2026-12-11
 
 This page provides a reference for the `EVMClient`, the low-level tool for all interactions with EVM-compatible blockchains. The client includes a comprehensive set of read, write, and utility methods for building chain-aware workflows.
 
@@ -27564,37 +27840,38 @@ This table shows the chain selector names and their numeric IDs. In your configu
 > - **Forwarder addresses**: For network-specific forwarder contract addresses, see [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory)
 > - **RPC configuration**: For configuring RPC endpoints in `project.yaml`, see [Project Configuration](/cre/reference/project-configuration)
 
-| Chain                   | String Name                           | Numeric ID           |
-| ----------------------- | ------------------------------------- | -------------------- |
-| Apechain Curtis         | apechain-testnet-curtis               | 9900119385908781505  |
-| Arc Testnet             | arc-testnet                           | 3034092155422581607  |
-| Arbitrum One            | ethereum-mainnet-arbitrum-1           | 4949039107694359620  |
-| Arbitrum Sepolia        | ethereum-testnet-sepolia-arbitrum-1   | 3478487238524512106  |
-| Avalanche Mainnet       | avalanche-mainnet                     | 6433500567565415381  |
-| Avalanche Fuji          | avalanche-testnet-fuji                | 14767482510784806043 |
-| Base Mainnet            | ethereum-mainnet-base-1               | 15971525489660198786 |
-| Base Sepolia            | ethereum-testnet-sepolia-base-1       | 10344971235874465080 |
-| BNB Chain Mainnet       | binance_smart_chain-mainnet         | 11344663589394136015 |
-| BNB Chain Testnet       | binance_smart_chain-testnet         | 13264668187771770619 |
-| Ethereum Mainnet        | ethereum-mainnet                      | 5009297550715157269  |
-| Ethereum Hoodi Testnet  | ethereum-hoodi-testnet                | 10380998176179737091 |
-| Ethereum Sepolia        | ethereum-testnet-sepolia              | 16015286601757825753 |
-| Hyperliquid Testnet     | hyperliquid-testnet                   | 4286062357653186312  |
-| Ink Sepolia             | ink-testnet-sepolia                   | 9763904284804119144  |
-| Jovay Mainnet           | jovay-mainnet                         | 1523760397290643893  |
-| Jovay Testnet           | jovay-testnet                         | 945045181441419236   |
-| Linea Sepolia           | ethereum-testnet-sepolia-linea-1      | 5719461335882077547  |
-| OP Mainnet              | ethereum-mainnet-optimism-1           | 3734403246176062136  |
-| OP Sepolia              | ethereum-testnet-sepolia-optimism-1   | 5224473277236331295  |
-| Pharos Atlantic Testnet | pharos-atlantic-testnet               | 16098325658947243212 |
-| Pharos Mainnet          | pharos-mainnet                        | 7801139999541420232  |
-| Plasma Testnet          | plasma-testnet                        | 3967220077692964309  |
-| Polygon Mainnet         | polygon-mainnet                       | 4051577828743386545  |
-| Polygon Amoy            | polygon-testnet-amoy                  | 16281711391670634445 |
-| World Chain Mainnet     | ethereum-mainnet-worldchain-1         | 2049429975587534727  |
-| World Chain Sepolia     | ethereum-testnet-sepolia-worldchain-1 | 5299555114858065850  |
-| ZKSync Era              | ethereum-mainnet-zksync-1             | 1562403441176082196  |
-| ZKSync Era Sepolia      | ethereum-testnet-sepolia-zksync-1     | 6898391096552792247  |
+| Chain                           | String Name                           | Numeric ID           |
+| ------------------------------- | ------------------------------------- | -------------------- |
+| Apechain Curtis                 | apechain-testnet-curtis               | 9900119385908781505  |
+| Arc Testnet                     | arc-testnet                           | 3034092155422581607  |
+| Arbitrum One                    | ethereum-mainnet-arbitrum-1           | 4949039107694359620  |
+| Arbitrum Sepolia                | ethereum-testnet-sepolia-arbitrum-1   | 3478487238524512106  |
+| Avalanche Mainnet               | avalanche-mainnet                     | 6433500567565415381  |
+| Avalanche Fuji                  | avalanche-testnet-fuji                | 14767482510784806043 |
+| Base Mainnet                    | ethereum-mainnet-base-1               | 15971525489660198786 |
+| Base Sepolia                    | ethereum-testnet-sepolia-base-1       | 10344971235874465080 |
+| BNB Chain Mainnet               | binance_smart_chain-mainnet         | 11344663589394136015 |
+| BNB Chain Testnet               | binance_smart_chain-testnet         | 13264668187771770619 |
+| Ethereum Mainnet                | ethereum-mainnet                      | 5009297550715157269  |
+| Ethereum Hoodi Testnet          | ethereum-hoodi-testnet                | 10380998176179737091 |
+| Ethereum Sepolia                | ethereum-testnet-sepolia              | 16015286601757825753 |
+| Hyperliquid Testnet             | hyperliquid-testnet                   | 4286062357653186312  |
+| Ink Sepolia                     | ink-testnet-sepolia                   | 9763904284804119144  |
+| Jovay Mainnet                   | jovay-mainnet                         | 1523760397290643893  |
+| Jovay Testnet                   | jovay-testnet                         | 945045181441419236   |
+| Linea Sepolia                   | ethereum-testnet-sepolia-linea-1      | 5719461335882077547  |
+| OP Mainnet                      | ethereum-mainnet-optimism-1           | 3734403246176062136  |
+| OP Sepolia                      | ethereum-testnet-sepolia-optimism-1   | 5224473277236331295  |
+| Pharos Atlantic Testnet         | pharos-atlantic-testnet               | 16098325658947243212 |
+| Pharos Mainnet                  | pharos-mainnet                        | 7801139999541420232  |
+| Plasma Testnet                  | plasma-testnet                        | 3967220077692964309  |
+| Polygon Mainnet                 | polygon-mainnet                       | 4051577828743386545  |
+| Polygon Amoy                    | polygon-testnet-amoy                  | 16281711391670634445 |
+| World Chain Mainnet             | ethereum-mainnet-worldchain-1         | 2049429975587534727  |
+| World Chain Sepolia             | ethereum-testnet-sepolia-worldchain-1 | 5299555114858065850  |
+| ZKsync Era                      | ethereum-mainnet-zksync-1             | 1562403441176082196  |
+| ZKsync Era Sepolia (deprecated) | ethereum-testnet-sepolia-zksync-1     | 6898391096552792247  |
+| ZKsync Era Testnet              | zksync-testnet                        | 17975710984556125607 |
 
 ### Usage in configuration files
 
@@ -29631,7 +29908,7 @@ Your callback function for Solana log triggers must conform to this signature:
 
 # Supported Networks
 Source: https://docs.chain.link/cre/supported-networks-ts
-Last Updated: 2026-11-16
+Last Updated: 2026-12-11
 
 This page lists networks supported by CRE workflows, along with the minimum CLI and SDK versions required for each network. CRE supports two [chain families](/cre/capabilities#chain-families): EVM-compatible chains and Solana.
 
@@ -29676,49 +29953,63 @@ Network support depends on your CLI and SDK versions. The tables below show the 
 | Sonic                                                               | v1.5.0+  | v1.6.0+  | v1.3.0+  |
 | World Chain[\*](/cre/concepts/finality-ts#using-confidence-levels)  | v1.0.11+ | v1.2.0+  | v1.0.9+  |
 | XLayer                                                              | v1.3.0+  | v1.4.0+  | v1.1.3+  |
-| ZKSync Era                                                          | v1.0.6+  | v1.1.3+  | v1.0.7+  |
+| ZKsync Era                                                          | v1.0.6+  | v1.1.3+  | v1.0.7+  |
 
 \* Safe and finalized reads are not reliably supported on these networks. See [Finality and Confidence Levels](/cre/concepts/finality-ts#using-confidence-levels).
 
 ## Testnets
 
-| Network                                                                   | CLI      | Go SDK   | TS SDK   |
-| ------------------------------------------------------------------------- | -------- | -------- | -------- |
-| ADI Testnet                                                               | v1.15.0+ | v1.9.0+  | v1.7.0+  |
-| Apechain Curtis                                                           | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| Arc Testnet                                                               | v1.0.7+  | v1.1.4+  | v1.3.1+  |
-| Arbitrum Sepolia[\*](/cre/concepts/finality-ts#using-confidence-levels)   | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| Avalanche Fuji[\*](/cre/concepts/finality-ts#using-confidence-levels)     | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| Base Sepolia                                                              | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| BNB Chain Testnet                                                         | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| Celo Sepolia                                                              | v1.15.0+ | v1.9.0+  | v1.7.0+  |
-| Cronos Testnet                                                            | v1.5.0+  | v1.6.0+  | v1.3.0+  |
-| Ethereum Hoodi Testnet                                                    | v1.35.0+ | v1.21.0+ | v1.22.0+ |
-| Ethereum Sepolia                                                          | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| Gnosis Chiado                                                             | v1.7.0+  | v1.7.0+  | v1.4.0+  |
-| Hyperliquid Testnet                                                       | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| Ink Sepolia                                                               | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| Jovay Testnet                                                             | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| Linea Sepolia[\*](/cre/concepts/finality-ts#using-confidence-levels)      | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| Mantle Sepolia                                                            | v1.5.0+  | v1.6.0+  | v1.3.0+  |
-| MegaETH Testnet 2                                                         | v1.5.0+  | v1.6.0+  | v1.3.1+  |
-| Monad Testnet                                                             | v1.30.0+ | v1.19.0+ | v1.19.0+ |
-| OP Sepolia                                                                | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| Pharos Atlantic Testnet                                                   | v1.3.0+  | v1.5.0+  | v1.3.1+  |
-| Plasma Testnet                                                            | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| Polygon Amoy[\*](/cre/concepts/finality-ts#using-confidence-levels)       | v1.0.0+  | v1.0.0+  | v1.0.1+  |
-| Robinhood Testnet                                                         | v1.30.0+ | v1.19.0+ | v1.19.0+ |
-| Scroll Sepolia (deprecated)                                               | v1.5.0+  | v1.6.0+  | v1.3.0+  |
-| Sonic Testnet                                                             | v1.5.0+  | v1.6.0+  | v1.3.1+  |
-| Stable Testnet                                                            | v1.30.0+ | v1.19.0+ | v1.19.0+ |
-| TAC Testnet                                                               | v1.5.0+  | v1.6.0+  | v1.3.0+  |
-| T-REX Testnet (deprecated)                                                | v1.30.0+ | v1.19.0+ | v1.19.0+ |
-| Unichain Sepolia                                                          | v1.5.0+  | v1.6.0+  | v1.3.0+  |
-| World Chain Sepolia                                                       | v1.0.7+  | v1.1.4+  | v1.0.7+  |
-| XLayer Testnet                                                            | v1.5.0+  | v1.6.0+  | v1.3.1+  |
-| ZKSync Era Sepolia[\*](/cre/concepts/finality-ts#using-confidence-levels) | v1.0.6+  | v1.1.2+  | v1.0.7+  |
+| Network                                                                                | CLI      | Go SDK   | TS SDK   |
+| -------------------------------------------------------------------------------------- | -------- | -------- | -------- |
+| ADI Testnet                                                                            | v1.15.0+ | v1.9.0+  | v1.7.0+  |
+| Apechain Curtis                                                                        | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| Arc Testnet                                                                            | v1.0.7+  | v1.1.4+  | v1.3.1+  |
+| Arbitrum Sepolia[\*](/cre/concepts/finality-ts#using-confidence-levels)                | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| Avalanche Fuji[\*](/cre/concepts/finality-ts#using-confidence-levels)                  | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| Base Sepolia                                                                           | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| BNB Chain Testnet                                                                      | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| Celo Sepolia                                                                           | v1.15.0+ | v1.9.0+  | v1.7.0+  |
+| Cronos Testnet                                                                         | v1.5.0+  | v1.6.0+  | v1.3.0+  |
+| Ethereum Hoodi Testnet                                                                 | v1.35.0+ | v1.21.0+ | v1.22.0+ |
+| Ethereum Sepolia                                                                       | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| Gnosis Chiado                                                                          | v1.7.0+  | v1.7.0+  | v1.4.0+  |
+| Hyperliquid Testnet                                                                    | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| Ink Sepolia                                                                            | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| Jovay Testnet                                                                          | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| Linea Sepolia[\*](/cre/concepts/finality-ts#using-confidence-levels)                   | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| Mantle Sepolia                                                                         | v1.5.0+  | v1.6.0+  | v1.3.0+  |
+| MegaETH Testnet 2                                                                      | v1.5.0+  | v1.6.0+  | v1.3.1+  |
+| Monad Testnet                                                                          | v1.30.0+ | v1.19.0+ | v1.19.0+ |
+| OP Sepolia                                                                             | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| Pharos Atlantic Testnet                                                                | v1.3.0+  | v1.5.0+  | v1.3.1+  |
+| Plasma Testnet                                                                         | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| Polygon Amoy[\*](/cre/concepts/finality-ts#using-confidence-levels)                    | v1.0.0+  | v1.0.0+  | v1.0.1+  |
+| Robinhood Testnet                                                                      | v1.30.0+ | v1.19.0+ | v1.19.0+ |
+| Scroll Sepolia (deprecated)                                                            | v1.5.0+  | v1.6.0+  | v1.3.0+  |
+| Sonic Testnet                                                                          | v1.5.0+  | v1.6.0+  | v1.3.1+  |
+| Stable Testnet                                                                         | v1.30.0+ | v1.19.0+ | v1.19.0+ |
+| TAC Testnet                                                                            | v1.5.0+  | v1.6.0+  | v1.3.0+  |
+| T-REX Testnet (deprecated)                                                             | v1.30.0+ | v1.19.0+ | v1.19.0+ |
+| Unichain Sepolia                                                                       | v1.5.0+  | v1.6.0+  | v1.3.0+  |
+| World Chain Sepolia                                                                    | v1.0.7+  | v1.1.4+  | v1.0.7+  |
+| XLayer Testnet                                                                         | v1.5.0+  | v1.6.0+  | v1.3.1+  |
+| ZKsync Era Sepolia (deprecated)[\*](/cre/concepts/finality-ts#using-confidence-levels) | v1.0.6+  | v1.1.2+  | v1.0.7+  |
+| ZKsync Era Testnet                                                                     | v1.43.0+ | v1.22.0+ | v1.25.0+ |
 
 \* Safe and finalized reads are not reliably supported on these networks. See [Finality and Confidence Levels](/cre/concepts/finality-ts#using-confidence-levels).
+
+ZKsync Era Testnet (chain 312) replaces the deprecated ZKsync Era Sepolia (chain 300). Support requires CRE CLI v1.43.0 or later; use the chain name `zksync-testnet`.
+
+To simulate on this chain, add an RPC entry named `zksync-testnet` to the target in your `project.yaml` and pass that target to `cre workflow simulate`. For example:
+
+```yaml
+zksync-testnet-settings:
+  rpcs:
+    - chain-name: zksync-testnet
+      url: https://rpc.zksync-era-testnet.zksync.dev
+```
+
+See [Project Configuration](/cre/reference/project-configuration) for target setup. Use a production-grade RPC provider for deployed workflows.
 
 ## Forwarder Addresses
 

@@ -352,7 +352,7 @@ contract ProgrammableTokenTransfers is CCIPReceiver, OwnerIsCreator {
         // Best Practice: For simplicity, the values are hardcoded. It is advisable to use a more dynamic approach
         // where you set the extra arguments off-chain. This allows adaptation depending on the lanes, messages,
         // and ensures compatibility with future CCIP upgrades. Read more about it here:
-        // https://docs.chain.link/ccip/concepts/best-practices/evm#using-extraargs
+        // https://docs.chain.link/ccip/evm/concepts/best-practices#using-extraargs
         Client.GenericExtraArgsV2({
           gasLimit: 200_000, // Gas limit for the callback on the destination chain
           allowOutOfOrderExecution: true // Allows the message to be executed out of order relative to other messages

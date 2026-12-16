@@ -344,7 +344,7 @@ describe("PageTabs occurrence grouping", () => {
 describe("source-less artifact fidelity", () => {
   test("redirects require the exact current link and inspect their target page", async () => {
     const requestPath = "data-streams/reference/streams-direct/streams-direct-interface-ws"
-    const targetPath = "data-streams/reference/interface-ws"
+    const targetPath = "data-streams/reference/data-streams-api/interface-ws"
     const correct = inspectSyntheticArtifact(
       requestPath,
       syntheticArtifact("redirect", `[${targetPath}](/${targetPath}.md)`)
