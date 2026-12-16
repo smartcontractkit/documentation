@@ -5,7 +5,7 @@ title: "Workflow Commands"
 metadata:
   description: "Manage workflows with CLI: complete command reference for simulating, deploying, activating, pausing, and deleting workflows."
   datePublished: "2025-11-04"
-  lastModified: "2026-12-01"
+  lastModified: "2026-12-11"
 ---
 
 import { Aside } from "@components"
@@ -33,10 +33,21 @@ cre workflow build <workflow-folder-path> [flags]
 
 **Flags:**
 
-| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                 |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`                             | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                    |
-| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds |
+| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`                             | Output file path for the compiled WASM binary (default: `<workflow-folder>/binary.wasm`)                                                                                                                                                                                        |
+| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                     |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds. |
+
+{/* prettier-ignore */}
+<Aside type="note" title="TypeScript builds require Bun">
+  TypeScript workflow compilation requires Bun 1.2.21 or later in your `PATH`. If Bun is missing, `cre workflow build` fails with `bun is required for TypeScript workflows`. See [Project Setup](/cre/getting-started/part-1-project-setup-ts#prerequisites).
+</Aside>
+
+{/* prettier-ignore */}
+<Aside type="caution" title="--no-minify changes the build artifact">
+  The unminified JavaScript produces a larger WASM binary and a different workflow hash than the default minified build. `--no-minify` requires `@chainlink/cre-sdk` v1.24.0 or later in your project; with an older SDK, `cre-compile` fails with `Unknown option: --no-minify`. Minification is the default from SDK v1.24.0, so upgrading to v1.24.0 or later changes the workflow hash even without the flag. The flag has no effect on custom Makefile builds. Use `--no-minify` for debugging and review, and normally deploy the default minified build. If you do build with `--no-minify`, use the same flag with `cre workflow hash` and `cre workflow deploy` when comparing or deploying that artifact.
+</Aside>
 
 **Example:**
 
@@ -49,7 +60,7 @@ cre workflow build ./my-workflow
 ```
 Compiling workflow...
 ✓ Workflow compiled successfully
-  Binary hash: 0x3a7f...c21b
+  Binary hash: 3a7f...c21b
 ✓ Build output written to ./my-workflow/binary.wasm
 ```
 
@@ -99,6 +110,7 @@ cre workflow simulate <workflow-name-or-path> [flags]
 | `--limits <string>`                        | Production limits to enforce during simulation: `default` (embedded prod limits), a path to a limits JSON file (e.g. from `cre workflow limits export`), or `none` to disable. See [Testing Production Limits](/cre/guides/operations/understanding-limits) (default: `default`)                                                                                                                                                                                                                                                                                                                                                |
 | `--wasm <string>`                          | Path or URL to a pre-built WASM binary. Skips compilation, so the simulator runs the binary as-is and ignores changes to your workflow source. A local path can be at most 97 characters, and a relative path is resolved from the workflow directory, not from where you ran the command. Use with [`cre workflow build`](#cre-workflow-build). See [Simulating with a pre-built binary](/cre/guides/operations/simulating-workflows#simulating-with-a-pre-built-binary)                                                                                                                                                       |
 | `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds.                                                                                                                                                                                                                                                                                                                                                 |
 
 **Examples:**
 
@@ -181,8 +193,8 @@ cre workflow simulate <workflow-name-or-path> [flags]
 </Aside>
 
 {/* prettier-ignore */}
-<Aside type="tip" title="Which chains can I simulate?">
-  Run [`cre workflow supported-chains`](/cre/reference/cli/workflow#cre-workflow-supported-chains) to list the chains and forwarder addresses enabled for your tenant. Authentication is required — run `cre login` first.
+<Aside type="tip" title="Which chains are enabled for my tenant?">
+  Run [`cre workflow supported-chains`](/cre/reference/cli/workflow#cre-workflow-supported-chains) to list the chains and forwarder addresses enabled for your tenant. This list is tenant-scoped and may not include every chain that is available for simulation or deployment. For the supported networks, see [Supported Networks](/cre/supported-networks). Authentication is required — run `cre login` first.
 </Aside>
 
 ## `cre workflow supported-chains`
@@ -194,9 +206,9 @@ cre workflow simulate <workflow-name-or-path> [flags]
   in with the CLI](/cre/guides/cli/cli-login) for further details.
 </Aside>
 
-Lists the chains enabled for your tenant and their forwarder addresses. Chains are returned from the platform based on your login session (`cre login` or `CRE_API_KEY`). Non-EVM chains configured for your tenant also appear in the output.
+Lists the chains enabled for your tenant and their forwarder addresses. Chains are returned from the platform based on your login session (`cre login` or `CRE_API_KEY`). Non-EVM chains configured for your tenant also appear in the output. This list is tenant-scoped and may not include every chain available for simulation or deployment—for example, `zksync-testnet` (312) may be absent from your tenant's list. Check [Supported Networks](/cre/supported-networks) for the networks CRE supports. The JSON output includes both the production Keystone forwarder in `address` and the simulation mock forwarder in `mockAddress`.
 
-Use this command to confirm chain availability and copy the forwarder address for use in consumer contracts. If no authenticated context is found, the CLI will prompt you to run `cre login`.
+Use this command to confirm the chains and forwarder addresses enabled for your tenant and to copy the forwarder address for use in consumer contracts. If no authenticated context is found, the CLI will prompt you to run `cre login`.
 
 **Usage:**
 
@@ -220,13 +232,13 @@ cre workflow supported-chains --output json
 **Example (default output, excerpt):**
 
 ```text
-Chains and forwarders (tenant-scoped):
+Tenant-scoped chains, forwarders and mock forwarders:
 
-CHAIN                              SELECTOR              FORWARDER
-ethereum-mainnet-arbitrum-1        4949039107694359620   0xF8344CFd5c43616a4366C34E3EEE75af79a74482
-ethereum-mainnet                   5009297550715157269   0x0b93082D9b3C7C97fAcd250082899BAcf3af3885
-ethereum-testnet-sepolia           16015286601757825753  0xF8344CFd5c43616a4366C34E3EEE75af79a74482
-polygon-mainnet                    4051577828743386545   0x76c9cf548b4179F8901cda1f8623568b58215E62
+CHAIN                                  SELECTOR              FORWARDER ADDRESS                           MOCK FORWARDER ADDRESS
+polygon-mainnet                        4051577828743386545   0x76c9cf548b4179F8901cda1f8623568b58215E62  0xf458d621885e29a5003ea9bbba5280d54e19b1ce
+ethereum-mainnet-arbitrum-1            4949039107694359620   0xF8344CFd5c43616a4366C34E3EEE75af79a74482  0xd770499057619c9a76205fd4168161cf94abc532
+ethereum-mainnet                       5009297550715157269   0x0b93082D9b3C7C97fAcd250082899BAcf3af3885  0xa3d1ad4ac559a6575a114998affb2fb2ec97a7d9
+ethereum-testnet-sepolia               16015286601757825753  0xF8344CFd5c43616a4366C34E3EEE75af79a74482  0x15fC6ae953E024d975e77382eEeC56A9101f9F88
 ...
 ```
 
@@ -237,20 +249,28 @@ polygon-mainnet                    4051577828743386545   0x76c9cf548b4179F8901cd
   {
     "chainName": "ethereum-mainnet-arbitrum-1",
     "chainSelector": 4949039107694359620,
-    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482"
+    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+    "mockAddress": "0xd770499057619c9a76205fd4168161cf94abc532"
   },
   {
     "chainName": "ethereum-mainnet",
     "chainSelector": 5009297550715157269,
-    "address": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885"
+    "address": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885",
+    "mockAddress": "0xa3d1ad4ac559a6575a114998affb2fb2ec97a7d9"
   },
   {
     "chainName": "ethereum-testnet-sepolia",
     "chainSelector": 16015286601757825753,
-    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482"
+    "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+    "mockAddress": "0x15fC6ae953E024d975e77382eEeC56A9101f9F88"
   }
 ]
 ```
+
+{/* prettier-ignore */}
+<Aside type="note" title="Large chain selectors">
+  `chainSelector` values are larger than JavaScript's safe integer range. If you parse this JSON in JavaScript, use a bigint-aware parser or compare the selector as a string; `JSON.parse` can round the last digits.
+</Aside>
 
 The chain list is tenant-specific and may vary between organizations. Run the command locally for the full set of chains and forwarder addresses enabled for your account. For a full reference of forwarder addresses by network, see the [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory).
 
@@ -285,15 +305,16 @@ cre workflow deploy <workflow-name-or-path> [flags]
 
 **Flags:**
 
-| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output`                             | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                |
-| `--wasm`                                   | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines |
-| `--config`                                 | Override the config file path from `workflow.yaml`                                                                            |
-| `--no-config`                              | Deploy without a config file                                                                                                  |
-| `--unsigned`                               | Onchain registry only: return the raw transaction instead of sending it to the network                                        |
-| `--yes`                                    | Skip the confirmation prompt and proceed with the operation                                                                   |
-| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds   |
+| <div style={{ width: "150px" }}>Flag</div> | Description                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output`                             | Output file for the compiled WASM binary encoded in base64 (default: `"./binary.wasm.br.b64"`)                                                                                                                                                                                  |
+| `--wasm`                                   | Path to a pre-built WASM binary (skips compilation). Use with [`cre workflow build`](#cre-workflow-build) for CI/CD pipelines                                                                                                                                                   |
+| `--config`                                 | Override the config file path from `workflow.yaml`                                                                                                                                                                                                                              |
+| `--no-config`                              | Deploy without a config file                                                                                                                                                                                                                                                    |
+| `--unsigned`                               | Onchain registry only: return the raw transaction instead of sending it to the network                                                                                                                                                                                          |
+| `--yes`                                    | Skip the confirmation prompt and proceed with the operation                                                                                                                                                                                                                     |
+| `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                     |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds. |
 
 **Examples:**
 
@@ -642,6 +663,12 @@ cre workflow hash <workflow-folder-path> [flags]
 | `--config`                                 | Override the config file path from `workflow.yaml`                                                                                                                                                                                                                                                 |
 | `--no-config`                              | Compute hash without a config file                                                                                                                                                                                                                                                                 |
 | `--skip-type-checks`                       | Skip TypeScript type checking during compilation. Speeds up iteration in development; not recommended for production builds                                                                                                                                                                        |
+| `--no-minify`                              | Disable JavaScript minification for TypeScript workflow builds. Passes `--no-minify` to `cre-compile`, keeping generated JavaScript readable and byte-stable for auditing and diffing. Requires `@chainlink/cre-sdk` v1.24.0 or later; has no effect on custom Makefile builds.                    |
+
+{/* prettier-ignore */}
+<Aside type="caution" title="Use the same --no-minify setting">
+  If you built with `--no-minify`, pass it to `cre workflow hash` as well. Otherwise the binary hash and workflow hash will not match the unminified artifact. The flag requires `@chainlink/cre-sdk` v1.24.0 or later, and it has no effect on custom Makefile builds.
+</Aside>
 
 {/* prettier-ignore */}
 <Aside type="note" title="Owner address required">
