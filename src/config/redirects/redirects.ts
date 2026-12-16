@@ -731,6 +731,23 @@ export const REDIRECTS: Record<string, string> = {
   "/chainlink-platform": "/chainlink-platform/getting-started",
   "/chainlink-platform/overview": "/chainlink-platform/getting-started",
 
+  // /changelog
+  // Old entry URLs that src/data/legacyChangelogSlugs.json does not keep: entries missing from that table, a
+  // title that gained a trailing space, and announcements the old site had published twice.
+  "/changelog/ccip-on-polygon-katana-mainnet-and-botanix-mainnet":
+    "/changelog/ccip-on-katana-mainnet-and-botanix-mainnet",
+  "/changelog/cre-cli-v1-29-0--monad-mainnet-simulation-and-confidential-workflows-7852a":
+    "/changelog/cre-cli-v1-29-0--monad-mainnet-support-and-confidential-workflows-62ca6",
+  "/changelog/cre-cli-v1-41-0--cron-triggers-in-listen-mode-28d3f":
+    "/changelog/cre-cli-v1-41-0-cron-triggers-in-listen-mode-eb086",
+  "/changelog/cre-cli-v1-42-0--maintenance-release-b9b43": "/changelog/cre-cli-v1-42-0-maintenance-release-7e8be",
+  "/changelog/cross-chain-token-cct-standard-added-support-for-new-tokens-a84c1":
+    "/changelog/cross-chain-token-cct-standard-added-support-for-new-tokens-be1a5",
+  "/changelog/deprecating-data-feeds-40edf": "/changelog/feeds-scheduled-for-deprecation",
+  "/changelog/nyse-extended-trading-hours-dec-6-us-equities-stream-hours-unchanged-88f1c":
+    "/changelog/nyse-extended-trading-hours-dec-6-us-equities-stream-hours-unchanged-ee54e",
+  "/changelog/upgraded-time-based-upkeeps-": "/changelog/upgraded-time-based-upkeeps-a0173",
+
   // /connect
   "/connect": "/resources/developer-communications",
 
