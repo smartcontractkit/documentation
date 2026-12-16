@@ -45,6 +45,7 @@ import {
   handleStreamsNetworkAddressesTable,
   handleCcipSendErrors,
   handleCcipEvents,
+  handleChainSelectorCatalog,
   handleFeedPage,
   handleProductOnly,
   handleProductSection,
@@ -320,6 +321,10 @@ export async function transformMarkdown(
 
         if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "CCIPEvent") {
           return handleCcipEvents(node as MdxJsxNode, parent, index, context)
+        }
+
+        if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "ChainSelectorCatalog") {
+          return handleChainSelectorCatalog(parent, index, context)
         }
 
         if (node.type === "mdxJsxFlowElement" && (node as MdxJsxNode).name === "FeedPage") {
