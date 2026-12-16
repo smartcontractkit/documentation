@@ -4843,7 +4843,8 @@ import report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
 
 ```go
 type Data interface {
-    v1.Data | v2.Data | v3.Data | v4.Data | v5.Data | v6.Data | v7.Data | v8.Data | v9.Data | v10.Data | v14.Data
+    v1.Data | v2.Data | v3.Data | v4.Data | v5.Data | v6.Data | v7.Data | v8.Data | v9.Data | v10.Data |
+    v11.Data | v12.Data | v13.Data | v14.Data
     Schema() abi.Arguments
 }
 ```
@@ -4914,6 +4915,9 @@ The SDK supports multiple report schema versions (v1–v13, plus v14 for Futures
 - **v8**: Feed IDs starting with `0x0008` (Non-OTC RWA)
 - **v9**: Feed IDs starting with `0x0009` (NAV Fund Data)
 - **v10**: Feed IDs starting with `0x000a` (Tokenized Equity)
+- **v11**: Feed IDs starting with `0x000b` (RWA Advanced)
+- **v12**: Feed IDs starting with `0x000c`
+- **v13**: Feed IDs starting with `0x000d`
 - **v14**: Feed IDs starting with `0x000e` (Futures)
 
 ### Common Fields
@@ -6064,7 +6068,7 @@ The Data Streams SDK for accessing Chainlink Data Streams with real-time streami
 - **[Real-time streaming](#streaming)** via WebSocket connections
 - **[High Availability mode](#high-availability-mode)** with multiple connections and automatic failover
 - **Historical data access** via [REST API](#rest-api)
-- **[Automatic report decoding](#schema-auto-detection)** for all supported formats (V2, V3, V4, V5, V6, V7, V8, V9, V10, V14)
+- **[Automatic report decoding](#schema-auto-detection)** for all supported formats (V2 through V14)
 - **[Metrics](#observability-logs--metrics)** for monitoring and observability
 - **Type-safe** with full TypeScript support
 - **Event-driven architecture** for complete developer control
@@ -8353,8 +8357,8 @@ For the complete field list and definitions, see the [Futures (v14) schema](/dat
 
 > **NOTE: Feed availability**
 >
-> Each instrument has a front feed and a second feed. A third feed is planned and will be added to this table when it is
-> released.
+> Each instrument has a front feed and a second feed on mainnet and testnet. A third feed is planned and will be added
+> to this table when it is released.
 
 The table below shows all available Futures streams. Second feeds carry a `2` in the asset name (for example,
 `NY USOIL 2 / USD`); the front feed does not.
@@ -8713,7 +8717,7 @@ for id in feed_ids {
 
 ### Notes
 
-- **Prices are 18-decimal fixed-point integers.** `midPrice`, `bidPrice`, `askPrice`, `goldmanRollPrice`, and `interpolatedGoldmanRollPrice` are raw integers. Divide by `10^18` to get the human-readable price. In Go and Rust these are big-number types; call `.String()` to display them.
+- **Prices are 18-decimal fixed-point integers.** `midPrice`, `bidPrice`, `askPrice`, `goldmanRollPrice`, and `interpolatedGoldmanRollPrice` are raw integers. Divide by `10^18` to get the human-readable price. In Go these are `*big.Int` values; call `.String()`. In Rust they are `BigInt`, which implements `Display`, so `{}` formatting prints them.
 - **`interpolatedGoldmanRollPrice` is a smoothed Goldman Roll.** It applies the same 20% daily shift to the next contract, smoothed over the course of each business day, 5–9, of the month preceding delivery.
 - **`contractMonth` is validated to `1`–`12`.** The SDKs reject reports with an out-of-range month, so a successful decode guarantees a valid month.
 - **The feed ID encodes the schema version.** The TypeScript SDK's `getReportVersion` and the Go SDK's `feedID.Version()` derive the schema from the feed ID. Use the v14 decoder for futures feeds.

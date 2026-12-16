@@ -45,8 +45,8 @@ For the complete field list and definitions, see the [Futures (v14) schema](/dat
 ## Available Streams
 
 <Aside type="note" title="Feed availability">
-  Each instrument has a front feed and a second feed. A third feed is planned and will be added to this table when it is
-  released.
+  Each instrument has a front feed and a second feed on mainnet and testnet. A third feed is planned and will be added
+  to this table when it is released.
 </Aside>
 
 The table below shows all available Futures streams. Second feeds carry a `2` in the asset name (for example,
@@ -219,7 +219,7 @@ The example below fetches both feeds for an instrument and prints which contract
 
 ### Notes
 
-- **Prices are 18-decimal fixed-point integers.** `midPrice`, `bidPrice`, `askPrice`, `goldmanRollPrice`, and `interpolatedGoldmanRollPrice` are raw integers. Divide by `10^18` to get the human-readable price. In Go and Rust these are big-number types; call `.String()` to display them.
+- **Prices are 18-decimal fixed-point integers.** `midPrice`, `bidPrice`, `askPrice`, `goldmanRollPrice`, and `interpolatedGoldmanRollPrice` are raw integers. Divide by `10^18` to get the human-readable price. In Go these are `*big.Int` values; call `.String()`. In Rust they are `BigInt`, which implements `Display`, so `{}` formatting prints them.
 - **`interpolatedGoldmanRollPrice` is a smoothed Goldman Roll.** It applies the same 20% daily shift to the next contract, smoothed over the course of each business day, 5–9, of the month preceding delivery.
 - **`contractMonth` is validated to `1`–`12`.** The SDKs reject reports with an out-of-range month, so a successful decode guarantees a valid month.
 - **The feed ID encodes the schema version.** The TypeScript SDK's `getReportVersion` and the Go SDK's `feedID.Version()` derive the schema from the feed ID. Use the v14 decoder for futures feeds.
