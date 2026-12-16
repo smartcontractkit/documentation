@@ -12,7 +12,7 @@ import {VRFConsumerBase} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBase
 /**
  * Request testnet LINK and ETH here: https://faucets.chain.link/
  * Find information on LINK Token Contracts and get the latest ETH and LINK faucets here:
- * https://docs.chain.link/docs/link-token-contracts/
+ * https://docs.chain.link/resources/link-token-contracts
  */
 contract RandomNumberConsumer is VRFConsumerBase {
   event RequestFulfilled(bytes32 requestId, uint256 randomness);

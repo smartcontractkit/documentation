@@ -26,6 +26,7 @@ jobs:
       typescript: ${{ steps.filter.outputs.typescript }}
       content: ${{ steps.filter.outputs.content }}
       llms: ${{ steps.filter.outputs.llms }}
+      redirects: ${{ steps.filter.outputs.redirects }}
       any_non_solidity: ${{ steps.filter.outputs.any_non_solidity }}
     steps:
       - uses: actions/checkout@v6
@@ -63,6 +64,12 @@ jobs:
               - 'package.json'
               - 'package-lock.json'
               - '.github/workflows/test.yml'
+            # Files that src/config/redirects/redirects.test.ts reads: content-only PRs still run jest.
+            redirects:
+              - 'src/**'
+              - 'public/changelog.json'
+              - 'public/samples/**'
+              - 'vercel.json'
             llms:
               - 'src/features/**'
               - 'src/config/sidebar*'
@@ -337,7 +344,7 @@ jobs:
   # Job 5: Run Jest Tests
   jest:
     needs: [setup, changes]
-    if: needs.changes.outputs.typescript == 'true'
+    if: needs.changes.outputs.typescript == 'true' || needs.changes.outputs.redirects == 'true'
     runs-on: ubuntu-latest
     
     steps:

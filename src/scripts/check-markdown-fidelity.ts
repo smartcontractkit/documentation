@@ -38,15 +38,15 @@ const DEFAULT_BASELINE_PATH = fileURLToPath(new URL("./markdown-fidelity-baselin
 const SITE_BASE = "https://docs.chain.link"
 const LLMS_DIRECTIVE = "> For the complete documentation index, see [llms.txt](/llms.txt)."
 
-const MARKDOWN_REDIRECT_TARGETS = {
-  "ccip/tutorials/cross-chain-tokens": "ccip/tutorials/evm/cross-chain-tokens",
-  "chainlink-functions/resources/concepts": "chainlink-functions/resources",
-  "cre/getting-started/conclusion": "cre/getting-started",
+// The checker's own copy of MARKDOWN_REDIRECTS in buildMarkdownArtifact.ts. redirects.test.ts keeps both equal.
+export const MARKDOWN_REDIRECT_TARGETS = {
+  "cre/getting-started/conclusion": "cre/getting-started/before-you-build",
   "data-streams/getting-started": "data-streams/tutorials/streams-trade/getting-started",
   "data-streams/getting-started-hardhat": "data-streams/tutorials/streams-trade/getting-started-hardhat",
-  "data-streams/reference/streams-direct/streams-direct-interface-ws": "data-streams/reference/interface-ws",
+  "data-streams/reference/streams-direct/streams-direct-interface-ws":
+    "data-streams/reference/data-streams-api/interface-ws",
   "data-streams/reference/streams-direct/streams-direct-onchain-verification":
-    "data-streams/reference/onchain-verification",
+    "data-streams/reference/data-streams-api/onchain-verification",
 } as const
 
 const MARKDOWN_REDIRECT_PATHS = Object.keys(MARKDOWN_REDIRECT_TARGETS)

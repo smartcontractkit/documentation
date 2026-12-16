@@ -10,19 +10,18 @@ const SITE_BASE = "https://docs.chain.link"
 const CONTENT_ROOT = path.resolve("src/content")
 const LLMS_DIRECTIVE = "> For the complete documentation index, see [llms.txt](/llms.txt)."
 
-const MARKDOWN_REDIRECTS: Record<string, string> = {
-  "ccip/tutorials/cross-chain-tokens": "ccip/tutorials/evm/cross-chain-tokens",
-
-  // Data Streams
+/**
+ * Moved pages whose .md URL answers with a "This page has moved" body. Each entry must match its 301 in
+ * src/config/redirects/redirects.ts (redirects.test.ts checks it). Moved CCIP pages are handled in [...path].md.ts.
+ */
+export const MARKDOWN_REDIRECTS: Record<string, string> = {
+  "cre/getting-started/conclusion": "cre/getting-started/before-you-build",
   "data-streams/getting-started": "data-streams/tutorials/streams-trade/getting-started",
   "data-streams/getting-started-hardhat": "data-streams/tutorials/streams-trade/getting-started-hardhat",
+  "data-streams/reference/streams-direct/streams-direct-interface-ws":
+    "data-streams/reference/data-streams-api/interface-ws",
   "data-streams/reference/streams-direct/streams-direct-onchain-verification":
-    "data-streams/reference/onchain-verification",
-
-  // Newly surfaced redirects
-  "chainlink-functions/resources/concepts": "chainlink-functions/resources",
-  "cre/getting-started/conclusion": "cre/getting-started",
-  "data-streams/reference/streams-direct/streams-direct-interface-ws": "data-streams/reference/interface-ws",
+    "data-streams/reference/data-streams-api/onchain-verification",
 }
 
 type TransformOutcome = Pick<MarkdownArtifact, "markdown" | "transformMode">
