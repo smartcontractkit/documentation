@@ -47,6 +47,7 @@ import {
   is24x5StreamFeed,
   isApacEquitiesStreamFeed,
   isFuturesStreamFeed,
+  getFuturesFeedCutLabel,
   isRegularHoursOnlyFeed,
   getTwapWindowSeconds,
 } from "~/features/feeds/utils/feedMetadata.ts"
@@ -1649,7 +1650,7 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
                 <dt>
                   <span className="label">Feed cut:</span>
                 </dt>
-                <dd>Front</dd>
+                <dd>{getFuturesFeedCutLabel(metadata)}</dd>
               </div>
             )}
             {(() => {

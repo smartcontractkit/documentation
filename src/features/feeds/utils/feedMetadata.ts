@@ -301,6 +301,33 @@ export function matchesFuturesStreamFilter(metadata: FeedMetadata, showFuturesFe
   return isFuturesStreamFeed(metadata)
 }
 
+/**
+ * Futures generic feeds don't carry an explicit cut field in the RDD, so the
+ * front/second/third cut is derived from the base asset naming that data ops
+ * uses today: the second feed is "NY USOIL 2" (`future-USOIL2`), and a third
+ * feed would carry a `3` suffix. The front feed has no numeric suffix.
+ *
+ * This is deliberately best-effort. If the RDD ever publishes `docs.feedCut`,
+ * that value wins. Feed paths are not used because the front UK Oil feed path
+ * contains a "-2-" that does not refer to the cut.
+ */
+export function getFuturesFeedCutLabel(metadata: FeedMetadata): "Front" | "Second" | "Third" {
+  const explicit = typeof metadata.docs?.feedCut === "string" ? metadata.docs.feedCut.toLowerCase() : ""
+  if (["front", "first", "1"].includes(explicit)) return "Front"
+  if (["second", "2"].includes(explicit)) return "Second"
+  if (["third", "3"].includes(explicit)) return "Third"
+
+  for (const candidate of [metadata.docs?.baseAssetEntityId, metadata.docs?.baseAsset]) {
+    if (typeof candidate !== "string" || !candidate) continue
+    const normalized = candidate.toUpperCase().replace(/[^A-Z0-9]/g, "")
+    if (normalized.endsWith("3")) return "Third"
+    if (normalized.endsWith("2")) return "Second"
+    return "Front"
+  }
+
+  return "Front"
+}
+
 /** Doc links for marketStatus and trading hours, resolved per feed in the stream table schema expander. */
 export function getMarketStatusDocLink(
   metadata: FeedMetadata,
