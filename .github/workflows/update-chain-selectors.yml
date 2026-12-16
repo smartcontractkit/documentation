@@ -1,0 +1,75 @@
+name: Update CCIP chain selectors
+
+# Pulls the selector registries from smartcontractkit/chain-selectors (main) with
+# `npm run fetch-selectors`, regenerates the llms-full files that render the selector
+# catalog, and opens or refreshes one bot pull request when anything changed.
+# The job fails, rather than opening a partial PR, if any chain type cannot be fetched.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekdays, 14:23 UTC
+    - cron: '23 14 * * 1-5'
+
+concurrency:
+  group: update-chain-selectors
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out documentation repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Fetch chain selectors
+        run: npm run fetch-selectors
+
+      # PRs opened with GITHUB_TOKEN do not trigger test.yml, so regenerate here to keep
+      # the llms-full files in step with the selector catalog.
+      - name: Regenerate LLM files
+        run: npm run generate:llms
+
+      - name: Validate LLM files
+        run: npm run check:llms
+
+      - name: Show changes
+        run: git diff --stat -- 'src/config/data/ccip/selectors*.yml' 'src/content/**/llms-full*.txt'
+
+      # Only main publishes. A manual run on another branch is a dry run.
+      - name: Open or update chain selectors pull request
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0 # v8.1.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/chain-selectors
+          delete-branch: true
+          commit-message: 'chore: update CCIP chain selectors'
+          title: 'CCIP: update chain selectors'
+          body: |
+            Automated update from [smartcontractkit/chain-selectors](https://github.com/smartcontractkit/chain-selectors)
+            (`main`) via `npm run fetch-selectors`, with `npm run generate:llms` rerun so the
+            selector catalog in the llms-full files matches.
+
+            This branch is refreshed on each scheduled run until merged.
+          labels: |
+            enhancement
+          add-paths: |
+            src/config/data/ccip/selectors*.yml
+            src/content/**/llms-full*.txt
