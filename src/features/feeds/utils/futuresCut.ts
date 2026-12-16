@@ -46,13 +46,32 @@ export function isFuturesCutFilterValue(value: unknown): value is FuturesCutFilt
  * Resolve the cut for a futures feed. Prefers `docs.feedCut` if the feed
  * metadata provides one, otherwise falls back to the asset naming suffix.
  */
+function parseExplicitCut(value: string): FuturesCut | undefined {
+  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "")
+  if (EXPLICIT_CUT_VALUES[normalized]) return EXPLICIT_CUT_VALUES[normalized]
+
+  // Tolerate labels such as "Front Feed", "second_cut", or "1st month".
+  for (const [key, cut] of Object.entries(EXPLICIT_CUT_VALUES)) {
+    if (!normalized.startsWith(key)) continue
+    const rest = normalized.slice(key.length)
+    if (rest === "" || ["feed", "cut", "month", "contract"].some((suffix) => rest.endsWith(suffix))) {
+      return cut
+    }
+  }
+
+  return undefined
+}
+
 export function getFuturesCut(metadata: FeedMetadata): FuturesCut {
-  const explicit = typeof metadata?.docs?.feedCut === "string" ? metadata.docs.feedCut.toLowerCase() : ""
-  if (EXPLICIT_CUT_VALUES[explicit]) return EXPLICIT_CUT_VALUES[explicit]
+  const explicit = typeof metadata?.docs?.feedCut === "string" ? parseExplicitCut(metadata.docs.feedCut) : undefined
+  if (explicit) return explicit
 
   for (const candidate of [metadata?.docs?.baseAssetEntityId, metadata?.docs?.baseAsset, metadata?.assetName]) {
     if (typeof candidate !== "string" || !candidate) continue
-    const normalized = candidate.toUpperCase().replace(/[^A-Z0-9]/g, "")
+    // assetName can carry the quote asset ("NY USOIL 2 / USD"); drop it before
+    // looking for the cut suffix on the base asset.
+    const base = candidate.split("/")[0]
+    const normalized = base.toUpperCase().replace(/[^A-Z0-9]/g, "")
     if (normalized.endsWith("3")) return "third"
     if (normalized.endsWith("2")) return "second"
     return "front"

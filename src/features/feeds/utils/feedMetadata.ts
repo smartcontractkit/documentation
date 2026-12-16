@@ -301,12 +301,6 @@ export function matchesFuturesStreamFilter(metadata: FeedMetadata, showFuturesFe
   return isFuturesStreamFeed(metadata)
 }
 
-/**
- * Futures cut label. Delegates to `futuresCut.ts`, which owns the derivation
- * (including the future `docs.feedCut` field).
- */
-export { getFuturesCutLabel as getFuturesFeedCutLabel } from "./futuresCut.ts"
-
 /** Doc links for marketStatus and trading hours, resolved per feed in the stream table schema expander. */
 export function getMarketStatusDocLink(
   metadata: FeedMetadata,

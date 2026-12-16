@@ -1883,16 +1883,16 @@ export const FeedList = ({
                 )}
                 {dataFeedType === "streamsRwa" && isFuturesView && (
                   <FilterDropdown
-                    isOpen={openDropdownId === "main-futures-cut"}
-                    onToggle={(isOpen) => handleDropdownToggle("main-futures-cut", isOpen)}
+                    isOpen={openDropdownId === "test-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("test-futures-cut", isOpen)}
                     onClose={closeAllDropdowns}
                     label="Filter cut"
                     options={futuresCutFilterOptions}
                     value={futuresCutFilter}
-                    groupId="futures-cut-main"
+                    groupId="futures-cut-testnet"
                     onSelect={(next) => {
                       setFuturesCutFilter(next)
-                      setCurrentPage("1")
+                      setTestnetCurrentPage("1")
                     }}
                   />
                 )}

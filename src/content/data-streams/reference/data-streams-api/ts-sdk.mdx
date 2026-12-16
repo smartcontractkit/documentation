@@ -220,6 +220,10 @@ The SDK automatically detects and decodes all report versions based on Feed ID p
 - **V8**: Feed IDs starting with `0x0008` (Non-OTC RWA)
 - **V9**: Feed IDs starting with `0x0009` (NAV Fund Data)
 - **V10**: Feed IDs starting with `0x000a` (Tokenized Equity)
+- **V11**: Feed IDs starting with `0x000b` (RWA Advanced)
+- **V12**: Feed IDs starting with `0x000c` (NAV Data + Next)
+- **V13**: Feed IDs starting with `0x000d` (Best Bid/Ask)
+- **V14**: Feed IDs starting with `0x000e` (Futures)
 
 ### Common Fields
 
@@ -227,7 +231,7 @@ All reports include standard metadata:
 
 ```typescript
 interface BaseFields {
-  version: "V2" | "V3" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10"
+  version: "V2" | "V3" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11" | "V12" | "V13" | "V14"
   nativeFee: bigint
   linkFee: bigint
   expiresAt: number
@@ -250,6 +254,10 @@ interface BaseFields {
 - **V8**: `midPrice: bigint, lastUpdateTimestamp: number, marketStatus: MarketStatus` - Non-OTC RWA data
 - **V9**: `navPerShare: bigint, navDate: number, aum: bigint, ripcord: number` - NAV fund data
 - **V10**: `price: bigint, lastUpdateTimestamp: number, marketStatus: MarketStatus, currentMultiplier: bigint, newMultiplier: bigint, activationDateTime: number, tokenizedPrice: bigint` - Tokenized equity data
+- **V11**: `mid: bigint, bid: bigint, ask: bigint, bidVolume: bigint, askVolume: bigint, lastTradedPrice: bigint, lastSeenTimestampNs: bigint, marketStatus: number` - RWA Advanced data
+- **V12**: `navPerShare: bigint, nextNavPerShare: bigint, navDate: number, ripcord: number` - NAV data with the next NAV
+- **V13**: `bestBid: bigint, bestAsk: bigint, bidVolume: number, askVolume: number, lastTradedPrice: bigint` - Best bid/ask data
+- **V14**: `midPrice: bigint, bidPrice: bigint, askPrice: bigint, expiryTime: bigint, firstDayOfNotice: bigint, lastSeenTimestampNs: bigint, marketStatus: number, contractMonth: number, goldmanRollPrice: bigint, currentBusinessDay: number, interpolatedGoldmanRollPrice: bigint` - Futures data
 
 For complete field definitions, see the [complete list of available reports and their schemas](/data-streams/reference/report-schema-overview).
 

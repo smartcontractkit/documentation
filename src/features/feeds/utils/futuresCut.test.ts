@@ -1,13 +1,5 @@
-import { jest } from "@jest/globals"
-
-// feedMetadata pulls in the Supabase-backed category helpers; stub the client
-// so the futures cut helper can be tested without import.meta.env.
-jest.unstable_mockModule("../../../db/supabase.ts", () => ({
-  getSupabaseClient: () => null,
-  supabase: {},
-}))
-
-const { getFuturesCut, getFuturesCutLabel, matchesFuturesCutFilter } = await import("./futuresCut.ts")
+import { describe, expect, it } from "@jest/globals"
+import { getFuturesCut, getFuturesCutLabel, matchesFuturesCutFilter } from "./futuresCut.ts"
 
 const futuresFeed = (docs: Record<string, unknown>) => ({
   contractType: "verifier",
@@ -15,7 +7,7 @@ const futuresFeed = (docs: Record<string, unknown>) => ({
   docs: { feedType: "Futures", schema: "v14", ...docs },
 })
 
-describe("getFuturesFeedCutLabel", () => {
+describe("getFuturesCutLabel", () => {
   it("labels the front feed when the base asset has no cut suffix", () => {
     expect(getFuturesCutLabel(futuresFeed({ baseAsset: "NY-USOIL", baseAssetEntityId: "future-USOIL" }))).toBe("Front")
   })
@@ -48,8 +40,15 @@ describe("getFuturesFeedCutLabel", () => {
     ).toBe("Front")
   })
 
-  it("prefers an explicit docs.feedCut when the RDD publishes one", () => {
+  it("prefers an explicit docs.feedCut when the metadata publishes one", () => {
     expect(getFuturesCutLabel(futuresFeed({ feedCut: "second", baseAsset: "NY US OIL" }))).toBe("Second")
+    expect(getFuturesCutLabel(futuresFeed({ feedCut: "Front Feed", baseAsset: "NY USOIL 2" }))).toBe("Front")
+    expect(getFuturesCutLabel(futuresFeed({ feedCut: "second_feed", baseAsset: "NY US OIL" }))).toBe("Second")
+  })
+
+  it("falls back to the asset name when the base asset fields are missing", () => {
+    expect(getFuturesCutLabel({ assetName: "NY USOIL 2 / USD", docs: {} })).toBe("Second")
+    expect(getFuturesCutLabel({ assetName: "NY US OIL", docs: {} })).toBe("Front")
   })
 
   it("falls back to Front when there are no naming hints", () => {
