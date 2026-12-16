@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals"
 import { existsSync, readFileSync, readdirSync } from "fs"
 import { join, relative } from "path"
+import { getBundledChangelogItems } from "~/components/ChangelogSnippet/changelogJson.js"
 import { toContentEntryId } from "~/lib/ccip/contentPathMapping.js"
 import { MARKDOWN_REDIRECTS } from "~/lib/markdown/buildMarkdownArtifact.js"
 import { MARKDOWN_REDIRECT_TARGETS } from "~/scripts/check-markdown-fidelity.js"
@@ -49,7 +50,7 @@ const vercelRedirects = (
 }))
 const vercelRedirectFor = (path: string) => vercelRedirects.find(({ pattern }) => pattern.test(path))
 
-/** Lowercased URL paths of every non-CCIP content file and page file. */
+/** Lowercased URL paths of every non-CCIP content file and page file, and of every changelog entry. */
 const servedPaths = (() => {
   const paths = new Set<string>()
   const walk = (dir: string, base: string, exts: RegExp) => {
@@ -68,6 +69,8 @@ const servedPaths = (() => {
   }
   walk(join(ROOT, "src/content"), join(ROOT, "src/content"), /\.mdx?$/)
   walk(join(ROOT, "src/pages"), join(ROOT, "src/pages"), /\.(astro|mdx?|ts)$/)
+  // src/pages/changelog/[...id].astro serves one page per entry, at the entry's slug.
+  for (const { slug } of getBundledChangelogItems()) paths.add(`/changelog/${slug}`.toLowerCase())
   return paths
 })()
 
