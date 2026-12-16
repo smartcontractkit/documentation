@@ -48,10 +48,20 @@ describe("markdown html fallback", () => {
     const fetchMock = jest.fn(async () => new Response("<html>home</html>", { status: 200 }))
     globalThis.fetch = fetchMock as typeof fetch
 
-    const response = await GET(pageContext("/index.md?markdown_fallback=1", { "x-markdown-fallback": "1" }) as never)
+    const response = await GET(
+      pageContext("/index.md?markdown_fallback=1", {
+        "x-markdown-fallback": "1",
+        cookie: "_vercel_jwt=token",
+        "x-vercel-protection-bypass": "secret",
+      }) as never
+    )
     expect(response.status).toBe(200)
-    const [target] = fetchMock.mock.calls[0] as unknown as [URL | string]
+    const [target, init] = fetchMock.mock.calls[0] as unknown as [URL | string, RequestInit]
     expect(new URL(target.toString()).pathname).toBe("/")
+    // Previews behind deployment protection need these to load the HTML page.
+    const sent = new Headers(init.headers)
+    expect(sent.get("cookie")).toBe("_vercel_jwt=token")
+    expect(sent.get("x-vercel-protection-bypass")).toBe("secret")
   })
 
   it("keeps a direct miss as 404", async () => {
