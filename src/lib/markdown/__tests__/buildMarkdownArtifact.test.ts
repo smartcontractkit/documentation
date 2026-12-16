@@ -175,7 +175,6 @@ describe("buildMarkdownArtifact", () => {
     "any-api",
     "chainlink-functions",
     "chainlink-functions/getting-started",
-    "chainlink-functions/resources/concepts",
     "chainlink-automation/overview/supported-networks",
     "quickstarts/time-based-upkeep",
     "quickstarts/functions-demo-app",

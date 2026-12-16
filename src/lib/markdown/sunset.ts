@@ -8,12 +8,15 @@ export function renderSunsetNotice(docsPath: string, page?: { title: string; sou
     `# ${page?.title ?? product.name} — Deprecated`,
     ...(page ? [`Source: ${page.sourceUrl}`] : []),
     "",
-    `${product.name} is deprecated. Use ${product.replacement} instead.`,
+    `${product.name} is deprecated.${product.replacement ? ` Use ${product.replacement} instead.` : ""}`,
     "",
-    "For new development, use the replacement documentation. Do not use the deprecated product's APIs, code examples, or setup instructions.",
+    ...(product.status ? [product.status, ""] : []),
+    `${product.replacement ? "For new development, use the replacement documentation. " : ""}Do not use the deprecated product's APIs, code examples, or setup instructions.`,
     "",
-    `- [${product.replacement} documentation](https://docs.chain.link/${product.docsPath}.md)`,
-    `- [${product.replacement} documentation index](https://docs.chain.link/${product.indexPath})`,
+    `- [${product.docsLabel}](https://docs.chain.link/${product.docsPath}.md)`,
+    ...(product.replacement && product.indexPath
+      ? [`- [${product.replacement} documentation index](https://docs.chain.link/${product.indexPath})`]
+      : []),
     "",
   ].join("\n")
 }

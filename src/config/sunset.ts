@@ -17,28 +17,62 @@ export const SUNSET_PAGES_STAY_IN_SITEMAP = false
 
 export const SUNSET_DOC_ROOTS = ["any-api", "chainlink-automation", "chainlink-functions", "vrf/v1", "vrf/v2"] as const
 
-type SunsetReplacement = { name: string; replacement: string; docsPath: string; indexPath: string }
+/**
+ * `status` repeats the dates from the HTML callouts in src/features/. Update both together.
+ * Pages without a `replacement` (node features) say what to do instead in `status`.
+ */
+type SunsetReplacement = {
+  name: string
+  replacement?: string
+  status?: string
+  docsPath: string
+  docsLabel: string
+  indexPath?: string
+}
 
 const CRE_REPLACEMENT = {
   replacement: "Chainlink Runtime Environment (CRE)",
   docsPath: "cre",
+  docsLabel: "Chainlink Runtime Environment (CRE) documentation",
   indexPath: "cre/llms.txt",
 }
 
+const NODE_JOB_TYPES = { docsPath: "chainlink-nodes/oracle-jobs/all-jobs", docsLabel: "Chainlink node job types" }
+
 export const SUNSET_REPLACEMENTS: Record<(typeof SUNSET_DOC_ROOTS)[number], SunsetReplacement> = {
   "any-api": { name: "Any API", ...CRE_REPLACEMENT },
-  "chainlink-automation": { name: "Chainlink Automation", ...CRE_REPLACEMENT },
-  "chainlink-functions": { name: "Chainlink Functions", ...CRE_REPLACEMENT },
+  "chainlink-automation": {
+    name: "Chainlink Automation",
+    ...CRE_REPLACEMENT,
+    status:
+      "Deprecation dates: Automation v1.x on June 30, 2026, Automation v2.1 on July 31, 2026, and testnets on June 24, 2026. Migrate existing upkeeps to CRE.",
+    docsPath: "cre/reference/cla-migration",
+    docsLabel: "Automation to CRE migration guide",
+  },
+  "chainlink-functions": {
+    name: "Chainlink Functions",
+    ...CRE_REPLACEMENT,
+    status:
+      "Deprecation dates: mainnets on June 30, 2026, and testnets on June 15, 2026. Migrate existing subscriptions to CRE.",
+    docsPath: "cre/reference/clf-migration",
+    docsLabel: "Functions to CRE migration guide",
+  },
   "vrf/v1": {
     name: "Chainlink VRF v1",
     replacement: "Chainlink VRF v2.5",
+    status:
+      "VRF v1 was deprecated on November 29, 2024 and shut down on November 30, 2026. It no longer fulfills randomness requests. Migrate existing contracts to VRF v2.5.",
     docsPath: "vrf/v2-5/migration-from-v1",
+    docsLabel: "VRF v1 to v2.5 migration guide",
     indexPath: "vrf/llms.txt",
   },
   "vrf/v2": {
     name: "Chainlink VRF v2",
     replacement: "Chainlink VRF v2.5",
+    status:
+      "VRF v2 was deprecated on November 29, 2024 and shut down on November 30, 2026. It no longer fulfills randomness requests. Migrate existing contracts to VRF v2.5.",
     docsPath: "vrf/v2-5/migration-from-v2",
+    docsLabel: "VRF v2 to v2.5 migration guide",
     indexPath: "vrf/llms.txt",
   },
 }
@@ -51,6 +85,21 @@ export function getSunsetReplacement(pathname: string): SunsetReplacement | null
   if (root) return SUNSET_REPLACEMENTS[root]
   if (clean === "quickstarts/chainlink-demo-app" || clean === "quickstarts/vrf-enabled-lootbox-pack") {
     return { ...SUNSET_REPLACEMENTS["vrf/v2"], name: "This VRF v2 example" }
+  }
+  // Node operators have no CRE equivalent: CRE is for workflow developers, not a node job type.
+  if (SUNSET_PATH_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(`${prefix}/`))) {
+    return {
+      name: "The external initiators feature",
+      status: "External initiators no longer start job runs. The node has no replacement job type for them.",
+      ...NODE_JOB_TYPES,
+    }
+  }
+  if (SUNSET_EXACT_PATH_SET.has(clean)) {
+    return {
+      name: "The directrequest job type",
+      status: "The node no longer starts directrequest jobs. It has no replacement job type for them.",
+      ...NODE_JOB_TYPES,
+    }
   }
   return { name: "This legacy documentation", ...CRE_REPLACEMENT }
 }

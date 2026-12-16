@@ -31,11 +31,38 @@ describe("deprecation notices", () => {
     expect(renderSunsetNotice(docsPath)).toContain("Do not use the deprecated product's APIs")
   })
 
-  it.each(["any-api", "chainlink-functions", "chainlink-automation"])("directs %s to CRE", (docsPath) => {
+  it.each([
+    ["any-api", "cre"],
+    ["chainlink-functions", "cre/reference/clf-migration"],
+    ["chainlink-automation", "cre/reference/cla-migration"],
+  ])("directs %s to CRE", async (docsPath, guidePath) => {
     const notice = renderSunsetNotice(docsPath)
     expect(notice).toContain("Use Chainlink Runtime Environment (CRE) instead.")
-    expect(notice).toContain("(https://docs.chain.link/cre.md)")
+    expect(notice).toContain(`(https://docs.chain.link/${guidePath}.md)`)
     expect(notice).toContain("(https://docs.chain.link/cre/llms.txt)")
+    expect(await buildMarkdownArtifact(guidePath)).not.toBeNull()
+  })
+
+  it.each([
+    ["chainlink-functions", "June 30, 2026"],
+    ["chainlink-automation", "July 31, 2026"],
+    ["vrf/v1", "shut down on November 30, 2026"],
+    ["vrf/v2", "shut down on November 30, 2026"],
+  ])("states the deprecation dates for %s", (docsPath, date) => {
+    expect(renderSunsetNotice(docsPath)).toContain(date)
+  })
+
+  it.each([
+    ["chainlink-nodes/external-initiators/external-initiators-introduction", "The external initiators feature"],
+    ["chainlink-nodes/job-specs/multi-word-job", "The directrequest job type"],
+  ])("does not send node operators to CRE: %s", async (docsPath, name) => {
+    const notice = renderSunsetNotice(docsPath)
+    expect(notice).toContain(`# ${name} — Deprecated`)
+    expect(notice).toContain("no replacement job type")
+    expect(notice).toContain("(https://docs.chain.link/chainlink-nodes/oracle-jobs/all-jobs.md)")
+    expect(notice).not.toContain("CRE")
+    expect(notice).not.toContain("For new development")
+    expect(await buildMarkdownArtifact("chainlink-nodes/oracle-jobs/all-jobs")).not.toBeNull()
   })
 
   it.each(["v1", "v2"])("directs VRF %s to its v2.5 migration guide", async (version) => {
