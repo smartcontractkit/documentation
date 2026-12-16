@@ -47,7 +47,6 @@ import {
   is24x5StreamFeed,
   isApacEquitiesStreamFeed,
   isFuturesStreamFeed,
-  getFuturesFeedCutLabel,
   isRegularHoursOnlyFeed,
   getTwapWindowSeconds,
 } from "~/features/feeds/utils/feedMetadata.ts"
@@ -60,6 +59,11 @@ import {
   type TwentyFourSevenProduct,
 } from "~/features/feeds/types.ts"
 import { useFilteredFeedMetadata } from "~/features/feeds/hooks/useFilteredFeedMetadata.ts"
+import {
+  getFuturesCutLabel,
+  getFuturesCutTitle,
+  type FuturesCutFilterValue,
+} from "~/features/feeds/utils/futuresCut.ts"
 import {
   SOURCE_AVAILABILITY_HREF,
   SOURCE_AVAILABILITY_LABEL,
@@ -1554,6 +1558,16 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
                 Calculated
               </a>
             )}
+            {isFuturesStreamFeed(metadata) && (
+              <a
+                href="/data-streams/rwa-streams/futures#rotation-methodology"
+                target="_blank"
+                className={tableStyles.feedVariantBadge}
+                title={getFuturesCutTitle(metadata)}
+              >
+                {getFuturesCutLabel(metadata)}
+              </a>
+            )}
           </div>
           {hasSourceAvailabilityTag(metadata.feedId) && (
             <div className={tableStyles.sourceAvailabilityTagRow}>
@@ -1650,7 +1664,7 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
                 <dt>
                   <span className="label">Feed cut:</span>
                 </dt>
-                <dd>{getFuturesFeedCutLabel(metadata)}</dd>
+                <dd>{getFuturesCutLabel(metadata)}</dd>
               </div>
             )}
             {(() => {
@@ -1772,6 +1786,7 @@ export const MainnetTable = ({
   showIndexStreams,
   indexRegion,
   tradingHoursFilter,
+  futuresCutFilter,
   dataFeedType,
   ecosystem,
   selectedFeedCategories,
@@ -1808,6 +1823,7 @@ export const MainnetTable = ({
   showIndexStreams?: boolean
   indexRegion?: "us" | "apac"
   tradingHoursFilter?: "all" | "regular" | "extended" | "overnight"
+  futuresCutFilter?: FuturesCutFilterValue
   dataFeedType: string
   ecosystem: string
   selectedFeedCategories: string[]
@@ -1851,6 +1867,7 @@ export const MainnetTable = ({
     showIndexStreams,
     indexRegion,
     tradingHoursFilter,
+    futuresCutFilter,
     visibilityOptions: {
       showOnlyDEXFeeds,
       showOnlyDatalinkFeeds,
@@ -1985,6 +2002,7 @@ export const TestnetTable = ({
   showIndexStreams,
   indexRegion,
   tradingHoursFilter,
+  futuresCutFilter,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
   feedIds,
@@ -2018,6 +2036,7 @@ export const TestnetTable = ({
   showIndexStreams?: boolean
   indexRegion?: "us" | "apac"
   tradingHoursFilter?: "all" | "regular" | "extended" | "overnight"
+  futuresCutFilter?: FuturesCutFilterValue
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
   feedIds?: string[]
@@ -2054,6 +2073,7 @@ export const TestnetTable = ({
     showIndexStreams,
     indexRegion,
     tradingHoursFilter,
+    futuresCutFilter,
     visibilityOptions: {
       showOnlyDEXFeeds,
       showOnlyDatalinkFeeds,

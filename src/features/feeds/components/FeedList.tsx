@@ -51,6 +51,7 @@ import {
   getFeedTypeFlags,
 } from "../types.ts"
 import { updateUrlClean } from "./urlStateHelpers.ts"
+import { isFuturesCutFilterValue, type FuturesCutFilterValue } from "../utils/futuresCut.ts"
 
 export type { DataFeedType } from "../types.ts"
 
@@ -90,6 +91,12 @@ const feedTypeFilterOptions: FilterOption<StreamsRwaFeedTypeValue>[] = [
   { label: "Equity Streams", value: "equities" },
   { label: "Forex Streams", value: "forex" },
   { label: "Futures Streams", value: "futures" },
+]
+
+const futuresCutFilterOptions: FilterOption<FuturesCutFilterValue>[] = [
+  { label: "All", value: "all" },
+  { label: "Front feed", value: "front" },
+  { label: "Second feed", value: "second" },
 ]
 
 const marketHoursFilterOptions: FilterOption<MarketHoursFilterValue>[] = [
@@ -410,6 +417,16 @@ export const FeedList = ({
   const setTestnetStreamCategoryFilter = (next: StreamsRwaFeedTypeValue) => {
     setTestnetStreamCategoryFilterParam(next === "all" ? [] : next)
   }
+
+  const [futuresCutFilterParam, setFuturesCutFilterParam] = useQueryString("cut")
+  const futuresCutFilter: FuturesCutFilterValue = isFuturesCutFilterValue(futuresCutFilterParam)
+    ? futuresCutFilterParam
+    : "all"
+  const setFuturesCutFilter = (next: FuturesCutFilterValue) => {
+    setFuturesCutFilterParam(next === "all" ? [] : next)
+  }
+  const isFuturesView =
+    Boolean(forceFuturesOnly) || streamCategoryFilter === "futures" || testnetStreamCategoryFilter === "futures"
 
   // Checkbox states backed by URL params
   const [showDetailsParam, setShowDetailsParam] = useQueryString("showDetails")
@@ -1623,6 +1640,21 @@ export const FeedList = ({
                     </div>
                   </>
                 )}
+                {dataFeedType === "streamsRwa" && isFuturesView && (
+                  <FilterDropdown
+                    isOpen={openDropdownId === "main-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("main-futures-cut", isOpen)}
+                    onClose={closeAllDropdowns}
+                    label="Filter cut"
+                    options={futuresCutFilterOptions}
+                    value={futuresCutFilter}
+                    groupId="futures-cut-main"
+                    onSelect={(next) => {
+                      setFuturesCutFilter(next)
+                      setCurrentPage("1")
+                    }}
+                  />
+                )}
                 {dataFeedType === "streamsRwa" && (
                   <>
                     {!force24x5Only &&
@@ -1777,6 +1809,7 @@ export const FeedList = ({
                   rwaSchemaFilter={rwaSchemaFilter}
                   cryptoSchemaFilter={cryptoSchemaFilter}
                   streamCategoryFilter={streamCategoryFilter}
+                  futuresCutFilter={isFuturesView ? futuresCutFilter : undefined}
                   show24x5Feeds={show24x5Feeds}
                   show247Streams={show247Streams}
                   show247USEquities={show247USEquities}
@@ -1847,6 +1880,21 @@ export const FeedList = ({
                       </label>
                     </div>
                   </>
+                )}
+                {dataFeedType === "streamsRwa" && isFuturesView && (
+                  <FilterDropdown
+                    isOpen={openDropdownId === "main-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("main-futures-cut", isOpen)}
+                    onClose={closeAllDropdowns}
+                    label="Filter cut"
+                    options={futuresCutFilterOptions}
+                    value={futuresCutFilter}
+                    groupId="futures-cut-main"
+                    onSelect={(next) => {
+                      setFuturesCutFilter(next)
+                      setCurrentPage("1")
+                    }}
+                  />
                 )}
                 {dataFeedType === "streamsRwa" && (
                   <>
@@ -2004,6 +2052,7 @@ export const FeedList = ({
                   rwaSchemaFilter={testnetRwaSchemaFilter}
                   cryptoSchemaFilter={testnetCryptoSchemaFilter}
                   streamCategoryFilter={testnetStreamCategoryFilter}
+                  futuresCutFilter={isFuturesView ? futuresCutFilter : undefined}
                   show24x5Feeds={show24x5FeedsTestnet}
                   show247Streams={show247StreamsTestnet}
                   show247USEquities={show247USEquitiesTestnet}
