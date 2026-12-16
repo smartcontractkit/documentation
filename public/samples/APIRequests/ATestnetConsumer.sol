@@ -20,7 +20,7 @@ contract ATestnetConsumer is ChainlinkClient, ConfirmedOwner {
   /**
    *  Sepolia
    * @dev LINK address in Sepolia network: 0x779877A7B0D9E8603169DdbD7836e478b4624789
-   * @dev Check https://docs.chain.link/docs/link-token-contracts/ for LINK address for the right network
+   * @dev Check https://docs.chain.link/resources/link-token-contracts for LINK address for the right network
    */
   constructor() ConfirmedOwner(msg.sender) {
     _setChainlinkToken(0x779877A7B0D9E8603169DdbD7836e478b4624789);

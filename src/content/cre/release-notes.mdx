@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Discover what's new in CRE: latest features, changes, and improvements in each release of the Chainlink Runtime Environment."
   datePublished: "2025-11-04"
-  lastModified: "2026-12-09"
+  lastModified: "2026-12-11"
 ---
 
 import { Aside } from "@components"
@@ -25,6 +25,56 @@ This page provides detailed release notes for CRE. It includes information on ne
 - **Expect brief write failures**: Onchain writes to Ethereum Hoodi may fail for roughly 30 minutes before and after the upgrade. If a write fails during this window, retry it after the upgrade completes.
 - **Ethereum Mainnet date still pending**: The Mainnet activation date has not been announced. [Network Upgrades](/cre/network-upgrades) will be updated when it is.
 
+## CLI v1.43.0 - December 11, 2026
+
+**<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.43.0" target="_blank">CRE CLI version 1.43.0</a> is now available.**
+
+- **Service quotas from the CLI**: The new `cre quotas` commands show how much of your organization's service quotas you are using. Run `cre quotas` for a combined organization, registry, and workflow-owner view, or scope the output with `cre quotas org`, `cre quotas registry [registry-id]`, and `cre quotas owners [--owner <address>]`. Add `--json` for scripts and dashboards. See [Quotas Commands](/cre/reference/cli/quotas).
+- **Unminified TypeScript builds**: `cre workflow build`, `simulate`, `deploy`, and `hash` accept `--no-minify`, which passes `--no-minify` to `cre-compile` so the generated JavaScript stays readable and byte-stable for debugging and review. The flag requires `@chainlink/cre-sdk` v1.24.0 or later; because minification became the default in SDK v1.24.0, upgrading the SDK changes the workflow hash even without the flag, and the flag has no effect on custom Makefile builds. The unminified build is larger and produces a different binary and workflow hash than the default build, so keep the flag consistent across `build`, `hash`, and `deploy`; production deployments should normally use the default minified build.
+- **ZKsync Era Testnet**: `cre workflow simulate` and the Go and TypeScript SDKs now support ZKsync Era Testnet (chain 312, selector `17975710984556125607`), which replaces the deprecated ZKsync Era Sepolia (chain 300). Use the chain name `zksync-testnet`. See [Supported Networks](/cre/supported-networks) and the [Forwarder Directory](/cre/guides/workflow/using-evm-client/forwarder-directory).
+- **Updated SDK versions**: The CLI bundles Go SDK v1.23.0, and newly initialized TypeScript workflows use TypeScript SDK v1.25.0. See [Go SDK v1.23.0](#go-sdk-v1230---december-10-2026).
+- **Lower memory use for `--limits none` simulations**: Fixed `cre workflow simulate --limits none` intermittently growing to several GB of memory and being OOM-killed. The simulator previously preallocated a roughly 16 GiB buffer per trigger subscription and execution because `--limits none` made the log event limit effectively unbounded. The log event limit is still enforced per log line.
+
+**How to update:**
+
+- **Automatic update**: When you run any CRE command, the CLI will automatically detect if a newer version is available and prompt you to update. Simply run `cre update` to install the latest version.
+- **Fresh installation**: If you're installing the CLI for the first time, follow the [CLI Installation guide](/cre/getting-started/cli-installation).
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.42.0...v1.43.0)
+
+## Go SDK v1.23.0 - December 10, 2026
+
+**Go SDK version 1.23.0** adds runtime execution metadata, ZKsync Era Testnet support, and reliability fixes.
+
+- **Workflow execution metadata on runtimes**: Workflow code can now read the execution's `WorkflowID`, `ExecutionID`, `WorkflowOwner`, `DonID`, and `DonF` from the runtime with `cre.ExecutionMetadata(runtime)`, so a workflow can route or report without parsing report metadata indirectly. Older hosts return zero values for this metadata.
+- **ZKsync Era Testnet**: Added the `evm.ZksyncTestnet` chain constant for chain 312 (selector `17975710984556125607`). See [Supported Networks](/cre/supported-networks).
+- **Solana report verification**: Added Solana report verification to the SDK.
+- **TEE runtime randomness**: TEE runtimes in node mode now provide randomness.
+- **us-east-2 region**: Added the `us-east-2` region.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-go/compare/v1.21.0...v1.23.0)
+
+## TS SDK v1.25.0 - December 10, 2026
+
+**TypeScript SDK version 1.25.0** adds ZKsync Era Testnet support and the `us-east-2` region.
+
+- **ZKsync Era Testnet**: Added support for ZKsync Era Testnet (chain 312, selector `17975710984556125607`). Use the chain name `zksync-testnet`. See [Supported Networks](/cre/supported-networks).
+- **us-east-2 region**: Added the `us-east-2` region.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.24.1...v1.25.0)
+
+## TS SDK v1.24.0 - December 2, 2026
+
+**TypeScript SDK version 1.24.0** adds execution metadata, Solana report verification, TEE runtime randomness, and minifies TypeScript builds by default.
+
+- **Workflow execution metadata**: Workflow code can read `workflowID`, `executionID`, `workflowOwner`, `donID`, and `donF` from the runtime with `executionMetadata(runtime)`.
+- **Solana report verification**: Added Solana report verification to the SDK.
+- **TEE runtime randomness**: TEE runtimes in node mode now provide randomness.
+- **Minification by default**: TypeScript workflow builds are now minified by default, which produces a smaller binary. This changes the workflow hash compared with earlier SDKs and enables the CLI `--no-minify` flag for unminified builds. See [`cre workflow build`](/cre/reference/cli/workflow#cre-workflow-build).
+- **EVM report parsing**: Report parsing and verification are now limited to the EVM encoder.
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.23.0...v1.24.0)
+
 ## CLI v1.42.0 - November 27, 2026
 
 **<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.42.0" target="_blank">CRE CLI version 1.42.0</a> is now available.**
@@ -43,7 +93,7 @@ This page provides detailed release notes for CRE. It includes information on ne
 **<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.41.0" target="_blank">CRE CLI version 1.41.0</a> is now available.**
 
 - **Cron triggers in listen mode**: `cre workflow simulate --listen` now supports cron triggers and runs them on their configured schedule, so you can keep a simulator session open and observe each scheduled execution. A single simulation run still executes the cron trigger immediately. See [Listen mode](/cre/guides/operations/simulating-workflows#listen-mode).
-- **Private-key ownership warnings on every signing command**: Commands that sign with `CRE_ETH_PRIVATE_KEY` — including `cre workflow deploy`, `activate`, `pause`, `delete`, `cre account link-key`, and `cre secrets` — now warn that private-key ownership is permanent and suggest multi-sig ownership with `--unsigned` or `--changeset`. Previously only `cre workflow deploy` warned. See [Linking Wallet Keys](/cre/organization/linking-keys).
+- **Private-key ownership warnings on every signing command**: Commands that sign with `CRE_ETH_PRIVATE_KEY` — including `cre workflow deploy`, `activate`, `pause`, `delete`, `cre account link-key`, and `cre secrets` — now warn that private-key ownership is permanent and suggest multi-sig ownership with `--unsigned` or `--changeset`. Previously only `cre workflow deploy` warned. See [Linking Wallet Keys](/cre/guides/operations/linking-wallet-keys).
 
 **How to update:**
 
@@ -91,7 +141,7 @@ This page provides detailed release notes for CRE. It includes information on ne
 
 **<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.38.0" target="_blank">CRE CLI version 1.38.0</a> is now available.**
 
-- **Permanent link warning for workflow owner addresses**: `cre account link-key` now warns that linking a workflow owner address is permanent and asks you to confirm before linking. Once an address is linked to an organization, it can never be transferred to or reused in another organization. In non-interactive mode, `cre account link-key --non-interactive` and `cre workflow deploy --non-interactive` now require `--yes` when linking an unlinked owner. See [Linking Wallet Keys](/cre/organization/linking-keys).
+- **Permanent link warning for workflow owner addresses**: `cre account link-key` now warns that linking a workflow owner address is permanent and asks you to confirm before linking. Once an address is linked to an organization, it can never be transferred to or reused in another organization. In non-interactive mode, `cre account link-key --non-interactive` and `cre workflow deploy --non-interactive` now require `--yes` when linking an unlinked owner. See [Linking Wallet Keys](/cre/guides/operations/linking-wallet-keys).
 - **Refreshed user context cache**: The CLI now refreshes your cached user context when it was written by a different CLI version or is older than 24 hours, so new environments and server-side configuration changes appear without a manual `cre login`. If a refresh fails (for example, while offline), the CLI falls back to the cached copy.
 
 **How to update:**
@@ -105,7 +155,7 @@ This page provides detailed release notes for CRE. It includes information on ne
 
 **<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.37.0" target="_blank">CRE CLI version 1.37.0</a> is now available.**
 
-- **Deployment type in access requests**: When you request deploy access with `cre account access`, the CLI now asks you the purpose of your request. See [Requesting Deploy Access](/cre/account/deploy-access).
+- **Deployment type in access requests**: When you request deploy access with `cre account access`, the CLI now asks you the purpose of your request. See [Requesting Deploy Access](/cre/guides/operations/deploy-access).
 
 **How to update:**
 
@@ -127,6 +177,14 @@ This page provides detailed release notes for CRE. It includes information on ne
 - **Fresh installation**: If you're installing the CLI for the first time, follow the [CLI Installation guide](/cre/getting-started/cli-installation).
 
 [See all changes on GitHub](https://github.com/smartcontractkit/cre-cli/compare/v1.35.0...v1.36.0)
+
+## TS SDK v1.23.0 - September 29, 2026
+
+**TypeScript SDK version 1.23.0** adds an unrestricted import path.
+
+- **Unrestricted import path**: Added the `@chainlink/cre-sdk/unrestricted` entry, which turns off the SDK's type restrictions (for example, in a project that also typechecks Node.js tooling such as tests or deploy scripts).
+
+[See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.22.0...v1.23.0)
 
 ## CLI v1.35.0 - September 18, 2026
 
@@ -950,9 +1008,9 @@ For details on using time in workflows, see [Time in CRE](/cre/guides/workflow/t
 
 [See all changes on GitHub](https://github.com/smartcontractkit/cre-sdk-typescript/compare/v1.0.4...v1.0.5)
 
-## ZKSync Era Support - January 26, 2026
+## ZKsync Era Support - January 26, 2026
 
-CRE now supports **ZKSync Era mainnet and testnet** for workflow simulation and production deployment. You can now build and test workflows that interact with ZKSync Era chains.
+CRE now supports **ZKsync Era mainnet and testnet** for workflow simulation and production deployment. You can now build and test workflows that interact with ZKsync Era chains.
 
 **Required versions:** CLI v1.0.6+, Go SDK v1.1.3+ (mainnet) / v1.1.2+ (testnet), TS SDK v1.0.7+
 
@@ -966,7 +1024,7 @@ CRE now supports **ZKSync Era mainnet and testnet** for workflow simulation and 
 
 **<a href="https://github.com/smartcontractkit/cre-cli/releases/tag/v1.0.6" target="_blank">CRE CLI version 1.0.6</a> is now available.**
 
-- **ZKSync Era support**: Added ZKSync Era testnet and mainnet to the simulator
+- **ZKsync Era support**: Added ZKsync Era testnet and mainnet to the simulator
 
 This release also includes various small improvements and bug fixes, such as better error messages when hitting workflow limits.
 

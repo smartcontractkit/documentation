@@ -23,7 +23,7 @@ contract RandomNumberConsumerV2 is VRFConsumerBaseV2 {
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/docs/vrf-contracts/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   bytes32 immutable s_keyHash;
 
   // Depends on the number of requested values that you want sent to the
@@ -51,7 +51,8 @@ contract RandomNumberConsumerV2 is VRFConsumerBaseV2 {
    * @notice Constructor inherits VRFConsumerBaseV2
    *
    * @param subscriptionId - the subscription ID that this contract uses for funding requests
-   * @param vrfCoordinator - coordinator, check https://docs.chain.link/docs/vrf-contracts/#configurations
+   * @param vrfCoordinator - coordinator, check
+   * https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
    * @param keyHash - the gas lane to use, which specifies the maximum gas price to bump to
    */
   constructor(

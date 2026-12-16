@@ -2,8 +2,8 @@
 #
 # Guards the CCIP v2 -> /ccip remap in lychee.toml.
 #
-# vercel.json 301-redirects /ccip/v2/:path* to /ccip/:path* and /ccip/v2 to /ccip
-# on the live site, so links that are valid in production must not fail
+# vercel.json 301-redirects /ccip/v2/:path+ to /ccip/:path+, and
+# src/config/redirects/redirects.ts 301-redirects /ccip/v2 to /ccip on the live site, so links that are valid in production must not fail
 # linkcheck-internal. The static build has no /ccip/v2 directory, so lychee needs
 # the matching `remap` rules to follow the redirect.
 #
@@ -12,7 +12,7 @@
 #      the URLs lychee actually resolves keep unrelated paths such as /ccip/v1
 #      and /ccip/v20 intact.
 #   2. Real misses still fail, and the output shows the remap was applied.
-#   3. vercel.json still declares exactly the redirects the remap mirrors.
+#   3. vercel.json and redirects.ts still declare the redirects the remap mirrors.
 #
 # Usage: check-ccip-v2-remap.sh [path-to-lychee]
 #   Defaults to `lychee` on PATH when no argument is given.
@@ -126,15 +126,19 @@ if ! grep -qE 'ccip/v2/not-a-real-page --> [^ ]*ccip/not-a-real-page' <<<"${fail
     fail "should-fail.html: output does not show /ccip/v2/... remapped onto /ccip/..."
 fi
 
-# --- 3. vercel.json must still declare the redirects we mirror -------------
-redirect_check="$(python3 - "${REPO_ROOT}/vercel.json" <<'PY'
+# --- 3. vercel.json and redirects.ts must still declare the redirects we mirror
+redirect_check="$(python3 - "${REPO_ROOT}/vercel.json" "${REPO_ROOT}/src/config/redirects/redirects.ts" <<'PY'
 import json
+import re
 import sys
 
 expected = [
-    ("/ccip/v2/:path*", "/ccip/:path*"),
-    ("/ccip/v2", "/ccip"),
+    ("/ccip/v2/:path+", "/ccip/:path+"),
 ]
+
+with open(sys.argv[2]) as handle:
+    if not re.search(r'^\s*"/ccip/v2":\s*"/ccip",$', handle.read(), re.M):
+        print("redirects.ts has no redirect '/ccip/v2' -> '/ccip'")
 
 with open(sys.argv[1]) as handle:
     config = json.load(handle)
@@ -160,7 +164,7 @@ redirect_status=$?
     if [ -n "${redirect_check}" ]; then
         echo "${redirect_check}"
     else
-        echo "ok: /ccip/v2/:path* -> /ccip/:path* and /ccip/v2 -> /ccip"
+        echo "ok: /ccip/v2/:path+ -> /ccip/:path+ and /ccip/v2 -> /ccip"
     fi
     echo
 } >> "${EVIDENCE}"
@@ -169,7 +173,7 @@ if [ "${redirect_status}" -ne 0 ]; then
     fail "vercel.json could not be parsed"
 fi
 if [ -n "${redirect_check}" ]; then
-    fail "vercel.json no longer mirrors the lychee remap: ${redirect_check//$'\n'/; }"
+    fail "the redirects no longer mirror the lychee remap: ${redirect_check//$'\n'/; }"
 fi
 
 # --- Verdict ---------------------------------------------------------------
