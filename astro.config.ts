@@ -165,6 +165,10 @@ export default defineConfig({
   adapter: vercel(),
   vite: {
     plugins: [yaml()],
+    define: {
+      // Markdown can change when shared build inputs change, including snippets and network data.
+      "import.meta.env.MARKDOWN_BUILD_DATE": JSON.stringify(new Date().toUTCString()),
+    },
     build: {
       target: "esnext", // Use latest ES features, no transpilation for modern browsers
       // Optimize CSS delivery. esbuild, as before Vite 8: its default LightningCSS minifier merges
