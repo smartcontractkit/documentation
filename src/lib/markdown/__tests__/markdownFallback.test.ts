@@ -90,3 +90,38 @@ describe("markdown html fallback", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe("markdown cache validators", () => {
+  const pathname = "/ace/supported-networks.md"
+
+  const getMarkdown = (headers?: HeadersInit) => GET(pageContext(pathname, headers) as never)
+
+  it("returns both validators and revalidates the rendered Markdown by ETag", async () => {
+    const initial = await getMarkdown()
+    expect(initial.status).toBe(200)
+    const etag = initial.headers.get("etag") ?? ""
+    const lastModified = initial.headers.get("last-modified") ?? ""
+    expect(etag).toMatch(/^W\/"[a-f0-9]{64}"$/)
+    expect(new Date(lastModified).toUTCString()).toBe(lastModified)
+
+    const response = await getMarkdown({ "If-None-Match": `"stale", ${etag.slice(2)}` })
+    expect(response.status).toBe(304)
+    expect(response.body).toBeNull()
+    expect(response.headers.get("etag")).toBe(etag)
+    expect(response.headers.get("last-modified")).toBe(lastModified)
+    expect(response.headers.get("cache-control")).toBe(initial.headers.get("cache-control"))
+  })
+
+  it("revalidates by date when If-None-Match is absent", async () => {
+    const initial = await getMarkdown()
+    const lastModified = initial.headers.get("last-modified") ?? ""
+
+    const unchanged = await getMarkdown({ "If-Modified-Since": lastModified })
+    expect(unchanged.status).toBe(304)
+    expect(unchanged.body).toBeNull()
+
+    const stale = await getMarkdown({ "If-None-Match": '"stale"', "If-Modified-Since": lastModified })
+    expect(stale.status).toBe(200)
+    expect(await stale.text()).toContain("# Supported Networks")
+  })
+})
