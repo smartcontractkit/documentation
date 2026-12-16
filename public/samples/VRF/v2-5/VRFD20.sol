@@ -12,7 +12,7 @@ import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/V
 /**
  * Request testnet LINK and ETH here: https://faucets.chain.link/
  * Find information on LINK Token Contracts and get the latest ETH and LINK faucets here:
- * https://docs.chain.link/docs/link-token-contracts/
+ * https://docs.chain.link/resources/link-token-contracts
  */
 
 /**
@@ -27,12 +27,12 @@ contract VRFD20 is VRFConsumerBaseV2Plus {
   uint256 public s_subscriptionId;
 
   // Sepolia coordinator. For other networks,
-  // see https://docs.chain.link/vrf/v2-5/supported-networks#configurations
+  // see https://docs.chain.link/vrf/v2-5/supported-networks
   address public vrfCoordinator = 0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B;
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/vrf/v2-5/supported-networks#configurations
+  // see https://docs.chain.link/vrf/v2-5/supported-networks
   bytes32 public s_keyHash = 0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae;
 
   // Depends on the number of requested values that you want sent to the

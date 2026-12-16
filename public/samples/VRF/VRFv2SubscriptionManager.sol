@@ -10,7 +10,7 @@ import {VRFCoordinatorV2Interface} from "@chainlink/contracts/src/v0.8/vrf/inter
 /**
  * Request testnet LINK and ETH here: https://faucets.chain.link/
  * Find information on LINK Token Contracts and get the latest ETH and LINK faucets here:
- * https://docs.chain.link/docs/link-token-contracts/
+ * https://docs.chain.link/resources/link-token-contracts
  */
 
 /**
@@ -23,16 +23,16 @@ contract VRFv2SubscriptionManager is VRFConsumerBaseV2 {
   LinkTokenInterface LINKTOKEN;
 
   // Sepolia coordinator. For other networks,
-  // see https://docs.chain.link/docs/vrf-contracts/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   address vrfCoordinator = 0x8103B0A8A00be2DDC778e6e7eaa21791Cd364625;
 
   // Sepolia LINK token contract. For other networks, see
-  // https://docs.chain.link/docs/vrf-contracts/#configurations
+  // https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   address link_token_contract = 0x779877A7B0D9E8603169DdbD7836e478b4624789;
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/docs/vrf-contracts/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   bytes32 keyHash = 0x474e34a077df58807dbe9c96d3c009b23b3c6d0cce433e59bbf5b34f823bc56c;
 
   // A reasonable default is 100000, but this value could be different

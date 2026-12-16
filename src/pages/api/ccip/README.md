@@ -8,10 +8,10 @@ The **CCIP Directory and configuration REST API (v1)** (`/api/ccip/v1/*` on docs
 
 ## Related documentation (different products)
 
-| Surface                               | Use when you need                        | Where                                                                                                |
-| ------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **CCIP Tools REST API (v2)**          | Messages, lane latency, intents, tooling | [CCIP Tools API](https://docs.chain.link/ccip/tools/api/) (maintained with the CCIP Tools docs site) |
-| **On-chain contracts and interfaces** | Solidity, Move, SVM, TON integration     | [CCIP contracts and interfaces reference](https://docs.chain.link/ccip/api-reference)                |
+| Surface                               | Use when you need                        | Where                                                                                                     |
+| ------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **CCIP Tools REST API (v2)**          | Messages, lane latency, intents, tooling | [CCIP Tools API](https://docs.chain.link/ccip/tools/api/) (maintained with the CCIP Tools docs site)      |
+| **On-chain contracts and interfaces** | Solidity, Move, SVM, TON integration     | [CCIP contracts and interfaces reference](https://docs.chain.link/ccip/evm/api-reference/v2.0.0/overview) |
 
 The CCIP Tools docs repository should cross-link back here for directory/configuration (v1) and keep page titles distinct (e.g. include "Tools" and "v2" in REST API page metadata) so search engines do not merge intents with this v1 surface.
 
