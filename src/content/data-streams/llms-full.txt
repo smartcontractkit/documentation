@@ -12,7 +12,7 @@ Data Streams offers two implementation approaches to meet different needs:
 
 1. **Standard API Implementation**: The default implementation where applications directly retrieve report data through REST APIs or WebSocket connections and can verify this data onchain when needed.
 
-2. **Streams Trade Implementation**: An alternative implementation that combines Data Streams with Chainlink Automation for automated data retrieval and execution with frontrunning mitigation.
+2. **Streams Trade Implementation (deprecated)**: A legacy implementation that combines Data Streams with Chainlink Automation for automated data retrieval and execution with frontrunning mitigation. For new automation implementations, use [Chainlink CRE](/cre).
 
 ## High Level Architecture
 
@@ -21,7 +21,7 @@ Chainlink Data Streams has the following core components:
 ![Chainlink Data Streams - High Level Architecture](/images/data-streams/data-streams-high-level-architecture.webp)
 
 - **A Chainlink Decentralized Oracle Network (DON):** This DON operates similarly to the DONs that power [Chainlink Data Feeds](/data-feeds), but the key difference is that it signs and delivers reports to the Chainlink Data Streams Aggregation Network rather than delivering answers onchain directly. This allows the Data Streams DON to deliver reports more frequently for time-sensitive applications. Nodes in the DON retrieve data from many different data providers, reach a consensus about the data, sign a report including that data, and deliver the report to the Data Streams Aggregation Network.
-- **The Chainlink Data Streams Aggregation Network:** The Data Streams Aggregation Network stores the signed reports and makes them available for retrieval. The network uses an [active-active multi-site deployment](/data-streams/architecture#active-active-multi-site-deployment) to ensure high availability and robust fault tolerance by operating multiple active sites in parallel. The network delivers these reports directly via API for standard implementations or to Chainlink Automation upon request for [Streams Trade](/data-streams/architecture#streams-trade-architecture) implementations.
+- **The Chainlink Data Streams Aggregation Network:** The Data Streams Aggregation Network stores the signed reports and makes them available for retrieval. The network uses an [active-active multi-site deployment](/data-streams/architecture#active-active-multi-site-deployment) to ensure high availability and robust fault tolerance by operating multiple active sites in parallel. The network delivers these reports directly via API for standard implementations or to Chainlink Automation upon request for legacy [Streams Trade](/data-streams/architecture#streams-trade-architecture) implementations.
 - **The Chainlink Verifier Contract:** This contract verifies the signature from the DON to cryptographically guarantee that the report has not been altered from the time that the DON reached consensus to the point where you use the data in your application.
 
 ## Standard API Implementation Architecture
@@ -9853,9 +9853,15 @@ The table below lists all networks supported by Data Streams, each with verifier
 
 ## Streams Trade implementation (Onchain Lookup)
 
-[Streams Trade](/data-streams/streams-trade), the alternative implementation, allows smart contracts to access Data Streams onchain using the [`StreamsLookup`](/data-streams/tutorials/streams-trade/getting-started) capability integrated with [Chainlink Automation](/chainlink-automation).
+> **CAUTION: Deprecation of Streams Trade**
+>
+> Streams Trade is being deprecated in favor of [Chainlink CRE](/cre).  CRE natively includes [onchain event
+> triggers](/cre/guides/workflow/using-triggers/evm-log-trigger), [HTTP
+> requests](/cre/guides/workflow/using-http-client), and [onchain
+> execution](/cre/guides/workflow/using-evm-client/onchain-write/overview) as first-class capabilities in composable,
+> code-first [workflows](/cre/key-terms#workflow) written in Go or TypeScript.
 
-Streams Trade is currently available on the following networks:
+The following network list is retained as a legacy reference for existing [Streams Trade](/data-streams/streams-trade) integrations:
 
 - Arbitrum
 - Avalanche

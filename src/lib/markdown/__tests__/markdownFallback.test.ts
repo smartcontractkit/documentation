@@ -48,10 +48,20 @@ describe("markdown html fallback", () => {
     const fetchMock = jest.fn(async () => new Response("<html>home</html>", { status: 200 }))
     globalThis.fetch = fetchMock as typeof fetch
 
-    const response = await GET(pageContext("/index.md?markdown_fallback=1", { "x-markdown-fallback": "1" }) as never)
+    const response = await GET(
+      pageContext("/index.md?markdown_fallback=1", {
+        "x-markdown-fallback": "1",
+        cookie: "_vercel_jwt=token",
+        "x-vercel-protection-bypass": "secret",
+      }) as never
+    )
     expect(response.status).toBe(200)
-    const [target] = fetchMock.mock.calls[0] as unknown as [URL | string]
+    const [target, init] = fetchMock.mock.calls[0] as unknown as [URL | string, RequestInit]
     expect(new URL(target.toString()).pathname).toBe("/")
+    // Previews behind deployment protection need these to load the HTML page.
+    const sent = new Headers(init.headers)
+    expect(sent.get("cookie")).toBe("_vercel_jwt=token")
+    expect(sent.get("x-vercel-protection-bypass")).toBe("secret")
   })
 
   it("keeps a direct miss as 404", async () => {
@@ -88,6 +98,29 @@ describe("markdown html fallback", () => {
     expect(response.headers.get("content-type")).toContain("text/markdown")
     expect(await response.text()).toContain("Installing the CRE CLI")
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("moved CCIP markdown pages", () => {
+  it("301s a moved page to its .md, keeping the query", async () => {
+    const response = await GET(pageContext("/ccip/api-reference/aptos/v1.6.0/client.md?lang=fr") as never)
+    expect(response.status).toBe(301)
+    expect(response.headers.get("location")).toBe("/ccip/v1/aptos/api-reference/v1.6.0/client.md?lang=fr")
+  })
+
+  // The CCIP Directory is built from data and has no markdown version.
+  it.each([
+    ["/ccip/directory.md", "/ccip/directory/mainnet"],
+    ["/ccip/supported-networks.md", "/ccip/directory/mainnet"],
+    ["/ccip/supported-networks/mainnet.md", "/ccip/directory/mainnet"],
+    ["/ccip/supported-networks/testnet.md", "/ccip/directory/testnet"],
+    ["/ccip/supported-networks/v1_2_0/mainnet.md", "/ccip/directory/mainnet"],
+    ["/ccip/supported-networks/v1_2_0/testnet.md", "/ccip/directory/testnet"],
+  ])("301s %s to the HTML page %s, without the query", async (source, destination) => {
+    const response = await GET(pageContext(`${source}?lang=fr`) as never)
+    expect(response.status).toBe(301)
+    expect(response.headers.get("location")).toBe(destination)
+    expect((await GET(pageContext(`${destination}.md`) as never)).status).toBe(404)
   })
 })
 

@@ -28,6 +28,9 @@ function isNotModified(request: Request, etag: string): boolean {
 const isCcipPath = (p: string) => p === "ccip" || p.startsWith("ccip/")
 const trimSlashes = (p: string) => p.replace(/^\/+/, "").replace(/\/+$/, "")
 
+// CCIP pages built from data, with no markdown version: a .md redirect to one of them goes to its HTML page.
+const HTML_ONLY_CCIP_PAGES = new Set(["ccip/directory/mainnet", "ccip/directory/testnet"])
+
 // The site's CCIP redirects, so moved pages such as today's production URLs keep resolving:
 // internal targets get their .md, absolute URLs and targets with a query or hash are used as-is.
 const CCIP_MARKDOWN_REDIRECTS = new Map<string, string>()
@@ -39,7 +42,7 @@ for (const [source, destination] of Object.entries(REDIRECTS)) {
     continue
   }
   const to = trimSlashes(destination.split(/[?#]/)[0])
-  if (to && to !== from) CCIP_MARKDOWN_REDIRECTS.set(from, `/${to}.md`)
+  if (to && to !== from) CCIP_MARKDOWN_REDIRECTS.set(from, HTML_ONLY_CCIP_PAGES.has(to) ? `/${to}` : `/${to}.md`)
 }
 
 export const prerender = false
@@ -66,8 +69,11 @@ async function htmlFallback(request: Request, htmlPath: string): Promise<Respons
 
   const headers = new Headers()
   headers.set("accept", "text/html")
-  const acceptLanguage = request.headers.get("accept-language")
-  if (acceptLanguage) headers.set("accept-language", acceptLanguage)
+  // The cookie and bypass header get past deployment protection on previews.
+  for (const name of ["accept-language", "authorization", "cookie", "x-vercel-protection-bypass"]) {
+    const value = request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
 
   try {
     const htmlResponse = await fetch(htmlUrl, { headers, redirect: "manual", signal: AbortSignal.timeout(20000) })
@@ -112,8 +118,8 @@ export const GET: APIRoute = async ({ params, request }) => {
     // A moved CCIP page 301s like its HTML page does.
     const redirectTarget = CCIP_MARKDOWN_REDIRECTS.get(requestPath)
     if (redirectTarget) {
-      // A target with its own query or hash is an HTML page: the request's ?lang does not apply to it.
-      const keepsQuery = redirectTarget.startsWith("/") && !/[?#]/.test(redirectTarget)
+      // Only a .md target takes the request's query (?lang, ?parent). Any other target is an HTML page.
+      const keepsQuery = redirectTarget.endsWith(".md")
       return new Response(null, {
         status: 301,
         headers: {
