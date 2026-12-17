@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals"
-import { getFuturesCut, getFuturesCutLabel, matchesFuturesCutFilter } from "./futuresCut.ts"
+import { getFuturesCut, getFuturesCutLabel, isFuturesCutFilterValue, matchesFuturesCutFilter } from "./futuresCut.ts"
 
 const futuresFeed = (docs: Record<string, unknown>) => ({
   contractType: "verifier",
@@ -57,6 +57,16 @@ describe("getFuturesCutLabel", () => {
 })
 
 describe("futures cut filter", () => {
+  it("ignores the third value until third feeds exist", () => {
+    expect(isFuturesCutFilterValue("third")).toBe(false)
+    expect(isFuturesCutFilterValue("second")).toBe(true)
+  })
+
+  it("never filters non-futures streams", () => {
+    const equities = { docs: { feedType: "Equities", baseAsset: "AAPL" }, feedType: "Equities" }
+    expect(matchesFuturesCutFilter(equities, "second")).toBe(true)
+  })
+
   it("matches all rows for the all filter", () => {
     expect(matchesFuturesCutFilter(futuresFeed({ baseAsset: "NY USOIL 2" }), "all")).toBe(true)
     expect(matchesFuturesCutFilter(futuresFeed({ baseAsset: "NY-USOIL" }), undefined)).toBe(true)
