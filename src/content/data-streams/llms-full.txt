@@ -593,14 +593,26 @@ Temporary differences between the calculated stream and other data sources are e
 
 ---
 
-# Crypto Top-of-Book Streams
+# Top-of-Book Streams
 Source: https://docs.chain.link/data-streams/concepts/crypto-top-of-book-and-mark-price
 
-In addition to Chainlink's standard liquidity-weighted crypto price streams, Data Streams offers **Top-of-Book** streams for perpetual futures markets. These are sourced directly from a single centralized exchange's public order book, rather than aggregated across venues.
+In addition to Chainlink's standard liquidity-weighted price streams, Data Streams offers **Top-of-Book** streams for perpetual futures markets. These are sourced directly from a single exchange's public order book, rather than aggregated across venues.
 
 ## Top-of-Book
 
-Top-of-Book streams report the best bid and best ask currently resting on a specific exchange's order book for a given instrument. These streams are useful for protocols that need to reflect a specific venue's live order book conditions, such as perpetual futures for tokenized equities and commodities (RWA perps) traded on Binance and Hyperliquid.
+Top-of-Book streams report the best bid and best ask currently resting on a specific exchange's order book for a given instrument. These streams are useful for protocols that need to reflect a specific venue's live order book conditions, such as perpetual futures markets traded on Binance and Hyperliquid.
+
+### Types of Top-of-Book streams
+
+Top-of-Book streams are available for the following kinds of perpetual futures markets:
+
+- **Crypto perpetuals**, such as BTC, ETH, and BNB perpetuals on Binance.
+- **RWA perpetuals** (perpetual futures for real-world assets), including:
+  - Tokenized equities and ETFs, such as SPY and QQQ on Binance, and single-name equities on Hyperliquid.
+  - Commodities, such as crude oil (CL), Brent crude (BZ), natural gas, and copper on Binance.
+  - Precious metals, such as gold (XAU), silver (XAG), platinum (XPT), and palladium (XPD) on Binance.
+
+See [Crypto Streams](/data-streams/crypto-streams) and the [Streams & Schemas](/data-streams/reference/report-schema-overview) reference for the available Stream IDs.
 
 > **NOTE: Single-source data**
 >
@@ -620,25 +632,38 @@ Additional exchanges may be added over time as new streams are onboarded.
 
 Top-of-Book streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11):
 
-| Schema field   | Populated from                                                                                                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bid`          | Exchange's best bid price                                                                                                                                                                                                   |
-| `bidVolume`    | Size at the best bid, when provided by the exchange                                                                                                                                                                         |
-| `ask`          | Exchange's best ask price                                                                                                                                                                                                   |
-| `askVolume`    | Size at the best ask, when provided by the exchange                                                                                                                                                                         |
-| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                                                                                                                                          |
-| `marketStatus` | Reflects the venue's availability. Crypto perpetual markets generally trade continuously; see [Market Status Values](/data-streams/reference/report-schema-v11#market-status-values) for how this maps for a specific feed. |
+| Schema field   | Populated from                                                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bid`          | Exchange's best bid price                                                                                                                                                                                              |
+| `bidVolume`    | Size at the best bid, when provided by the exchange                                                                                                                                                                    |
+| `ask`          | Exchange's best ask price                                                                                                                                                                                              |
+| `askVolume`    | Size at the best ask, when provided by the exchange                                                                                                                                                                    |
+| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                                                                                                                                     |
+| `marketStatus` | Reflects the availability of the source venue's perpetual market, not the underlying asset's market. See the caution below and [Market Status Values](/data-streams/reference/report-schema-v11#market-status-values). |
 
 > **CAUTION: Mid price is calculated, not sourced**
 >
 > `mid` is calculated by the Chainlink DON from the reported bid and ask. It is not a field provided directly by the
 > underlying exchange.
 
+> **CAUTION: Market status does not reflect the underlying asset's market**
+>
+> The `marketStatus` field on Top-of-Book streams is not guaranteed to match the market status of the underlying asset.
+> For example, an equity, commodity, or metal perpetual may trade on the venue while the underlying asset's market is
+> closed. Do not use `marketStatus` on these streams to determine whether the underlying asset's market is open.
+
 ## Data freshness and update frequency
 
 Top-of-Book streams are **event-driven**: a new observation is only published when the underlying exchange emits a new datapoint on its public channel. There is no fixed polling interval.
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
+
+> **CAUTION: Values will not exactly match the exchange API**
+>
+> Data Streams publishes reports at a rate of up to one update per second, while exchanges can update their order books
+> many times per second. A Top-of-Book report is therefore a snapshot of the best bid and ask at the time of
+> observation, and it will not track every tick of the exchange's own API or order book. Expect differences between a
+> Top-of-Book stream and the exchange's live data, particularly during fast-moving markets.
 
 ## Behavior when source data is delayed or unavailable
 
@@ -843,7 +868,7 @@ Many Data Streams aggregate prices from multiple independent providers. The page
 | [TWAP Streams](/data-streams/concepts/twap-streams)                                       | Time-weighted average   | Average price over a rolling window, updated with each report                  | 24/7 TWAP streams                    |
 | [Liquidity-Weighted Bid and Ask prices](/data-streams/concepts/liquidity-weighted-prices) | Standard crypto pricing | Bid, ask, and mid weighted by order-book depth                                 | Crypto streams                       |
 | [DEX State Price Streams](/data-streams/concepts/dex-state-price-streams)                 | Specialized             | Aggregated from DEX pool state for assets whose liquidity is primarily onchain | DEX-dominant or DEX-exclusive assets |
-| [Crypto Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price)    | Specialized             | Best bid and ask from a single exchange's order book                           | Perpetual futures markets            |
+| [Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price)           | Specialized             | Best bid and ask from a single exchange's order book                           | Perpetual futures markets            |
 | [Calculated Streams](/data-streams/concepts/calculated-streams)                           | Derived                 | Values computed from multiple inputs using predefined formulas                 | Streams whose values are derived     |
 
 For default data sourcing by asset class, see [Data Sources](/data-streams/data-sources). For the streams available in each category, see [Streams & Schemas](/data-streams/reference/report-schema-overview).
@@ -881,7 +906,7 @@ For how report windows and timestamps work, see [How Report Timestamps Work](/da
 # Cryptocurrency Data Streams
 Source: https://docs.chain.link/data-streams/crypto-streams
 
-Some crypto streams below are sourced from a single exchange's order book rather than a liquidity-weighted composite. See [Crypto Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price) for details on this stream type, its data sources, and schema.
+Some crypto streams below are sourced from a single exchange's order book rather than a liquidity-weighted composite. See [Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price) for details on this stream type, its data sources, and schema.
 
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
 
@@ -4307,19 +4332,19 @@ The string filters accept the values the catalog currently uses. The lists below
 
 `attribute_type` is the kind of data reported. The catalog currently uses:
 
-| Value                       | Description                                                                                                                 |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `CexPrice`                  | Centralized exchange price.                                                                                                 |
-| `DexPrice`                  | Decentralized exchange price.                                                                                               |
-| `EquityPrice`               | Equity price.                                                                                                               |
-| `ExchangeRate`              | Redemption rate of a staked asset. See [Exchange Rate streams](/data-streams/exchange-rate-streams).                        |
-| `ExtendedHoursEquityPrice`  | Equity price during extended trading hours.                                                                                 |
-| `ForexPrice`                | Foreign exchange price.                                                                                                     |
-| `NAV`                       | Net Asset Value. See [SmartData streams](/data-streams/smartdata-streams).                                                  |
-| `OvernightHoursEquityPrice` | Equity price during overnight trading hours.                                                                                |
-| `RegularHoursEquityPrice`   | Equity price during regular trading hours.                                                                                  |
-| `SmartData`                 | SmartData, including NAV and Proof of Reserve. See [SmartData streams](/data-streams/smartdata-streams).                    |
-| `TopOfBook`                 | Top-of-book bid and ask prices. See [Crypto Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price). |
+| Value                       | Description                                                                                                          |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `CexPrice`                  | Centralized exchange price.                                                                                          |
+| `DexPrice`                  | Decentralized exchange price.                                                                                        |
+| `EquityPrice`               | Equity price.                                                                                                        |
+| `ExchangeRate`              | Redemption rate of a staked asset. See [Exchange Rate streams](/data-streams/exchange-rate-streams).                 |
+| `ExtendedHoursEquityPrice`  | Equity price during extended trading hours.                                                                          |
+| `ForexPrice`                | Foreign exchange price.                                                                                              |
+| `NAV`                       | Net Asset Value. See [SmartData streams](/data-streams/smartdata-streams).                                           |
+| `OvernightHoursEquityPrice` | Equity price during overnight trading hours.                                                                         |
+| `RegularHoursEquityPrice`   | Equity price during regular trading hours.                                                                           |
+| `SmartData`                 | SmartData, including NAV and Proof of Reserve. See [SmartData streams](/data-streams/smartdata-streams).             |
+| `TopOfBook`                 | Top-of-book bid and ask prices. See [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price). |
 
 > **NOTE: Values can change**
 >
@@ -6856,6 +6881,12 @@ Chainlink Data Streams that use the RWA Advanced (v11) schema adhere to the stru
 >
 > Always use `marketStatus` to determine whether a market is open. Do **not** use `observationsTimestamp`, `lastSeenTimestampNs`, or other timestamp fields — timestamps indicate
 > when data was last recorded, not whether the market is currently active.
+
+> **NOTE: Top-of-Book streams**
+>
+> On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price), `marketStatus` reflects
+> the source venue's perpetual market and is not guaranteed to match the underlying asset's market status. Do not use it
+> to determine whether the underlying asset's market is open.
 
 The v11 schema defines six numeric values (`0`–`5`), but **the values that appear on a given feed depend on its trading-hours model**. Check which mapping applies to your stream before implementing logic. For full trading schedules, see [Market Hours](/data-streams/market-hours).
 
