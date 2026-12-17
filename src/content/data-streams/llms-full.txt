@@ -609,8 +609,6 @@ Top-of-Book streams are available for the following kinds of perpetual futures m
 - **Crypto perpetuals**, such as BTC, ETH, and BNB perpetuals on Binance.
 - **RWA perpetuals** (perpetual futures for real-world assets), including:
   - Tokenized equities and ETFs, such as SPY and QQQ on Binance, and single-name equities on Hyperliquid.
-  - Commodities, such as crude oil (CL), Brent crude (BZ), natural gas, and copper on Binance.
-  - Precious metals, such as gold (XAU), silver (XAG), platinum (XPT), and palladium (XPD) on Binance.
 
 See [Crypto Streams](/data-streams/crypto-streams) and the [Streams & Schemas](/data-streams/reference/report-schema-overview) reference for the available Stream IDs.
 
@@ -632,25 +630,24 @@ Additional exchanges may be added over time as new streams are onboarded.
 
 Top-of-Book streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11):
 
-| Schema field   | Populated from                                                                                                                                                                                                         |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bid`          | Exchange's best bid price                                                                                                                                                                                              |
-| `bidVolume`    | Size at the best bid, when provided by the exchange                                                                                                                                                                    |
-| `ask`          | Exchange's best ask price                                                                                                                                                                                              |
-| `askVolume`    | Size at the best ask, when provided by the exchange                                                                                                                                                                    |
-| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                                                                                                                                     |
-| `marketStatus` | Reflects the availability of the source venue's perpetual market, not the underlying asset's market. See the caution below and [Market Status Values](/data-streams/reference/report-schema-v11#market-status-values). |
+| Schema field   | Populated from                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `bid`          | Exchange's best bid price                                                                 |
+| `bidVolume`    | Size at the best bid, when provided by the exchange                                       |
+| `ask`          | Exchange's best ask price                                                                 |
+| `askVolume`    | Size at the best ask, when provided by the exchange                                       |
+| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                        |
+| `marketStatus` | **Do not use.** This value is not reliable on Top-of-Book streams. See the caution below. |
 
 > **CAUTION: Mid price is calculated, not sourced**
 >
 > `mid` is calculated by the Chainlink DON from the reported bid and ask. It is not a field provided directly by the
 > underlying exchange.
 
-> **CAUTION: Market status does not reflect the underlying asset's market**
+> **CAUTION: Do not use marketStatus**
 >
-> The `marketStatus` field on Top-of-Book streams is not guaranteed to match the market status of the underlying asset.
-> For example, an equity, commodity, or metal perpetual may trade on the venue while the underlying asset's market is
-> closed. Do not use `marketStatus` on these streams to determine whether the underlying asset's market is open.
+> Do not use the `marketStatus` field on Top-of-Book streams. Its value is not guaranteed to match the market status of
+> the underlying asset, so it should not be relied on for any logic.
 
 ## Data freshness and update frequency
 
@@ -660,10 +657,10 @@ End-to-end latency from the underlying exchange to node operators is sub-second 
 
 > **CAUTION: Values will not exactly match the exchange API**
 >
-> Data Streams publishes reports at a rate of up to one update per second, while exchanges can update their order books
-> many times per second. A Top-of-Book report is therefore a snapshot of the best bid and ask at the time of
-> observation, and it will not track every tick of the exchange's own API or order book. Expect differences between a
-> Top-of-Book stream and the exchange's live data, particularly during fast-moving markets.
+> Data Streams publishes reports at a fixed, limited update rate, while exchanges can update their order books much more
+> frequently. A Top-of-Book report is therefore a snapshot of the best bid and ask at the time of observation, and it
+> will not track every tick of the exchange's own API or order book. Expect differences between a Top-of-Book stream and
+> the exchange's live data, particularly during fast-moving markets.
 
 ## Behavior when source data is delayed or unavailable
 
@@ -6882,11 +6879,10 @@ Chainlink Data Streams that use the RWA Advanced (v11) schema adhere to the stru
 > Always use `marketStatus` to determine whether a market is open. Do **not** use `observationsTimestamp`, `lastSeenTimestampNs`, or other timestamp fields — timestamps indicate
 > when data was last recorded, not whether the market is currently active.
 
-> **NOTE: Top-of-Book streams**
+> **CAUTION: Top-of-Book streams**
 >
-> On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price), `marketStatus` reflects
-> the source venue's perpetual market and is not guaranteed to match the underlying asset's market status. Do not use it
-> to determine whether the underlying asset's market is open.
+> Do not use `marketStatus` on [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price).
 
 The v11 schema defines six numeric values (`0`–`5`), but **the values that appear on a given feed depend on its trading-hours model**. Check which mapping applies to your stream before implementing logic. For full trading schedules, see [Market Hours](/data-streams/market-hours).
 
