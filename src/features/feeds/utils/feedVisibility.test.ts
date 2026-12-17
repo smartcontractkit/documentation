@@ -17,6 +17,7 @@ const {
   getIndexStreamRegion,
   matchesIndexStreamFilter,
   is24x5StreamFeed,
+  getTwapWindowSeconds,
 } = await import("./feedMetadata.ts")
 const { isFeedVisible, isXstocksTokenizedEquityFeed, shouldHideAddress, shouldHideStreamFeedId } =
   await import("./feedVisibility.ts")
@@ -29,13 +30,19 @@ const verifierStream = (docs: Record<string, unknown>, overrides: Record<string,
   docs,
 })
 
+const nonVerifierFeed = (docs: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
+  contractType: "aggregator",
+  ...overrides,
+  docs,
+})
+
 describe("is247Stream", () => {
-  it.each(["247", "247Perps", "247-TWAP"])("detects stream attributeType %s", (attributeType) => {
+  it.each(["247", "247Perps", "247-TWAP", "247CustomPrice"])("detects stream attributeType %s", (attributeType) => {
     expect(is247Stream(verifierStream({ attributeType }))).toBe(true)
   })
 
   it.each(["247CustomPrice", "247Smoothed"])("excludes Data Feeds attributeType %s", (attributeType) => {
-    expect(is247Stream(verifierStream({ attributeType }))).toBe(false)
+    expect(is247Stream(nonVerifierFeed({ attributeType }))).toBe(false)
   })
 
   it("detects the 247Price feed type", () => {
@@ -53,12 +60,17 @@ describe("get247Category", () => {
     ["247", "twap"],
     ["247-TWAP", "twap"],
     ["247Perps", "perps"],
+    ["247CustomPrice", "perps"],
+    ["247Smoothed", "smoothed"],
+  ])("maps verifier stream attributeType %s to %s", (attributeType, category) => {
+    expect(get247Category(verifierStream({ attributeType }))).toBe(category)
+  })
+
+  it.each([
     ["247CustomPrice", "smoothed"],
     ["247Smoothed", "smoothed"],
-  ])("maps attributeType %s to %s", (attributeType, category) => {
-    // get247Category still recognises the Data Feeds product even though the
-    // streams family excludes it.
-    expect(get247Category(verifierStream({ attributeType }))).toBe(category)
+  ])("maps non-verifier Data Feeds attributeType %s to %s", (attributeType, category) => {
+    expect(get247Category(nonVerifierFeed({ attributeType }))).toBe(category)
   })
 
   it.each(["PerpsPrice", "TWAP", "EquityPrice", undefined])("does not classify attributeType %s", (attributeType) => {
@@ -79,18 +91,29 @@ describe("isFeedVisible for streamsRwa", () => {
     expect(
       isFeedVisible(verifierStream({ attributeType: "247Perps", feedType: "247Price", schema: "v3" }), "streamsRwa")
     ).toBe(true)
+    expect(
+      isFeedVisible(
+        verifierStream({
+          attributeType: "247CustomPrice",
+          feedType: "247Price",
+          schema: "v11",
+          assetClass: "Equities",
+        }),
+        "streamsRwa"
+      )
+    ).toBe(true)
   })
 
   it("keeps the 24/7 Smoothed Data Feeds product off the streams page", () => {
     expect(
       isFeedVisible(
-        verifierStream({ attributeType: "247CustomPrice", feedType: "247Price", schema: "v11" }),
+        nonVerifierFeed({ attributeType: "247CustomPrice", feedType: "247Price", assetClass: "Equities" }),
         "streamsRwa"
       )
     ).toBe(false)
   })
 
-  it("includes 24/7 US Equities streams only when explicitly opted in", () => {
+  it("includes 24/7 US Equities streams without the dedicated-page option", () => {
     const feed = verifierStream({
       attributeType: "247CustomPrice",
       feedType: "247Price",
@@ -98,7 +121,7 @@ describe("isFeedVisible for streamsRwa", () => {
       assetClass: "Equities",
     })
 
-    expect(isFeedVisible(feed, "streamsRwa")).toBe(false)
+    expect(isFeedVisible(feed, "streamsRwa")).toBe(true)
     expect(isFeedVisible(feed, "streamsRwa", "", { show247USEquities: true })).toBe(true)
   })
 
@@ -204,6 +227,11 @@ describe("shouldHideStreamFeedId", () => {
   it("hides feed IDs for non-equity 24/7 streams", () => {
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247", feedType: "247Price" }))).toBe(true)
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "247Perps", feedType: "247Price" }))).toBe(true)
+    expect(
+      shouldHideStreamFeedId(
+        verifierStream({ attributeType: "247CustomPrice", feedType: "247Price", schema: "v11", assetClass: "Crypto" })
+      )
+    ).toBe(true)
   })
 
   it("shows feed IDs for 24/7 US Equities streams", () => {
@@ -243,7 +271,7 @@ describe("shouldHideStreamFeedId", () => {
     )
     expect(
       shouldHideStreamFeedId(
-        verifierStream({ attributeType: "247CustomPrice", feedType: "247Price", schema: "v11", assetClass: "Crypto" })
+        nonVerifierFeed({ attributeType: "247CustomPrice", feedType: "247Price", assetClass: "Crypto" })
       )
     ).toBe(false)
     expect(shouldHideStreamFeedId(verifierStream({ attributeType: "EquityPrice", feedType: "Equities" }))).toBe(false)
@@ -358,6 +386,12 @@ describe("is247USEquitiesStream", () => {
     expect(is247USEquitiesStream(usEquities({ attributeType: "EquityPrice" }))).toBe(false)
   })
 
+  it("rejects non-verifier 24/7 Data Feeds", () => {
+    expect(is247USEquitiesStream(nonVerifierFeed({ attributeType: "247CustomPrice", assetClass: "Equities" }))).toBe(
+      false
+    )
+  })
+
   it("filters rows only when the 24/7 US Equities filter is on", () => {
     const ordinary = verifierStream({ attributeType: "EquityPrice", feedType: "Equities" })
     const v2 = usEquities({ attributeType: "247", schema: "v2" })
@@ -374,17 +408,45 @@ describe("is247USEquitiesStream", () => {
     expect(isFeedVisible(v2, "streamsRwa", "", { show247USEquities: true })).toBe(true)
   })
 
+  it("makes v11 24/7 equity streams visible on the dedicated page", () => {
+    expect(isFeedVisible(usEquities({}), "streamsRwa", "", { show247USEquities: true })).toBe(true)
+  })
+
   it("splits the 24/7 equity family into product sections", () => {
     const twap = usEquities({ attributeType: "247", schema: "v2" })
-    const perps = usEquities({ attributeType: "247Perps" })
-    const lending = usEquities({ attributeType: "247CustomPrice" })
+    const perps = usEquities({ attributeType: "247CustomPrice", schema: "v11" })
+    const perpsAttr = usEquities({ attributeType: "247Perps" })
 
     expect(matches247USEquitiesStreamFilter(twap, true, "twap")).toBe(true)
     expect(matches247USEquitiesStreamFilter(twap, true, "perps")).toBe(false)
     expect(matches247USEquitiesStreamFilter(perps, true, "perps")).toBe(true)
     expect(matches247USEquitiesStreamFilter(perps, true, "twap")).toBe(false)
-    expect(matches247USEquitiesStreamFilter(lending, true, "lending")).toBe(true)
-    expect(matches247USEquitiesStreamFilter(lending, true, "perps")).toBe(false)
+    expect(matches247USEquitiesStreamFilter(perps, true, "lending")).toBe(false)
+    expect(matches247USEquitiesStreamFilter(perpsAttr, true, "perps")).toBe(true)
+  })
+})
+
+describe("getTwapWindowSeconds", () => {
+  it("parses the window from crypto TWAP stream metadata", () => {
+    expect(getTwapWindowSeconds({ name: "BTC/USD-Streams-TWAP-60s-mainnet-production" })).toBe(60)
+  })
+
+  it("returns 60 seconds for 24/7 TWAP streams without a window token", () => {
+    const stream = verifierStream(
+      { attributeType: "247", schema: "v2", assetClass: "Equities" },
+      { name: "SKHY/USD-Streams-247-mainnet-production" }
+    )
+
+    expect(getTwapWindowSeconds(stream)).toBe(60)
+  })
+
+  it("does not infer a TWAP window for non-TWAP 24/7 streams", () => {
+    const stream = verifierStream(
+      { attributeType: "247CustomPrice", schema: "v11", assetClass: "Equities" },
+      { name: "SKHY/USD-Streams-247CustomPrice-mainnet-production" }
+    )
+
+    expect(getTwapWindowSeconds(stream)).toBeUndefined()
   })
 })
 
@@ -443,8 +505,9 @@ describe("index streams", () => {
 
 describe("matches247StreamFilter", () => {
   const twap = verifierStream({ attributeType: "247", feedType: "247Price" })
-  const perps = verifierStream({ attributeType: "247Perps", feedType: "247Price" })
-  const smoothed = verifierStream({ attributeType: "247CustomPrice", feedType: "247Price" })
+  const perpsAttr = verifierStream({ attributeType: "247Perps", feedType: "247Price" })
+  const perps = verifierStream({ attributeType: "247CustomPrice", feedType: "247Price", schema: "v11" })
+  const smoothed = nonVerifierFeed({ attributeType: "247CustomPrice", feedType: "247Price" })
   const equities = verifierStream({ attributeType: "EquityPrice", feedType: "Equities" })
 
   it("passes every stream through when the 24/7 filter is off", () => {
@@ -454,16 +517,18 @@ describe("matches247StreamFilter", () => {
 
   it("keeps only 24/7 stream products when the 24/7 filter is on", () => {
     expect(matches247StreamFilter(twap, true, "all")).toBe(true)
+    expect(matches247StreamFilter(perpsAttr, true, "all")).toBe(true)
     expect(matches247StreamFilter(perps, true, "all")).toBe(true)
     expect(matches247StreamFilter(smoothed, true, "all")).toBe(false)
     expect(matches247StreamFilter(equities, true, "all")).toBe(false)
   })
 
-  it("splits the 24/7 stream products by attribute type", () => {
+  it("splits the 24/7 stream products by product line", () => {
     expect(matches247StreamFilter(twap, true, "twap")).toBe(true)
     expect(matches247StreamFilter(perps, true, "twap")).toBe(false)
 
     expect(matches247StreamFilter(perps, true, "perps")).toBe(true)
+    expect(matches247StreamFilter(perpsAttr, true, "perps")).toBe(true)
     expect(matches247StreamFilter(twap, true, "perps")).toBe(false)
   })
 })
