@@ -3,7 +3,8 @@ import path from "node:path"
 import { transformPageToMarkdown } from "./transformMarkdown.js"
 import type { MarkdownArtifact, TransformConfig } from "./types.js"
 import { extractFrontmatter, getIsoStringOrUndefined, toCanonicalUrl, toContentRelative } from "./utils.js"
-import { isSunsetDocsPath } from "../../config/sunset.js"
+import { renderSunsetNotice } from "./sunset.js"
+import { SUNSET_DOC_ROOTS } from "../../config/sunset.js"
 import { withSolutionLayoutContent } from "./solutionContent.js"
 import { apiVersionBannerLines } from "./versionBanner.js"
 
@@ -57,13 +58,56 @@ export function normalizeMarkdownPath(pathParam: string | undefined): string | n
   return cleanPath
 }
 
+/** True when the path has a Markdown page, without rendering it. Used to resolve redirects and suggest 404 matches. */
+export async function markdownPageExists(cleanPath: string): Promise<boolean> {
+  const clean = normalizeMarkdownPath(cleanPath)
+  if (!clean) return false
+  if (renderSunsetNotice(clean)) {
+    if (SUNSET_DOC_ROOTS.some((root) => root === clean)) return true
+    return !!(await findContentFile(MARKDOWN_REDIRECTS[clean] ?? clean))
+  }
+  if (MARKDOWN_REDIRECTS[clean]) return true
+  if (await findContentFile(clean)) return true
+  if (clean === "cre-templates") return !!(await findContentFile("cre/templates"))
+  if (clean.startsWith("cre/")) {
+    return !!(await findContentFile(`${clean}-go`)) || !!(await findContentFile(`${clean}-ts`))
+  }
+  return false
+}
+
 export async function buildMarkdownArtifact(
   requestPath: string,
   options: { lang?: string; productContext?: string; onDropComponent?: TransformConfig["onDropComponent"] } = {}
 ): Promise<MarkdownArtifact | null> {
   const cleanPath = normalizeMarkdownPath(requestPath)
   if (!cleanPath) return null
-  if (isSunsetDocsPath(cleanPath)) return null
+  const notice = renderSunsetNotice(cleanPath)
+  if (notice) {
+    const sourcePath = await findContentFile(MARKDOWN_REDIRECTS[cleanPath] ?? cleanPath)
+    if (!sourcePath && !SUNSET_DOC_ROOTS.some((root) => root === cleanPath)) return null
+    if (sourcePath) {
+      const raw = await fs.readFile(sourcePath, "utf-8")
+      const { fmTitle } = extractFrontmatter(raw)
+      const section = cleanPath.split("/")[0]
+      const relFromContent = toContentRelative(sourcePath)
+      const sourceUrl = toCanonicalUrl(section, relFromContent, SITE_BASE)
+      const title = fmTitle || path.basename(sourcePath, path.extname(sourcePath))
+      return {
+        requestPath: cleanPath,
+        routeKind: "normal",
+        transformMode: "replacement",
+        sourcePath: relFromContent,
+        markdown: renderSunsetNotice(cleanPath, { title, sourceUrl })!,
+      }
+    }
+    return {
+      requestPath: cleanPath,
+      routeKind: "normal",
+      transformMode: "replacement",
+      sourcePath: sourcePath ? toContentRelative(sourcePath) : undefined,
+      markdown: notice,
+    }
+  }
 
   const specialResolution = await resolveSpecialCanonicalMarkdownPath(cleanPath)
   if (specialResolution) {
