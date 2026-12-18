@@ -47,24 +47,23 @@ Additional exchanges may be added over time as new streams are onboarded.
 
 Top-of-Book streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11):
 
-| Schema field   | Populated from                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `bid`          | Exchange's best bid price                                                                 |
-| `bidVolume`    | Size at the best bid, when provided by the exchange                                       |
-| `ask`          | Exchange's best ask price                                                                 |
-| `askVolume`    | Size at the best ask, when provided by the exchange                                       |
-| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                        |
-| `marketStatus` | **Do not use.** This value is not reliable on Top-of-Book streams. See the caution below. |
+| Schema field   | Populated from                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `bid`          | Exchange's best bid price                                                                                    |
+| `bidVolume`    | Size at the best bid, when provided by the exchange                                                          |
+| `ask`          | Exchange's best ask price                                                                                    |
+| `askVolume`    | Size at the best ask, when provided by the exchange                                                          |
+| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                           |
+| `marketStatus` | **Do not use.** Market hours are not optimized for Top-of-Book streams. See [Market status](#market-status). |
 
 <Aside type="caution" title="Mid price is calculated, not sourced">
   `mid` is calculated by the Chainlink DON from the reported bid and ask. It is not a field provided directly by the
   underlying exchange.
 </Aside>
 
-<Aside type="caution" title="Do not use marketStatus">
-  Do not use the `marketStatus` field on Top-of-Book streams. Its value is not guaranteed to match the market status of
-  the underlying asset, so it should not be relied on for any logic.
-</Aside>
+### Market status
+
+[Market hours](/data-streams/market-hours) are not optimized for Top-of-Book streams. Do not use the `marketStatus` field on Top-of-Book streams to determine the underlying market's status or to drive trading or risk logic.
 
 ## Data freshness and update frequency
 
