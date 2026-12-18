@@ -593,14 +593,25 @@ Temporary differences between the calculated stream and other data sources are e
 
 ---
 
-# Crypto Top-of-Book Streams
+# Top-of-Book Streams
 Source: https://docs.chain.link/data-streams/concepts/crypto-top-of-book-and-mark-price
 
-In addition to Chainlink's standard liquidity-weighted crypto price streams, Data Streams offers **Top-of-Book** streams for perpetual futures markets. These are sourced directly from a single centralized exchange's public order book, rather than aggregated across venues.
+In addition to Chainlink's standard liquidity-weighted price streams, Data Streams offers **Top-of-Book** streams for spot and perpetual futures markets. These are sourced directly from a single exchange's public order book, rather than aggregated across venues.
 
 ## Top-of-Book
 
-Top-of-Book streams report the best bid and best ask currently resting on a specific exchange's order book for a given instrument. These streams are useful for protocols that need to reflect a specific venue's live order book conditions, such as perpetual futures for tokenized equities and commodities (RWA perps) traded on Binance and Hyperliquid.
+Top-of-Book streams report the best bid and best ask currently resting on a specific exchange's order book for a given instrument. These streams are useful for protocols that need to reflect a specific venue's live order book conditions, such as spot and perpetual futures markets traded on Binance and Hyperliquid.
+
+### Types of Top-of-Book streams
+
+Top-of-Book streams are available for the following markets:
+
+- **Crypto spot**: BTC, ETH, and BNB on Binance.
+- **RWA perpetuals** (perpetual futures for real-world assets):
+  - **Equities and ETFs**: SPY and QQQ on Binance, and single-name equities, ETFs, and equity indices on Hyperliquid.
+  - **Commodities and precious metals**: gold, silver, platinum, palladium, WTI, Brent, natural gas, and copper on Binance.
+
+See [Crypto Streams](/data-streams/crypto-streams) and the [Streams & Schemas](/data-streams/reference/report-schema-overview) reference for the available Stream IDs.
 
 > **NOTE: Single-source data**
 >
@@ -620,25 +631,36 @@ Additional exchanges may be added over time as new streams are onboarded.
 
 Top-of-Book streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11):
 
-| Schema field   | Populated from                                                                                                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bid`          | Exchange's best bid price                                                                                                                                                                                                   |
-| `bidVolume`    | Size at the best bid, when provided by the exchange                                                                                                                                                                         |
-| `ask`          | Exchange's best ask price                                                                                                                                                                                                   |
-| `askVolume`    | Size at the best ask, when provided by the exchange                                                                                                                                                                         |
-| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                                                                                                                                          |
-| `marketStatus` | Reflects the venue's availability. Crypto perpetual markets generally trade continuously; see [Market Status Values](/data-streams/reference/report-schema-v11#market-status-values) for how this maps for a specific feed. |
+| Schema field   | Populated from                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `bid`          | Exchange's best bid price                                                                                    |
+| `bidVolume`    | Size at the best bid, when provided by the exchange                                                          |
+| `ask`          | Exchange's best ask price                                                                                    |
+| `askVolume`    | Size at the best ask, when provided by the exchange                                                          |
+| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                           |
+| `marketStatus` | **Do not use.** Market hours are not optimized for Top-of-Book streams. See [Market status](#market-status). |
 
 > **CAUTION: Mid price is calculated, not sourced**
 >
 > `mid` is calculated by the Chainlink DON from the reported bid and ask. It is not a field provided directly by the
 > underlying exchange.
 
+### Market status
+
+[Market hours](/data-streams/market-hours) are not optimized for Top-of-Book streams. Do not use the `marketStatus` field on Top-of-Book streams to determine the underlying market's status or to drive trading or risk logic.
+
 ## Data freshness and update frequency
 
 Top-of-Book streams are **event-driven**: a new observation is only published when the underlying exchange emits a new datapoint on its public channel. There is no fixed polling interval.
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
+
+> **CAUTION: Values will not exactly match the exchange API**
+>
+> Data Streams publishes reports at a fixed, limited update rate, while exchanges can update their order books much more
+> frequently. A Top-of-Book report is therefore a snapshot of the best bid and ask at the time of observation, and it
+> will not track every tick of the exchange's own API or order book. Expect differences between a Top-of-Book stream and
+> the exchange's live data, particularly during fast-moving markets.
 
 ## Behavior when source data is delayed or unavailable
 
@@ -843,7 +865,7 @@ Many Data Streams aggregate prices from multiple independent providers. The page
 | [TWAP Streams](/data-streams/concepts/twap-streams)                                       | Time-weighted average   | Average price over a rolling window, updated with each report                  | 24/7 TWAP streams                    |
 | [Liquidity-Weighted Bid and Ask prices](/data-streams/concepts/liquidity-weighted-prices) | Standard crypto pricing | Bid, ask, and mid weighted by order-book depth                                 | Crypto streams                       |
 | [DEX State Price Streams](/data-streams/concepts/dex-state-price-streams)                 | Specialized             | Aggregated from DEX pool state for assets whose liquidity is primarily onchain | DEX-dominant or DEX-exclusive assets |
-| [Crypto Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price)    | Specialized             | Best bid and ask from a single exchange's order book                           | Perpetual futures markets            |
+| [Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price)           | Specialized             | Best bid and ask from a single exchange's order book                           | Spot and perpetual futures markets   |
 | [Calculated Streams](/data-streams/concepts/calculated-streams)                           | Derived                 | Values computed from multiple inputs using predefined formulas                 | Streams whose values are derived     |
 
 For default data sourcing by asset class, see [Data Sources](/data-streams/data-sources). For the streams available in each category, see [Streams & Schemas](/data-streams/reference/report-schema-overview).
@@ -881,7 +903,7 @@ For how report windows and timestamps work, see [How Report Timestamps Work](/da
 # Cryptocurrency Data Streams
 Source: https://docs.chain.link/data-streams/crypto-streams
 
-Some crypto streams below are sourced from a single exchange's order book rather than a liquidity-weighted composite. See [Crypto Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price) for details on this stream type, its data sources, and schema.
+Some crypto streams below are sourced from a single exchange's order book rather than a liquidity-weighted composite. See [Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price) for details on this stream type, its data sources, and schema.
 
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
 
@@ -960,7 +982,7 @@ Among other assets, Data Streams supports foreign exchange (FX) spot markets for
 
 The market status provided on Streams serves as an indication of the open and close hours for traditional market assets based on historical practice; it is provided for referential purposes only. Developers are responsible for independently assessing the risks associated with trading at these times, particularly at opening and closing price levels. Developers are solely responsible for determining the actual status of markets for any streams they utilize. Protocol developers are advised to proceed with caution and make trading decisions at their own risk.
 
-Developers should not use the report's last-seen or observation timestamp (e.g., `observationsTimestamp`) to infer whether a stream is active or to select among multiple streams. The **market status flag** included in price reports is the authoritative signal for determining whether a given market is open. Relying on timestamps for stream selection may produce incorrect behavior during periods of low activity, market closures, or delayed openings.
+Developers should not use the report's last-seen or observation timestamp (e.g., `observationsTimestamp`) to infer whether a stream is active or to select among multiple streams. The **market status flag** included in price reports is the authoritative signal for determining whether a given market is open, except on [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized for these streams and `marketStatus` should not be used. Relying on timestamps for stream selection may produce incorrect behavior during periods of low activity, market closures, or delayed openings.
 
 Under the shared responsibility model, developers must thoroughly understand the methodologies, trading behaviors, and market liquidity patterns related to traditional asset classes and instruments, particularly during and around market opening and closing hours. Developers should be aware of unique risks such as price volatility, sudden liquidity shifts, and trading halts that can affect data reliability and availability. A comprehensive understanding of these factors will help developers better anticipate and address potential issues, resulting in more resilient and trustworthy integrations for end users.
 
@@ -974,7 +996,7 @@ Some Data Streams reflect assets that trade only during specific market windows 
 - Forex (foreign exchange) assets trade only during defined market hours for the pair and, for some currencies, primarily during local banking hours. Do not use Forex streams outside the market hours relevant to the currency pair.
 - UK ETF price streams may be published with a 15-minute delay from their original source. These assets are traded only during standard market hours — do not use UK ETF streams outside their specified trading windows or assume real-time prices.
 - Other assets may have specific market hours defined by their respective exchanges or liquidity providers.
-- **Determining stream applicability:** Do not rely on the last-seen timestamp (e.g., `observationsTimestamp` or similar report-level timestamps) to determine which price stream to use or whether a stream is currently valid. Timestamps indicate when an observation was last recorded, not whether the market is currently open or the stream is actively priced. Use the **market status flag** included in price reports to programmatically determine market availability and decide which stream to consume.
+- **Determining stream applicability:** Do not rely on the last-seen timestamp (e.g., `observationsTimestamp` or similar report-level timestamps) to determine which price stream to use or whether a stream is currently valid. Timestamps indicate when an observation was last recorded, not whether the market is currently open or the stream is actively priced. Use the **market status flag** included in price reports to programmatically determine market availability and decide which stream to consume. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 For more information, see the [Market Hours](/data-streams/market-hours) page; developers remain solely responsible for how they use this guidance and for any risks or liabilities resulting from their integrations.
 
@@ -1142,7 +1164,9 @@ Source: https://docs.chain.link/data-streams/market-hours
 >
 > Always use the `marketStatus` field in each report to determine whether a market is open. Do **not** use
 > `observationsTimestamp`, `lastSeenTimestampNs`, `lastUpdateTimestamp`, or any other timestamp field — timestamps
-> indicate when data was last recorded, not whether the market is currently active.
+> indicate when data was last recorded, not whether the market is currently active. On [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for
+> these streams and `marketStatus` should not be used.
 
 This page covers trading schedules and `marketStatus` value mappings for each Chainlink Data Streams asset class. The correct `marketStatus` values depend on both the **report schema version** and the **feed's trading-hours model**. Find your specific feed type below — each section shows hours and status values together.
 
@@ -1168,7 +1192,7 @@ US Equities, FX Majors, Precious Metals Spot, and Commodities times are **ET (Ea
 
 ## Cryptocurrency
 
-Cryptocurrency markets operate continuously. There is no designated market close and no `marketStatus` field on crypto streams.
+Cryptocurrency markets operate continuously. There is no designated market close, and most crypto streams do not include a `marketStatus` field. [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status) use the v11 schema and include `marketStatus`, but market hours are not optimized for these streams and `marketStatus` should not be used.
 
 ***
 
@@ -1317,6 +1341,8 @@ Always use the `marketStatus` field in each report to determine whether the mark
 ## marketStatus quick reference&#x20;
 
 A compact lookup by schema and feed type. Using the wrong mapping for your feed type will cause incorrect integration behavior.
+
+[Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status) use the v11 schema, but market hours are not optimized for these streams. Do not use `marketStatus` on Top-of-Book streams.
 
 ### RWA Standard (v8)&#x20;
 
@@ -4307,19 +4333,19 @@ The string filters accept the values the catalog currently uses. The lists below
 
 `attribute_type` is the kind of data reported. The catalog currently uses:
 
-| Value                       | Description                                                                                                                 |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `CexPrice`                  | Centralized exchange price.                                                                                                 |
-| `DexPrice`                  | Decentralized exchange price.                                                                                               |
-| `EquityPrice`               | Equity price.                                                                                                               |
-| `ExchangeRate`              | Redemption rate of a staked asset. See [Exchange Rate streams](/data-streams/exchange-rate-streams).                        |
-| `ExtendedHoursEquityPrice`  | Equity price during extended trading hours.                                                                                 |
-| `ForexPrice`                | Foreign exchange price.                                                                                                     |
-| `NAV`                       | Net Asset Value. See [SmartData streams](/data-streams/smartdata-streams).                                                  |
-| `OvernightHoursEquityPrice` | Equity price during overnight trading hours.                                                                                |
-| `RegularHoursEquityPrice`   | Equity price during regular trading hours.                                                                                  |
-| `SmartData`                 | SmartData, including NAV and Proof of Reserve. See [SmartData streams](/data-streams/smartdata-streams).                    |
-| `TopOfBook`                 | Top-of-book bid and ask prices. See [Crypto Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price). |
+| Value                       | Description                                                                                                          |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `CexPrice`                  | Centralized exchange price.                                                                                          |
+| `DexPrice`                  | Decentralized exchange price.                                                                                        |
+| `EquityPrice`               | Equity price.                                                                                                        |
+| `ExchangeRate`              | Redemption rate of a staked asset. See [Exchange Rate streams](/data-streams/exchange-rate-streams).                 |
+| `ExtendedHoursEquityPrice`  | Equity price during extended trading hours.                                                                          |
+| `ForexPrice`                | Foreign exchange price.                                                                                              |
+| `NAV`                       | Net Asset Value. See [SmartData streams](/data-streams/smartdata-streams).                                           |
+| `OvernightHoursEquityPrice` | Equity price during overnight trading hours.                                                                         |
+| `RegularHoursEquityPrice`   | Equity price during regular trading hours.                                                                           |
+| `SmartData`                 | SmartData, including NAV and Proof of Reserve. See [SmartData streams](/data-streams/smartdata-streams).             |
+| `TopOfBook`                 | Top-of-book bid and ask prices. See [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price). |
 
 > **NOTE: Values can change**
 >
@@ -6751,7 +6777,7 @@ While the Data Streams architecture is designed to deliver updates at least once
 [Chainlink RWA streams](/data-streams/rwa-streams) deliver real-world asset pricing through three report schemas:
 
 - **[RWA Standard (v8)](/data-streams/reference/report-schema-v8)** — standard RWA format with consolidated mid price, market status, and freshness indicators. Used by the majority of RWA streams.
-- **[RWA Advanced (v11)](/data-streams/reference/report-schema-v11)** — adds bid/ask prices, informational volume depth, last traded price where supported, nanosecond-precision timestamps, and expanded market status values. Supports extended trading sessions where applicable.
+- **[RWA Advanced (v11)](/data-streams/reference/report-schema-v11)** — adds bid/ask prices, informational volume depth, last traded price where supported, nanosecond-precision timestamps, and expanded market status values. Supports extended trading sessions where applicable. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 - **[Futures (v14)](/data-streams/reference/report-schema-v14)** — futures price data with contract expiration, market status, and Goldman Roll price fields. Used by [Futures streams](/data-streams/rwa-streams/futures).
 
 ### RWA Standard (v8)
@@ -6764,7 +6790,7 @@ For US Equities specifically, [RWA Advanced (v11)](/data-streams/reference/repor
 
 ### RWA Advanced (v11)
 
-The [RWA Advanced (v11)](/data-streams/reference/report-schema-v11) report schema offers enhanced market data capabilities with additional fields: liquidity-weighted mid (`mid`), consensus bid and ask prices (`bid`, `ask`), resting book depth (`bidVolume`, `askVolume`; informational only and may be `0`), `lastTradedPrice` where supported, nanosecond precision freshness (`lastSeenTimestampNs`), and expanded market status (`marketStatus`) that distinguishes between pre-market, regular hours, post-market, overnight, and weekend periods. Field availability and production support vary by stream.
+The [RWA Advanced (v11)](/data-streams/reference/report-schema-v11) report schema offers enhanced market data capabilities with additional fields: liquidity-weighted mid (`mid`), consensus bid and ask prices (`bid`, `ask`), resting book depth (`bidVolume`, `askVolume`; informational only and may be `0`), `lastTradedPrice` where supported, nanosecond precision freshness (`lastSeenTimestampNs`), and expanded market status (`marketStatus`) that distinguishes between pre-market, regular hours, post-market, overnight, and weekend periods. Field availability and production support vary by stream. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 These advanced fields enable protocols to implement more sophisticated risk management and settlement logic. Where applicable, streams using this schema can provide coverage across extended trading sessions including pre-market, post-market, and overnight hours — though extended hours availability varies by stream. See individual [RWA stream details](/data-streams/rwa-streams?schema=v11) for specific coverage and the [RWA Advanced (v11) reference](/data-streams/reference/report-schema-v11) for complete field specifications.
 
@@ -6873,8 +6899,15 @@ Chainlink Data Streams that use the RWA Advanced (v11) schema adhere to the stru
 
 > **CAUTION: Use marketStatus, not timestamps**
 >
-> Always use `marketStatus` to determine whether a market is open. Do **not** use `observationsTimestamp`, `lastSeenTimestampNs`, or other timestamp fields — timestamps indicate
+> Use `marketStatus` to determine whether a market is open. Do **not** use `observationsTimestamp`, `lastSeenTimestampNs`, or other timestamp fields — timestamps indicate
 > when data was last recorded, not whether the market is currently active.
+
+> **CAUTION: Top-of-Book streams**
+>
+> Market hours are not optimized for [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status); do not use
+> `marketStatus` on these streams to determine the underlying market's status or to drive trading or risk
+> logic.
 
 The v11 schema defines six numeric values (`0`–`5`), but **the values that appear on a given feed depend on its trading-hours model**. Check which mapping applies to your stream before implementing logic. For full trading schedules, see [Market Hours](/data-streams/market-hours).
 
@@ -6951,11 +6984,11 @@ Implement appropriate safeguards based on market status — such as pausing trad
 
 - `lastSeenTimestampNs` helps applications detect stale data for the mid price, especially important during market transitions and holidays.
 - **IMPORTANT**: The `lastSeenTimestampNs` field reflects the timestamp of the last update for the `mid` price only. Do not assume this timestamp applies to `bid`, `ask`, `bidVolume`, `askVolume`, or `lastTradedPrice`. Different fields may have been updated at different times.
-- **Do not use `lastSeenTimestampNs` (or any other timestamp field) to determine which stream to select or to infer whether the market is open.** Timestamps indicate when data was last recorded, not whether the market is currently active. Use the `marketStatus` field as the authoritative signal for market availability and stream selection.
+- **Do not use `lastSeenTimestampNs` (or any other timestamp field) to determine which stream to select or to infer whether the market is open.** Timestamps indicate when data was last recorded, not whether the market is currently active. Use the `marketStatus` field as the authoritative signal for market availability and stream selection. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 #### `lastSeenTimestampNs` is not guaranteed to be monotonic
 
-Do not assume `lastSeenTimestampNs` strictly increases from one report to the next. Use `marketStatus` to determine whether a market is open.
+Do not assume `lastSeenTimestampNs` strictly increases from one report to the next. Use `marketStatus` to determine whether a market is open, except on [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized for these streams and `marketStatus` should not be used.
 
 `lastSeenTimestampNs` is not guaranteed to be monotonic (that is, it does not always increase from one report to the next); the value can vary between reports. Reasons for this include:
 
@@ -8833,7 +8866,10 @@ Source: https://docs.chain.link/data-streams/rwa-streams/handling-market-events-
 >
 > The `marketStatus` field values vary depending on the stream's supported hours. Refer to the [RWA Advanced (v11)
 > schema documentation](/data-streams/reference/report-schema-v11#market-status-values) to understand which values apply
-> to your specific stream. This guide uses generic "Open" and "Closed" terminology that applies across all v11 streams.
+> to your specific stream. This guide uses generic "Open" and "Closed" terminology that applies across all RWA v11
+> streams. It does not apply to [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized
+> for these streams and `marketStatus` should not be used.
 
 Apply these best practices when integrating or operating markets that use tokenized real-world assets during standard market hours. Developers and operators are responsible for assessing market integrity, implementing mitigations, and managing application-level risks — see the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance for details.
 

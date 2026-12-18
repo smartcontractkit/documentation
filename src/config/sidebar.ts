@@ -1724,7 +1724,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
               url: "data-streams/concepts/dex-state-price-streams",
             },
             {
-              title: "Crypto Top-of-Book Streams",
+              title: "Top-of-Book Streams",
               url: "data-streams/concepts/crypto-top-of-book-and-mark-price",
             },
           ],
