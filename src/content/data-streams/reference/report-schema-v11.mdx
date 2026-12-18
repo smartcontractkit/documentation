@@ -40,9 +40,16 @@ Chainlink Data Streams that use the RWA Advanced (v11) schema adhere to the stru
 ### Market Status Values
 
 <Aside type="caution" title="Use marketStatus, not timestamps">
-  Always use <code>marketStatus</code> to determine whether a market is open. Do <strong>not</strong> use{" "}
+  Use <code>marketStatus</code> to determine whether a market is open. Do <strong>not</strong> use{" "}
   <code>observationsTimestamp</code>, <code>lastSeenTimestampNs</code>, or other timestamp fields — timestamps indicate
   when data was last recorded, not whether the market is currently active.
+</Aside>
+
+<Aside type="caution" title="Top-of-Book streams">
+  Market hours are not optimized for [Top-of-Book
+  streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status); do not use
+  <code>marketStatus</code> on these streams to determine the underlying market's status or to drive trading or risk
+  logic.
 </Aside>
 
 The v11 schema defines six numeric values (`0`–`5`), but **the values that appear on a given feed depend on its trading-hours model**. Check which mapping applies to your stream before implementing logic. For full trading schedules, see [Market Hours](/data-streams/market-hours).
@@ -105,11 +112,11 @@ latest updates.
 
 #### 24/7 US Equities feeds <span id="24-7-us-equities-feeds"></span>
 
-Used by the v11 [24/7 Perpetual Markets streams](/data-streams/rwa-streams/24-7-us-equities). The values are the same as the 24/5 mapping above, with one difference: when `marketStatus` is `5` (Closed), the stream keeps publishing an off-hours price derived from perpetual futures markets.
+Used by the v11 [24/7 Perpetual Markets and Lending streams](/data-streams/rwa-streams/24-7-us-equities). The values are the same as the 24/5 mapping above, with one difference: when `marketStatus` is `5` (Closed), the stream keeps publishing an off-hours price derived from perpetual futures markets.
 
 <Aside type="note" title="lastTradedPrice on 24/7 streams">
-  On 24/7 Perpetual Markets streams, `lastTradedPrice` carries the Oracle Price, a smoothed price intended for
-  collateral valuation. It is fully supported on these streams. See the [24/7 US Equities User
+  On 24/7 Perpetual Markets and Lending streams, `lastTradedPrice` carries the Oracle Price, a smoothed price intended
+  for collateral valuation. It is fully supported on these streams. See the [24/7 US Equities User
   Guide](/data-streams/rwa-streams/24-7-us-equities#field-behavior-by-session) for how each field behaves by session.
 </Aside>
 
@@ -121,11 +128,11 @@ Implement appropriate safeguards based on market status — such as pausing trad
 
 - `lastSeenTimestampNs` helps applications detect stale data for the mid price, especially important during market transitions and holidays.
 - **IMPORTANT**: The `lastSeenTimestampNs` field reflects the timestamp of the last update for the `mid` price only. Do not assume this timestamp applies to `bid`, `ask`, `bidVolume`, `askVolume`, or `lastTradedPrice`. Different fields may have been updated at different times.
-- **Do not use `lastSeenTimestampNs` (or any other timestamp field) to determine which stream to select or to infer whether the market is open.** Timestamps indicate when data was last recorded, not whether the market is currently active. Use the `marketStatus` field as the authoritative signal for market availability and stream selection.
+- **Do not use `lastSeenTimestampNs` (or any other timestamp field) to determine which stream to select or to infer whether the market is open.** Timestamps indicate when data was last recorded, not whether the market is currently active. Use the `marketStatus` field as the authoritative signal for market availability and stream selection. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 #### `lastSeenTimestampNs` is not guaranteed to be monotonic
 
-Do not assume `lastSeenTimestampNs` strictly increases from one report to the next. Use `marketStatus` to determine whether a market is open.
+Do not assume `lastSeenTimestampNs` strictly increases from one report to the next. Use `marketStatus` to determine whether a market is open, except on [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized for these streams and `marketStatus` should not be used.
 
 `lastSeenTimestampNs` is not guaranteed to be monotonic (that is, it does not always increase from one report to the next); the value can vary between reports. Reasons for this include:
 
