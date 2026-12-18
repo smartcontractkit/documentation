@@ -4510,13 +4510,13 @@ This documentation provides a detailed reference for the Data Streams SDK for Go
 
 ## Requirements
 
-- Go 1.22.4 or later
+- Go 1.24 or later
 - Valid Chainlink Data Streams credentials
 
 ## Installation
 
 ```go
-go get github.com/smartcontractkit/data-streams-sdk/go
+go get github.com/smartcontractkit/data-streams-sdk/go/v2
 ```
 
 ## streams
@@ -4524,7 +4524,7 @@ go get github.com/smartcontractkit/data-streams-sdk/go
 ### Import
 
 ```go
-import streams "github.com/smartcontractkit/data-streams-sdk/go"
+import streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
 ```
 
 ### Types
@@ -4770,7 +4770,7 @@ var ErrStreamClosed = fmt.Errorf("client: use of closed Stream")
 ### Import
 
 ```go
-import feed "github.com/smartcontractkit/data-streams-sdk/go/feed"
+import feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
 ```
 
 ### Types
@@ -4807,6 +4807,11 @@ type FeedVersion uint16
 - `FeedVersion8`: Version 8 schema
 - `FeedVersion9`: Version 9 schema
 - `FeedVersion10`: Version 10 schema
+- `FeedVersion11`: Version 11 schema
+- `FeedVersion12`: Version 12 schema
+- `FeedVersion13`: Version 13 schema
+
+`Version()` derives the schema from the first two bytes of the feed ID. Futures feeds report version 14 and decode with the `report/v14` package; the SDK does not define a separate `FeedVersion14` constant.
 
 #### `ID` [32]byte
 
@@ -4853,7 +4858,7 @@ type ID [32]byte
 ### Import
 
 ```go
-import report "github.com/smartcontractkit/data-streams-sdk/go/report"
+import report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
 ```
 
 ### Types
@@ -4864,7 +4869,8 @@ import report "github.com/smartcontractkit/data-streams-sdk/go/report"
 
 ```go
 type Data interface {
-    v1.Data | v2.Data | v3.Data | v4.Data | v5.Data | v6.Data | v7.Data | v8.Data | v9.Data | v10.Data
+    v1.Data | v2.Data | v3.Data | v4.Data | v5.Data | v6.Data | v7.Data | v8.Data | v9.Data | v10.Data |
+    v11.Data | v12.Data | v13.Data | v14.Data
     Schema() abi.Arguments
 }
 ```
@@ -4924,7 +4930,7 @@ streams.LogPrintf(
 
 ### Schema Versions
 
-The SDK supports multiple report schema versions (v1-v10), each optimized for different use cases:
+The SDK supports multiple report schema versions (v1–v13, plus v14 for Futures), each optimized for different use cases:
 
 - **v2**: Feed IDs starting with `0x0002`
 - **v3**: Feed IDs starting with `0x0003` (Crypto Streams)
@@ -4935,6 +4941,10 @@ The SDK supports multiple report schema versions (v1-v10), each optimized for di
 - **v8**: Feed IDs starting with `0x0008` (Non-OTC RWA)
 - **v9**: Feed IDs starting with `0x0009` (NAV Fund Data)
 - **v10**: Feed IDs starting with `0x000a` (Tokenized Equity)
+- **v11**: Feed IDs starting with `0x000b` (RWA Advanced)
+- **v12**: Feed IDs starting with `0x000c`
+- **v13**: Feed IDs starting with `0x000d`
+- **v14**: Feed IDs starting with `0x000e` (Futures)
 
 ### Common Fields
 
@@ -4952,7 +4962,7 @@ All report versions include standard metadata:
 Each version follows the same decoding pattern:
 
 ```go
-import v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+import v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
 
 report, err := report.Decode[v3.Data](fullReport)
 ```
@@ -5691,7 +5701,7 @@ The [Data Streams SDK for Rust](https://github.com/smartcontractkit/data-streams
 
 ## Requirements
 
-- Rust 1.70 or later
+- Rust 1.71 or later
 - Valid Data Streams API credentials
 
 ## Features
@@ -5709,8 +5719,8 @@ Add the SDK to your project by including it in your `Cargo.toml`:
 
 ```toml
 [dependencies]
-chainlink-data-streams-sdk = "1.0.3"
-chainlink-data-streams-report = "1.0.3"
+chainlink-data-streams-sdk = "1.4"
+chainlink-data-streams-report = "1.3"
 ```
 
 ### Feature Flags
@@ -5724,10 +5734,11 @@ The SDK provides several feature flags to customize its functionality:
 
 ## Report Types
 
-The Rust SDK supports multiple report formats, including **V3 (Crypto)** and **V8 (RWA)**. For the complete list of fields and their detailed descriptions, refer to the dedicated schema pages:
+The Rust SDK supports multiple report formats, including **V3 (Crypto)**, **V8 (RWA)**, and **V14 (Futures)**. For the complete list of fields and their detailed descriptions, refer to the dedicated schema pages:
 
 - [V3 (Cryptocurrency) Report Schema](/data-streams/reference/report-schema-v3)
 - [V8 (RWA) Report Schema](/data-streams/reference/report-schema-v8)
+- [V14 (Futures) Report Schema](/data-streams/reference/report-schema-v14)
 
 Below are basic code snippets for decoding these reports with the SDK:
 
@@ -6083,7 +6094,7 @@ The Data Streams SDK for accessing Chainlink Data Streams with real-time streami
 - **[Real-time streaming](#streaming)** via WebSocket connections
 - **[High Availability mode](#high-availability-mode)** with multiple connections and automatic failover
 - **Historical data access** via [REST API](#rest-api)
-- **[Automatic report decoding](#schema-auto-detection)** for all supported formats (V2, V3, V4, V5, V6, V7, V8, V9, V10)
+- **[Automatic report decoding](#schema-auto-detection)** for all supported formats (V2 through V14)
 - **[Metrics](#observability-logs--metrics)** for monitoring and observability
 - **Type-safe** with full TypeScript support
 - **Event-driven architecture** for complete developer control
@@ -6252,6 +6263,10 @@ The SDK automatically detects and decodes all report versions based on Feed ID p
 - **V8**: Feed IDs starting with `0x0008` (Non-OTC RWA)
 - **V9**: Feed IDs starting with `0x0009` (NAV Fund Data)
 - **V10**: Feed IDs starting with `0x000a` (Tokenized Equity)
+- **V11**: Feed IDs starting with `0x000b` (RWA Advanced)
+- **V12**: Feed IDs starting with `0x000c` (NAV Data + Next)
+- **V13**: Feed IDs starting with `0x000d` (Best Bid/Ask)
+- **V14**: Feed IDs starting with `0x000e` (Futures)
 
 ### Common Fields
 
@@ -6259,7 +6274,7 @@ All reports include standard metadata:
 
 ```typescript
 interface BaseFields {
-  version: "V2" | "V3" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10"
+  version: "V2" | "V3" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11" | "V12" | "V13" | "V14"
   nativeFee: bigint
   linkFee: bigint
   expiresAt: number
@@ -6282,6 +6297,10 @@ interface BaseFields {
 - **V8**: `midPrice: bigint, lastUpdateTimestamp: number, marketStatus: MarketStatus` - Non-OTC RWA data
 - **V9**: `navPerShare: bigint, navDate: number, aum: bigint, ripcord: number` - NAV fund data
 - **V10**: `price: bigint, lastUpdateTimestamp: number, marketStatus: MarketStatus, currentMultiplier: bigint, newMultiplier: bigint, activationDateTime: number, tokenizedPrice: bigint` - Tokenized equity data
+- **V11**: `mid: bigint, bid: bigint, ask: bigint, bidVolume: bigint, askVolume: bigint, lastTradedPrice: bigint, lastSeenTimestampNs: bigint, marketStatus: number` - RWA Advanced data
+- **V12**: `navPerShare: bigint, nextNavPerShare: bigint, navDate: number, ripcord: number` - NAV data with the next NAV
+- **V13**: `bestBid: bigint, bestAsk: bigint, bidVolume: number, askVolume: number, lastTradedPrice: bigint` - Best bid/ask data
+- **V14**: `midPrice: bigint, bidPrice: bigint, askPrice: bigint, expiryTime: bigint, firstDayOfNotice: bigint, lastSeenTimestampNs: bigint, marketStatus: number, contractMonth: number, goldmanRollPrice: bigint, currentBusinessDay: number, interpolatedGoldmanRollPrice: bigint` - Futures data
 
 For complete field definitions, see the [complete list of available reports and their schemas](/data-streams/reference/report-schema-overview).
 
@@ -6779,7 +6798,7 @@ These advanced fields enable protocols to implement more sophisticated risk mana
 
 The [Futures (v14)](/data-streams/reference/report-schema-v14) report schema provides price data for exchange-traded futures contracts. Each report includes consensus mid, bid, and ask prices (`midPrice`, `bidPrice`, `askPrice`), contract expiration (`expiryTime`), the first day of notice (`firstDayOfNotice`), the tracked contract month (`contractMonth`), market status (`marketStatus`), and a staleness measure (`lastSeenTimestampNs`).
 
-Because futures contracts expire, streams using this schema expose three **generic** feeds per instrument that always track the current front, second, and third contract. The schema also includes Goldman Roll price fields — `goldmanRollPrice`, `interpolatedGoldmanRollPrice`, and `currentBusinessDay` — for integrators who want a smoothed price instead of a hard cutover at contract expiration. See the [Futures](/data-streams/rwa-streams/futures) reference for rotation methodology and the [Futures (v14) reference](/data-streams/reference/report-schema-v14) for complete field specifications.
+Because futures contracts expire, streams using this schema expose **generic** feeds per instrument that track the current front and second contracts. A third feed is planned. The schema also includes Goldman Roll price fields — `goldmanRollPrice`, `interpolatedGoldmanRollPrice`, and `currentBusinessDay` — for integrators who want a smoothed price instead of a hard cutover at contract expiration. See the [Futures](/data-streams/rwa-streams/futures) reference for rotation methodology and the [Futures (v14) reference](/data-streams/reference/report-schema-v14) for complete field specifications.
 
 ## SmartData
 
@@ -7007,11 +7026,6 @@ Source: https://docs.chain.link/data-streams/reference/report-schema-v14
 > [sign-up guide](/data-streams/sign-up).
 
 Chainlink Data Streams that use the Futures (v14) schema adhere to the structure outlined below.
-
-> **NOTE: Beta**
->
-> Futures streams are in beta. To request access, contact
-> [chainlink_data_feeds@smartcontract.com](mailto:chainlink_data_feeds@smartcontract.com).
 
 ## Schema Fields
 
@@ -7635,7 +7649,7 @@ async function getPrice() {
 ##### Go
 
 ```go
-import "github.com/smartcontractkit/data-streams-sdk/go/feed"
+import "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
 
 func getPrice() (*big.Int, error) {
     report, err := client.GetLatestReport(REGULAR_HOURS)
@@ -8356,14 +8370,9 @@ For inquiries related to a data outage, contact Chainlink Labs at [data_support@
 # Futures
 Source: https://docs.chain.link/data-streams/rwa-streams/futures
 
-> **NOTE: Beta**
->
-> Futures streams are in beta. To request access, contact
-> [chainlink_data_feeds@smartcontract.com](mailto:chainlink_data_feeds@smartcontract.com).
-
 Futures streams provide price data for exchange-traded futures contracts. These streams enable onchain protocols to build markets around futures price exposure. Coverage currently includes US Oil, UK Oil, and Natural Gas. Additional commodities are planned.
 
-Because futures contracts expire, Data Streams uses **generic** feeds that track the active contract instead of publishing one feed per expiry. Each instrument currently has a single front feed, which tracks the nearest unexpired eligible contract. Additional feeds for later contracts are planned. See [Rotation methodology](#rotation-methodology) below.
+Because futures contracts expire, Data Streams uses **generic** feeds that track the active contract instead of publishing one feed per expiry. Each instrument currently has a front feed and a second feed. The front feed tracks the nearest unexpired eligible contract, and the second feed tracks the next eligible contract. A third feed is planned. See [Rotation methodology](#rotation-methodology) below.
 
 Developers are responsible for choosing the appropriate feed and ensuring that the operation and performance of their choice matches expectations. For more information, see the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance.
 
@@ -8389,19 +8398,17 @@ For the complete field list and definitions, see the [Futures (v14) schema](/dat
 
 > **NOTE: Feed availability**
 >
-> Only the front feed is currently available for each instrument. Additional feeds for later contracts are planned and
-> will be added to this table as they are released.
+> Each instrument has a front feed and a second feed on mainnet and testnet. A third feed is planned and will be added
+> to this table when it is released.
 
-The table below shows all available Futures streams.
+The table below shows all available Futures streams. Second feeds carry a `2` in the asset name (for example,
+`NY USOIL 2 / USD`); the front feed does not.
 
 ## Implementation
 
-> **CAUTION: In development**
+> **NOTE: Live example**
 >
-> Futures streams are still under active development. The fetch and decode examples below work against a live testnet
-> front feed. Only the front feed is currently available for each instrument. The guidance in [Example implementation
-> for full rollout](#example-implementation-for-full-rollout) shows how to consume later feeds once they are released,
-> and is subject to change.
+> The examples below run against a live testnet front feed.
 
 Futures streams are consumed like any other [Data Streams report](/data-streams/tutorials/go-sdk-fetch): you fetch the latest report for a feed ID and decode it with the SDK. The only difference is the report schema version, which is **v14** for futures streams.
 
@@ -8415,7 +8422,7 @@ The examples below fetch and decode a live `NY-UKOIL/USD` front feed from the te
 // Usage:
 //   export API_KEY="..."
 //   export API_SECRET="..."
-//   go run FuturesFetch.go 0x000eaf52614042ff33b2726b0d9c5db032fc816d4a215bd823d9385662afd57d
+//   go run FuturesFetch.go <FRONT_FEED_ID>
 package main
 
 import (
@@ -8506,7 +8513,7 @@ func main() {
 // Usage:
 //   export API_KEY="..."
 //   export USER_SECRET="..."
-//   npx tsx FuturesFetch.ts 0x000eaf52614042ff33b2726b0d9c5db032fc816d4a215bd823d9385662afd57d
+//   npx tsx FuturesFetch.ts <FRONT_FEED_ID>
 import { createClient, decodeReport, getReportVersion, formatReport, LogLevel } from "@chainlink/data-streams-sdk"
 import "dotenv/config"
 
@@ -8562,7 +8569,7 @@ main().catch((error) => {
 // Usage:
 //   export API_KEY="..."
 //   export API_SECRET="..."
-//   cargo run 0x000eaf52614042ff33b2726b0d9c5db032fc816d4a215bd823d9385662afd57d
+//   cargo run <FRONT_FEED_ID>
 use chainlink_data_streams_report::feed_id::ID;
 use chainlink_data_streams_report::report::{ decode_full_report, v14::ReportDataV14 };
 use chainlink_data_streams_sdk::client::Client;
@@ -8621,16 +8628,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 > **NOTE: SDK version**
 >
-> v14 support requires the latest Data Streams SDK. The Go SDK uses the v2 module
-> (`github.com/smartcontractkit/data-streams-sdk/go/v2`); the TypeScript and Rust SDKs auto-detect the report version
-> from the feed ID.
+> v14 support requires the latest Data Streams SDK: Go SDK v2.1.0 or later (the v2 module,
+> `github.com/smartcontractkit/data-streams-sdk/go/v2`), TypeScript SDK 2.0.0 or later, and Rust
+> `chainlink-data-streams-report` v1.3.0 with `chainlink-data-streams-sdk` v1.4.0 or later. The TypeScript and Rust SDKs
+> auto-detect the report version from the feed ID.
 
 ### Expected output
 
 Running any of the examples above against a live `NY-UKOIL/USD` front feed produces a decoded report similar to the following (values are illustrative and change with each report):
 
 ```text
-Decoded V14 Report for Stream ID 0x000eaf52614042ff33b2726b0d9c5db032fc816d4a215bd823d9385662afd57d:
+Decoded V14 Report for Stream ID 0x…:
 ------------------------------------------
 Valid From Timestamp  : 1792619840
 Observations Timestamp: 1792619840
@@ -8677,51 +8685,46 @@ Futures streams differ from spot streams in a few ways that affect how you consu
 - **Monitor `lastSeenTimestampNs` for staleness.** Futures are sourced from a single underlying provider per feed. If updates stop arriving, the price can go stale without an obvious price change. Pause trading or restrict liquidations when the timestamp lags your freshness threshold.
 - **Expect a price discontinuity at each roll.** When the front contract expires, the feed re-maps to the next contract, which can trade at a different price. Do not treat this step as a data error. If your application needs a smooth series, build it from the Goldman Roll fields (`goldmanRollPrice`, `interpolatedGoldmanRollPrice`) or construct your own off-chain.
 - **Do not hardcode contract-month spacing.** The gap between the contracts tracked by consecutive feeds varies by instrument (one month for energy, wider for precious metals). Read `contractMonth` from the report rather than assuming monthly spacing.
-- **Roll early if you are expiry-sensitive.** In the final days of a contract, liquidity migrates to the next contract while the front feed still tracks the expiring one, which can increase volatility. If your application is sensitive to this, roll ahead of expiry to a later feed when one is available.
+- **Roll early if you are expiry-sensitive.** In the final days of a contract, liquidity migrates to the next contract while the front feed still tracks the expiring one, which can increase volatility. If your application is sensitive to this, roll ahead of expiry to the second feed.
 
-### Example implementation for full rollout
+### Example: reading the front and second feeds
 
-> **NOTE: In development**
->
-> Only the front feed is currently available. The example below shows how to consume the front, second, and third feeds
-> once they are released, and is subject to change as the streams are finalized.
+Each instrument exposes a front feed that tracks the nearest unexpired eligible contract and a second feed that tracks the next one. Both share the same schema (v14) and differ only in which contract they currently reference. To consume the curve correctly:
 
-When the full set is released, each instrument will be exposed as three feeds that always track the front, second, and third eligible contracts. The three feeds share the same schema (v14) and differ only in which contract they currently reference. To consume the curve correctly:
+- **Read the cut from `contractMonth` and `expiryTime`.** The feed IDs are static and do not encode which cut a feed is. The feed with the nearest `expiryTime` is the front; the other is the second.
+- **The feeds cascade on the front contract's expiry.** When the front expires, the front feed takes over the second feed's contract, and the second feed picks up the next eligible contract. Your integration should not hardcode which contract a feed tracks; it should re-read `contractMonth`/`expiryTime` each report.
+- **Build your own roll strategy.** Data Streams does not impose one. You can hold the front feed to expiry, roll early to the second feed when liquidity migrates, or construct a continuous series off-chain.
 
-- **Read the cut from `contractMonth` and `expiryTime`.** The feed IDs are static and do not encode which cut a feed is. The feed with the nearest `expiryTime` is the front; the next two are the second and third.
-- **The three feeds will cascade on the front contract's expiry.** When the front expires, the front feed takes over the second feed's contract, the second takes over the third's, and the third picks up the next eligible contract. Your integration should not hardcode which contract a feed tracks; it should re-read `contractMonth`/`expiryTime` each report.
-- **Build your own roll strategy.** Data Streams does not impose one. You can hold the front feed to expiry, roll early to a later feed when liquidity migrates, or construct a continuous series off-chain.
-
-The example below fetches all three feeds for an instrument once they are available and prints which contract each currently tracks, so you can see the curve and detect a roll:
+The example below fetches both feeds for an instrument and prints which contract each currently tracks, so you can see the curve and detect a roll:
 
 #### Go
 
 ```go
-// Read the front, second, and third feeds for an instrument.
-// Replace the three feed IDs with the front/second/third feeds for your instrument once they are available.
-feedIDs := []feed.ID{frontID, secondID, thirdID}
+// Read the front and second feeds for an instrument.
+// Replace the two feed IDs with the front and second feeds for your instrument.
+feedIDs := []feed.ID{frontID, secondID}
 
 for _, id := range feedIDs {
     resp, err := client.GetLatestReport(ctx, id)
     if err != nil {
-        log.Fatalf("fetch %s: %v", id, err)
+        log.Fatalf("fetch %s: %v", id.String(), err)
     }
     decoded, err := report.Decode[v14.Data](resp.FullReport)
     if err != nil {
-        log.Fatalf("decode %s: %v", id, err)
+        log.Fatalf("decode %s: %v", id.String(), err)
     }
     d := decoded.Data
     fmt.Printf("%s -> contract month %d, expiry %d, mid %s\n",
-        id, d.ContractMonth, d.ExpiryTime.Unix(), d.MidPrice.String())
+        id.String(), d.ContractMonth, d.ExpiryTime.Unix(), d.MidPrice.String())
 }
 ```
 
 #### TypeScript
 
 ```typescript
-// Read the front, second, and third feeds for an instrument.
-// Replace the three feed IDs with the front/second/third feeds for your instrument once they are available.
-const feedIds = [frontId, secondId, thirdId]
+// Read the front and second feeds for an instrument.
+// Replace the two feed IDs with the front and second feeds for your instrument.
+const feedIds = [frontId, secondId]
 
 for (const id of feedIds) {
   const report = await client.getLatestReport(id)
@@ -8733,9 +8736,9 @@ for (const id of feedIds) {
 #### Rust
 
 ```rust
-// Read the front, second, and third feeds for an instrument.
-// Replace the three feed IDs with the front/second/third feeds for your instrument once they are available.
-let feed_ids = [front_id, second_id, third_id];
+// Read the front and second feeds for an instrument.
+// Replace the two feed IDs with the front and second feeds for your instrument.
+let feed_ids = [front_id, second_id];
 
 for id in feed_ids {
     let resp = client.get_latest_report(id).await?;
@@ -8755,7 +8758,7 @@ for id in feed_ids {
 
 ### Notes
 
-- **Prices are 18-decimal fixed-point integers.** `midPrice`, `bidPrice`, `askPrice`, `goldmanRollPrice`, and `interpolatedGoldmanRollPrice` are raw integers. Divide by `10^18` to get the human-readable price. In Go and Rust these are big-number types; call `.String()` to display them.
+- **Prices are 18-decimal fixed-point integers.** `midPrice`, `bidPrice`, `askPrice`, `goldmanRollPrice`, and `interpolatedGoldmanRollPrice` are raw integers. Divide by `10^18` to get the human-readable price. In Go these are `*big.Int` values; call `.String()`. In Rust they are `BigInt`, which implements `Display`, so `{}` formatting prints them.
 - **`interpolatedGoldmanRollPrice` is a smoothed Goldman Roll.** It applies the same 20% daily shift to the next contract, smoothed over the course of each business day, 5–9, of the month preceding delivery.
 - **`contractMonth` is validated to `1`–`12`.** The SDKs reject reports with an out-of-range month, so a successful decode guarantees a valid month.
 - **The feed ID encodes the schema version.** The TypeScript SDK's `getReportVersion` and the Go SDK's `feedID.Version()` derive the schema from the feed ID. Use the v14 decoder for futures feeds.
@@ -8766,7 +8769,7 @@ Futures streams currently cover US Oil, UK Oil, and Natural Gas. Additional comm
 
 ## Naming and price representation
 
-Feed names follow the instrument name as it appears in the available streams table (for example, "NY USOIL," "NY UK OIL," and "NatGas"). Naming may change as coverage expands.
+Feed names follow the instrument name as it appears in the available streams table (for example, "NY US OIL," "NY UK OIL," and "NatGas"; second feeds add a `2`, such as "NY USOIL 2 / USD"). Naming may change as coverage expands.
 
 Contract specifications such as contract size, tick size, and quotation units vary by contract and are outside the scope of these streams. If your application needs exact contract specifications, source them independently.
 
@@ -8774,33 +8777,32 @@ Contract specifications such as contract size, tick size, and quotation units va
 
 Unlike spot instruments, futures contracts have a finite life. For example, a given month's Natural Gas contract trades for a limited window and then expires. If Data Streams published a dedicated feed per contract, integrators would need to re-point their integration to a new feed every time a contract expired.
 
-To avoid this, each instrument is represented by static, non-expiring **generic feeds** that follow the near-term forward curve of eligible contracts. The front feed is available now. The second and third feeds are planned:
+To avoid this, each instrument is represented by static, non-expiring **generic feeds** that follow the near-term forward curve of eligible contracts. The front and second feeds are available now. A third feed is planned:
 
 | Generic feed    | Meaning                                                    | Availability |
 | --------------- | ---------------------------------------------------------- | ------------ |
 | **Front feed**  | Tracks the nearest unexpired eligible contract             | Available    |
-| **Second feed** | Tracks the next eligible contract after the front contract | Planned      |
+| **Second feed** | Tracks the next eligible contract after the front contract | Available    |
 | **Third feed**  | Tracks the eligible contract after that                    | Planned      |
 
-Once the full set is available, this design means:
+This design means:
 
 - **Zero maintenance.** Integrate the generic feeds once. You never need to re-point feed endpoints when a contract expires. The feeds re-map internally.
-- **Full visibility of the curve.** Because the front, second, and third contracts are exposed simultaneously, you retain full autonomy over your own rolling logic. You can roll positions on a fixed schedule ahead of expiry, or when liquidity migrates from the front contract to the next one. Data Streams does not impose a roll strategy.
+- **Full visibility of the curve.** Because the front and second contracts are exposed simultaneously, you retain full autonomy over your own rolling logic. You can roll positions on a fixed schedule ahead of expiry, or when liquidity migrates from the front contract to the next one. Data Streams does not impose a roll strategy.
 
 ### How the roll works
 
-When the front contract reaches its expiration, the front feed re-maps to the next eligible contract. Once the second and third feeds are available, all three will cascade forward together:
+When the front contract reaches its expiration, the feeds cascade forward together:
 
 - The **front feed** takes over the contract previously tracked by the second feed
-- The **second feed** takes over the contract previously tracked by the third feed
-- The **third feed** begins tracking the next eligible contract in that instrument's cycle
+- The **second feed** begins tracking the next eligible contract in that instrument's cycle
 
 A few properties of the roll are worth calling out explicitly:
 
 - **The roll is triggered by the front contract's expiration**, which the feed reports in `expiryTime`. Expiration conventions differ by instrument, so rolls for different instruments happen on different dates — there is no single "roll day" across all instruments.
 - **The switch happens after the underlying market's trading session closes** on the expiration date. For these commodities, that is often around 5:00 PM ET.
 - **The roll re-maps the feed.** At the moment of the roll, the front feed switches from quoting the expiring contract to quoting the next eligible contract. Because different contract months can trade at different prices, **expect a price discontinuity on the generic feed at each roll**. Feeds are not back-adjusted into a smooth continuous series. If your application needs a continuous series, construct it from the raw generic feeds on your end.
-- **Until expiration, the front feed continues to track the expiring contract**, even in its final days when liquidity has typically already migrated to the next contract. This is why later feeds are being added: so you can implement your own liquidity-based rolls ahead of expiry instead of holding the front contract to the end.
+- **Until expiration, the front feed continues to track the expiring contract**, even in its final days when liquidity has typically already migrated to the next contract. This is why the second feed exists: so you can implement your own liquidity-based rolls ahead of expiry instead of holding the front contract to the end.
 
 ### Contract eligibility varies by instrument
 
@@ -8827,15 +8829,14 @@ For example, with US Oil, before the September contract expires:
 | ----------- | ---------------- |
 | Front feed  | September        |
 | Second feed | October          |
-| Third feed  | November         |
 
-When the September contract expires, the front feed moves to October, the second feed moves to November, and the third feed begins tracking December. The front feed is available now; the second and third feeds are planned.
+When the September contract expires, the front feed moves to October and the second feed begins tracking November.
 
 ## Integration guidance
 
 - **Do not hardcode contract-month assumptions.** The spacing between the feeds available for an instrument varies by instrument: one month for energy, up to a few months for precious metals.
-- **Expect price steps at rolls.** A protocol using the front feed directly for margining or liquidation should either accept the step as economically correct (the front contract genuinely changed), roll early to a later feed when one is available, or build an adjusted continuous series off-chain from the raw generic feeds.
-- **Roll early to avoid volatility near expiry.** In the final days of a contract's life, trading volume typically migrates to the next contract while the front feed still tracks the expiring one. Thin liquidity in the expiring contract can increase price volatility, which may unexpectedly trigger perpetual trades, liquidations, or other price-sensitive logic. If your application is sensitive to this, consider rolling ahead of expiry to a later feed when one is available.
+- **Expect price steps at rolls.** A protocol using the front feed directly for margining or liquidation should either accept the step as economically correct (the front contract genuinely changed), roll early to the second feed, or build an adjusted continuous series off-chain from the raw generic feeds.
+- **Roll early to avoid volatility near expiry.** In the final days of a contract's life, trading volume typically migrates to the next contract while the front feed still tracks the expiring one. Thin liquidity in the expiring contract can increase price volatility, which may unexpectedly trigger perpetual trades, liquidations, or other price-sensitive logic. If your application is sensitive to this, consider rolling ahead of expiry to the second feed.
 - **Use the expirations reported in the feed.** Take `expiryTime` and `firstDayOfNotice` from the report as the operative values, including any holiday-adjusted dates reflected in the data.
 
 ## Trading hours
@@ -10589,7 +10590,7 @@ In this tutorial, you'll learn how to use the [Data Streams SDK](/data-streams/r
 ## Requirements
 
 - **Git**: Make sure you have Git installed. You can check your current version by running git --version in your terminal and download the latest version from the official [Git website](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git) if necessary.
-- **Go Version**: Make sure you have Go version 1.21 or higher. You can check your current version by running `go version` in your terminal and download the latest version from the official [Go website](https://go.dev/) if necessary.
+- **Go Version**: Make sure you have Go version 1.24 or higher. You can check your current version by running `go version` in your terminal and download the latest version from the official [Go website](https://go.dev/) if necessary.
 - **API Credentials**: Access to Data Streams requires API credentials. If you haven't already, [contact us](https://chain.link/contact?ref_id=datastreams) to request mainnet or testnet access.
 
 ## Tutorial
@@ -10614,7 +10615,7 @@ You'll start with the set up of your Go project, installing the SDK and pasting 
 3. Install the [Data Streams SDK](https://github.com/smartcontractkit/data-streams-sdk/tree/main/go):
 
    ```bash
-   go get github.com/smartcontractkit/data-streams-sdk/go
+   go get github.com/smartcontractkit/data-streams-sdk/go/v2
    ```
 
 ### Fetch and decode a report with a single stream
@@ -10636,11 +10637,11 @@ You'll start with the set up of your Go project, installing the SDK and pasting 
        "os"
        "time"
 
-       streams "github.com/smartcontractkit/data-streams-sdk/go"
-       feed "github.com/smartcontractkit/data-streams-sdk/go/feed"
-       report "github.com/smartcontractkit/data-streams-sdk/go/report"
+       streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
+       feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+       report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
        // NOTE: Use the report version (v3, v8, etc.) that matches your stream
-       v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+       v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
    )
 
    func main() {
@@ -10814,11 +10815,11 @@ You'll start with the set up of your Go project, installing the SDK and pasting 
        "os"
        "time"
 
-       streams "github.com/smartcontractkit/data-streams-sdk/go"
-       feed "github.com/smartcontractkit/data-streams-sdk/go/feed"
-       report "github.com/smartcontractkit/data-streams-sdk/go/report"
+       streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
+       feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+       report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
        // NOTE: Use the report version (v3, v8, etc.) that matches your stream
-       v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+       v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
    )
 
    func main() {
@@ -11035,13 +11036,13 @@ When working with different versions of [Data Stream reports](/data-streams/refe
    - For v3 schema (as used in this example):
 
      ```go
-     v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+     v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
      ```
 
    - For v8 schema:
 
      ```go
-     v8 "github.com/smartcontractkit/data-streams-sdk/go/report/v8"
+     v8 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v8"
      ```
 
 2. Update the decode function to use the correct schema version. Examples:
@@ -11231,7 +11232,7 @@ In this tutorial, you'll learn how to use the [Data Streams SDK](/data-streams/r
 ## Requirements
 
 - **Git**: Make sure you have Git installed. You can check your current version by running git --version in your terminal and download the latest version from the official [Git website](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git) if necessary.
-- **Go Version**: Make sure you have Go version 1.21 or higher. You can check your current version by running `go version` in your terminal and download the latest version from the official [Go website](https://go.dev/) if necessary.
+- **Go Version**: Make sure you have Go version 1.24 or higher. You can check your current version by running `go version` in your terminal and download the latest version from the official [Go website](https://go.dev/) if necessary.
 - **API Credentials**: Access to Data Streams requires API credentials. If you haven't already, [contact us](https://chain.link/contact?ref_id=datastreams) to request mainnet or testnet access.
 
 ## Tutorial
@@ -11256,7 +11257,7 @@ First, you'll set up a basic Go project, installing the SDK and pasting example 
 3. Install the Data Streams SDK:
 
    ```bash
-   go get github.com/smartcontractkit/data-streams-sdk/go
+   go get github.com/smartcontractkit/data-streams-sdk/go/v2
    ```
 
 ### Establish a WebSocket connection and listen for real-time reports
@@ -11278,11 +11279,11 @@ First, you'll set up a basic Go project, installing the SDK and pasting example 
       "os"
       "time"
 
-      streams "github.com/smartcontractkit/data-streams-sdk/go"
-      feed "github.com/smartcontractkit/data-streams-sdk/go/feed"
-      report "github.com/smartcontractkit/data-streams-sdk/go/report"
+      streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
+      feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+      report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
       // NOTE: Use the report version (v3, v8, etc.) that matches your stream
-      v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+      v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
     )
 
     func main() {
@@ -11607,13 +11608,13 @@ When working with different versions of [Data Stream reports](/data-streams/refe
    - For v3 schema (as used in this example):
 
      ```go
-     v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+     v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
      ```
 
    - For v8 schema:
 
      ```go
-     v8 "github.com/smartcontractkit/data-streams-sdk/go/report/v8"
+     v8 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v8"
      ```
 
 2. Update the decode function to use the correct schema version. Examples:
@@ -11730,8 +11731,8 @@ You'll start with the set up of your Rust project, installing the SDK and pastin
 
    ```toml
    [dependencies]
-   chainlink-data-streams-sdk = "1.0.3"
-   chainlink-data-streams-report = "1.0.3"
+   chainlink-data-streams-sdk = "1.4"
+   chainlink-data-streams-report = "1.3"
    tokio = { version = "1.4", features = ["full"] }
    hex = "0.4"
    ```
@@ -12051,8 +12052,8 @@ In this tutorial, you'll learn how to use the [Data Streams SDK](/data-streams/r
 
    ```toml
    [dependencies]
-   chainlink-data-streams-sdk = "1.0.3"
-   chainlink-data-streams-report = "1.0.3"
+   chainlink-data-streams-sdk = "1.4"
+   chainlink-data-streams-report = "1.3"
    tokio = { version = "1.4", features = ["full"] }
    hex = "0.4"
    tracing = "0.1"
@@ -12933,7 +12934,7 @@ In your program's manifest file (`programs/example_verify/Cargo.toml`), add the 
 [dependencies]
 anchor-lang = "0.31.0"
 chainlink_solana_data_streams = { git = "https://github.com/smartcontractkit/chainlink-data-streams-solana" }
-chainlink-data-streams-report = "1.0.3"
+chainlink-data-streams-report = "1.3"
 ```
 
 #### 4. Write the program
@@ -15059,7 +15060,7 @@ You'll start with the set up of your TypeScript project, installing the SDK and 
 3. Install the TypeScript SDK and other required packages:
 
    ```bash
-    npm install @chainlink/data-streams-sdk dotenv
+    npm install @chainlink/data-streams-sdk@^2.0.0 dotenv
     npm install -D tsx
    ```
 
@@ -15550,7 +15551,7 @@ First, you'll set up a basic TypeScript project, installing the SDK and pasting 
 3. Install the TypeScript SDK and other required packages:
 
    ```bash
-    npm install @chainlink/data-streams-sdk dotenv
+    npm install @chainlink/data-streams-sdk@^2.0.0 dotenv
     npm install -D tsx
    ```
 
