@@ -94,10 +94,11 @@ async function fetchMarkdown(request: Request, url: URL, markdownPathname: strin
 }
 
 function htmlResponse(pathname: string, alternatePath: string): Response {
-  // Sunset pages keep their URL but are left out of Markdown output.
-  const headers: Record<string, string> = isSunsetDocsPath(pathname)
-    ? { "X-Robots-Tag": "noindex, follow" }
-    : { Link: `<${alternatePath}>; rel="alternate"; type="text/markdown"` }
+  // Sunset pages keep their URL and stay noindex, but still advertise the deprecation Markdown.
+  const headers: Record<string, string> = {
+    Link: `<${alternatePath}>; rel="alternate"; type="text/markdown"`,
+    ...(isSunsetDocsPath(pathname) ? { "X-Robots-Tag": "noindex, follow" } : {}),
+  }
   return next({ headers })
 }
 
