@@ -32,6 +32,29 @@ Chainlink VRF v2.5 includes [all the same key benefits as VRF v2](https://blog.c
 - The option to pay for requests in either LINK or native tokens
 - New, flexible request format in `requestRandomWords` to make any future upgrades easier
 
+## Package versions
+
+`@chainlink/contracts` 2.0.0 is the current `latest` release on npm. It changes the package in two ways that affect the imports in this guide:
+
+- VRF v1 and VRF v2 were removed from the package. Only VRF v2.5 remains.
+- VRF v2.5 moved out of the `dev/` folder. Contracts now live at `vrf/` instead of `vrf/dev/`.
+
+The examples in this guide use the 2.0.0 layout:
+
+```solidity
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
+```
+
+If your project is pinned to `@chainlink/contracts` 1.1.1–1.5.0, keep the `dev/` segment:
+
+```solidity
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+```
+
+To stay on the old layout, pin the package explicitly with `npm install @chainlink/contracts@1.5.0`. Contract names, structs, and callback signatures are identical in both layouts, so only the import paths change.
+
 ## Code changes
 
 VRF v2.5 introduces a new request format and the `setCoordinator` function. See the [full migration walkthrough](#migration-walkthrough) or the code example for more details.
@@ -121,9 +144,9 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 <Fragment slot="tab.1">Subscription</Fragment>
 <Fragment slot="tab.2">Direct funding</Fragment>
 <Fragment slot="panel.1">
-1. Import the [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol) contract and remove the v2 `VRFConsumerBaseV2` import.
+1. Import the [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol) contract and remove the v2 `VRFConsumerBaseV2` import.
 
-1.  Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
+1.  Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
 
 1.  Add a `VRFConsumerBaseV2Plus` constructor, passing in the VRF coordinator address for the network you're using.
 
@@ -179,7 +202,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 </Fragment>
 <Fragment slot="panel.2">
 
-1.  Import the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v2 `VRFV2WrapperConsumerBase` import.
+1.  Import the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v2 `VRFV2WrapperConsumerBase` import.
 
 1.  Add a `VRFV2PlusWrapperConsumerBase` constructor, passing in the VRF wrapper address for the network you're using. Unlike in V2, you don't have to pass the LINK token address to the constructor.
 
@@ -229,7 +252,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 1.  The V2.5 `requestRandomness` and `requestRandomnessPayInNative` functions both return a tuple: `(uint256 requestId, uint256 requestPrice)`. Adjust your `requestRandomWords` function or any other functions in your code where you call the V2.5 wrapper's `requestRandomness` or `requestRandomnessPayInNative` functions.
 
-1.  Make sure your contract has a withdraw function for both native tokens and LINK. Both are included in the [direct funding example code](#direct-funding-example-code) and the [`VRFV2PlusWrapperConsumerExample`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/testhelpers/VRFV2PlusWrapperConsumerExample.sol) contract.
+1.  Make sure your contract has a withdraw function for both native tokens and LINK. Both are included in the [direct funding example code](#direct-funding-example-code) and the [`VRFV2PlusWrapperConsumerExample`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/testhelpers/VRFV2PlusWrapperConsumerExample.sol) contract.
 
 </Fragment>
 </TabsContent>
@@ -259,8 +282,8 @@ Compare the major changes between V2.5 and V2:
 pragma solidity 0.8.19;
 
 ///// UPDATE IMPORTS TO V2.5 /////
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 ...
 
@@ -427,9 +450,9 @@ pragma solidity 0.8.20;
 
 ///// UPDATE IMPORTS TO V2.5 /////
 import {ConfirmedOwner} from "@chainlink/contracts/src/v0.8/shared/access/ConfirmedOwner.sol";
-import {VRFV2PlusWrapperConsumerBase} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol";
+import {VRFV2PlusWrapperConsumerBase} from "@chainlink/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol";
 import {LinkTokenInterface} from "@chainlink/contracts/src/v0.8/shared/interfaces/LinkTokenInterface.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 /**
  * THIS IS AN EXAMPLE CONTRACT THAT USES HARDCODED VALUES FOR CLARITY.
