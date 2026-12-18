@@ -12,6 +12,7 @@ import type { AstroIntegration, RehypePlugins } from "astro"
 import { unified } from "@astrojs/markdown-remark"
 import yaml from "@rollup/plugin-yaml"
 import { fileURLToPath } from "node:url"
+import path from "node:path"
 import { siteRedirects } from "./src/config/redirects/redirects"
 import trailingSlashMiddleware from "./src/integrations/trailing-slash-middleware"
 import tailwindcss from "tailwindcss"
@@ -35,8 +36,27 @@ const redirectSources = new Set(Object.keys(siteRedirects))
 // Only the actual content pages (-go, -ts) are indexed
 const canonicalUrlsWithLanguageVariants = extractCanonicalUrlsWithLanguageVariants()
 
+const repoRoot = fileURLToPath(new URL(".", import.meta.url))
+
 // Preact files (`@jsxImportSource preact` pragma) and the barrels that only re-export them; everything else is React
-const preactModules = preactModulesMatcher(fileURLToPath(new URL(".", import.meta.url)))
+const preactModules = preactModulesMatcher(repoRoot)
+
+// Caches live in `.cache` (gitignored) instead of `node_modules` so checkouts that
+// share `node_modules` (git worktrees symlinked to the primary checkout) do not share
+// or clobber each other's optimized dependencies and build caches.
+const CACHE_DIR = "./.cache"
+
+// A dev server started from the primary checkout should not watch the worktrees
+// nested underneath it. A server running from a worktree still watches everything
+// except generated directories.
+const worktreesDir = path.resolve(repoRoot, ".worktrees")
+const servingFromWorktree = repoRoot.startsWith(worktreesDir + path.sep)
+const watchIgnored = [
+  "**/.cache/**",
+  "**/.astro/**",
+  "**/dist/**",
+  ...(servingFromWorktree ? [] : ["**/.worktrees/**"]),
+]
 
 /** Dev-only gallery: injected only under `astro dev`, so builds never see it. */
 const devOnlyComponentGallery: AstroIntegration = {
@@ -53,6 +73,8 @@ const devOnlyComponentGallery: AstroIntegration = {
 // https://astro.build/config
 export default defineConfig({
   site: "https://docs.chain.link",
+  // Keep Astro's build cache next to Vite's, outside node_modules (see CACHE_DIR).
+  cacheDir: `${CACHE_DIR}/astro`,
   trailingSlash: "never",
   // Prefetch internal links so client-side navigations (ClientRouter) feel instant.
   // "hover" (not "viewport") avoids prefetching the hundreds of links in the docs sidebar at once.
@@ -165,6 +187,12 @@ export default defineConfig({
   adapter: vercel(),
   vite: {
     plugins: [yaml()],
+    cacheDir: `${CACHE_DIR}/vite`,
+    server: {
+      watch: {
+        ignored: watchIgnored,
+      },
+    },
     define: {
       // Markdown can change when shared build inputs change, including snippets and network data.
       "import.meta.env.MARKDOWN_BUILD_DATE": JSON.stringify(new Date().toUTCString()),

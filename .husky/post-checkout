@@ -1,0 +1,38 @@
+#!/bin/sh
+# Runs automatically after `git worktree add` (and branch checkouts).
+# Makes a new worktree usable without any setup step by linking the primary
+# checkout's node_modules and env files into it.
+set -e
+
+# Match husky's runtime bypass (HUSKY=0).
+if [ "${HUSKY:-}" = "0" ]; then
+  exit 0
+fi
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+common_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+primary_root=$(dirname "$common_dir")
+
+# The primary checkout already has its own local files.
+if [ "$root" = "$primary_root" ]; then
+  exit 0
+fi
+
+# Dependencies are already linked or installed in this checkout.
+if [ -e node_modules ] || [ -L node_modules ]; then
+  exit 0
+fi
+
+if [ -d "$primary_root/node_modules" ]; then
+  ln -s "$primary_root/node_modules" node_modules
+  echo "worktree: linked node_modules -> $primary_root/node_modules"
+fi
+
+for file in .env .env.local; do
+  if [ -f "$primary_root/$file" ] && [ ! -e "$file" ] && [ ! -L "$file" ]; then
+    ln -s "$primary_root/$file" "$file"
+    echo "worktree: linked $file -> $primary_root/$file"
+  fi
+done
