@@ -34,6 +34,7 @@ describe("resolveCcipVersionSwitchUrl", () => {
     ["/ccip/evm/service-limits", "ccip/v1/evm/service-limits"],
     ["/ccip/evm/concepts/cross-chain-token/rate-limits/overview", "ccip/v1/concepts/rate-limit-management/overview"],
     ["/ccip/evm/tools-resources/token-manager", "ccip/v1/evm/tools-resources/token-manager"],
+    ["/ccip/evm/tutorials/token-manager", "ccip/v1/evm/tutorials/token-manager"],
   ])("EVM %s (v2) ↔ /%s (v1)", (v2Path, v1Url) => {
     expect(resolveCcipVersionSwitchUrl(v2Path, "evm", "v2.0", "v1.6")).toBe(v1Url)
     expect(resolveCcipVersionSwitchUrl(`/${v1Url}`, "evm", "v1.6", "v2.0")).toBe(v2Path.slice(1))

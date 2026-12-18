@@ -567,11 +567,11 @@ export const CCIP_SIDEBAR_CONTENT: SectionEntry[] = [
             chainTypes: ["evm"],
             pageId: "migrate-v1-v2-lock-mint",
           },
-          // {
-          //   title: "Additional CCT tutorials",
-          //   type: "separator",
-          //   chainTypes: ["evm"],
-          // },
+          {
+            title: "Additional CCT tutorials",
+            type: "separator",
+            chainTypes: ["evm"],
+          },
           // {
           //   title: "Configure Additional Networks",
           //   url: "ccip/evm/tutorials/cross-chain-tokens/configure-additional-networks-hardhat",
@@ -579,13 +579,12 @@ export const CCIP_SIDEBAR_CONTENT: SectionEntry[] = [
           //   chainTypes: ["evm"],
           //   pageId: "configure-additional-networks",
           // },
-          // {
-          //   title: "Manage Tokens with Token Manager",
-          //   url: "ccip/evm/tutorials/token-manager",
-          //   highlightAsCurrent: ["ccip/evm/tutorials/token-manager"],
-          //   chainTypes: ["evm"],
-          //   pageId: "manage-tokens-token-manager",
-          // },
+          {
+            title: "Using the Token Manager",
+            url: "ccip/evm/tutorials/token-manager",
+            chainTypes: ["evm"],
+            pageId: "manage-tokens-token-manager",
+          },
         ],
       },
       {
