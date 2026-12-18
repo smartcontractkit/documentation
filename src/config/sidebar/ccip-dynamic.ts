@@ -866,6 +866,12 @@ export const CCIP_SIDEBAR_CONTENT: SectionEntry[] = [
         chainTypes: ["evm"],
       },
       {
+        title: "Token Manager",
+        url: "ccip/evm/tools-resources/token-manager",
+        pageId: "ui-token-manager",
+        chainTypes: ["evm"],
+      },
+      {
         title: "REST API",
         url: "https://docs.chain.link/ccip/tools/api/",
         pageId: "rest-api",
