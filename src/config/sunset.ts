@@ -125,13 +125,17 @@ export const SUNSET_EXACT_PATHS = [
  * The demo app and lootbox still call VRF v2. Their subscription steps stay on v2.
  */
 export const SUNSET_QUICKSTART_SLUGS = [
+  "automated-portfolio-manager",
   "automation-station",
+  "batch-reveal",
   "chainlink-demo-app",
   "dynamic-metadata",
   "eth-balance-monitor",
   "functions-demo-app",
+  "giveaway",
   "time-based-upkeep",
   "vrf-enabled-lootbox-pack",
+  "vrf-subscription-monitor",
 ] as const
 
 const SUNSET_SIDEBAR_SECTION_SET = new Set<string>(SUNSET_SIDEBAR_SECTIONS)

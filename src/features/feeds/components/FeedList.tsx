@@ -51,6 +51,7 @@ import {
   getFeedTypeFlags,
 } from "../types.ts"
 import { updateUrlClean } from "./urlStateHelpers.ts"
+import { isFuturesCutFilterValue, type FuturesCutFilterValue } from "../utils/futuresCut.ts"
 
 export type { DataFeedType } from "../types.ts"
 
@@ -90,6 +91,12 @@ const feedTypeFilterOptions: FilterOption<StreamsRwaFeedTypeValue>[] = [
   { label: "Equity Streams", value: "equities" },
   { label: "Forex Streams", value: "forex" },
   { label: "Futures Streams", value: "futures" },
+]
+
+const futuresCutFilterOptions: FilterOption<FuturesCutFilterValue>[] = [
+  { label: "All", value: "all" },
+  { label: "Front feed", value: "front" },
+  { label: "Second feed", value: "second" },
 ]
 
 const marketHoursFilterOptions: FilterOption<MarketHoursFilterValue>[] = [
@@ -410,6 +417,23 @@ export const FeedList = ({
   const setTestnetStreamCategoryFilter = (next: StreamsRwaFeedTypeValue) => {
     setTestnetStreamCategoryFilterParam(next === "all" ? [] : next)
   }
+
+  const [futuresCutFilterParam, setFuturesCutFilterParam] = useQueryString("cut")
+  const futuresCutFilter: FuturesCutFilterValue = isFuturesCutFilterValue(futuresCutFilterParam)
+    ? futuresCutFilterParam
+    : "all"
+  const setFuturesCutFilter = (next: FuturesCutFilterValue) => {
+    setFuturesCutFilterParam(next === "all" ? [] : next)
+  }
+  const [testnetCutFilterParam, setTestnetCutFilterParam] = useQueryString("testnetCut")
+  const testnetCutFilter: FuturesCutFilterValue = isFuturesCutFilterValue(testnetCutFilterParam)
+    ? testnetCutFilterParam
+    : "all"
+  const setTestnetCutFilter = (next: FuturesCutFilterValue) => {
+    setTestnetCutFilterParam(next === "all" ? [] : next)
+  }
+  const isMainnetFuturesView = Boolean(forceFuturesOnly) || streamCategoryFilter === "futures"
+  const isTestnetFuturesView = Boolean(forceFuturesOnly) || testnetStreamCategoryFilter === "futures"
 
   // Checkbox states backed by URL params
   const [showDetailsParam, setShowDetailsParam] = useQueryString("showDetails")
@@ -962,6 +986,8 @@ export const FeedList = ({
     setTestnetCurrentPage("")
     setShowOnlyMVRFeeds(false)
     setShowOnlyMVRFeedsTestnet(false)
+    setFuturesCutFilter("all")
+    setTestnetCutFilter("all")
 
     // Update URL with clean params
     const params = new URLSearchParams(window.location.search)
@@ -1623,6 +1649,21 @@ export const FeedList = ({
                     </div>
                   </>
                 )}
+                {dataFeedType === "streamsRwa" && isMainnetFuturesView && (
+                  <FilterDropdown
+                    isOpen={openDropdownId === "main-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("main-futures-cut", isOpen)}
+                    onClose={closeAllDropdowns}
+                    label="Filter cut"
+                    options={futuresCutFilterOptions}
+                    value={futuresCutFilter}
+                    groupId="futures-cut-main"
+                    onSelect={(next) => {
+                      setFuturesCutFilter(next)
+                      setCurrentPage("1")
+                    }}
+                  />
+                )}
                 {dataFeedType === "streamsRwa" && (
                   <>
                     {!force24x5Only &&
@@ -1714,6 +1755,7 @@ export const FeedList = ({
                       rwaSchemaFilter !== "all" ||
                       cryptoSchemaFilter !== "all" ||
                       (!forceStreamCategoryFilter && streamCategoryFilter !== "all") ||
+                      futuresCutFilter !== "all" ||
                       marketHoursFilter !== "all") && (
                       <button
                         type="button"
@@ -1727,6 +1769,7 @@ export const FeedList = ({
                           setMarketHoursFilter("all")
                           setTradingHoursFilter("all")
                           setTwentyFourSevenFilter("all")
+                          setFuturesCutFilter("all")
                           setCurrentPage("1")
                           const inputElement = document.getElementById("search") as HTMLInputElement
                           if (inputElement) {
@@ -1777,6 +1820,7 @@ export const FeedList = ({
                   rwaSchemaFilter={rwaSchemaFilter}
                   cryptoSchemaFilter={cryptoSchemaFilter}
                   streamCategoryFilter={streamCategoryFilter}
+                  futuresCutFilter={isMainnetFuturesView ? futuresCutFilter : undefined}
                   show24x5Feeds={show24x5Feeds}
                   show247Streams={show247Streams}
                   show247USEquities={show247USEquities}
@@ -1847,6 +1891,21 @@ export const FeedList = ({
                       </label>
                     </div>
                   </>
+                )}
+                {dataFeedType === "streamsRwa" && isTestnetFuturesView && (
+                  <FilterDropdown
+                    isOpen={openDropdownId === "test-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("test-futures-cut", isOpen)}
+                    onClose={closeAllDropdowns}
+                    label="Filter cut"
+                    options={futuresCutFilterOptions}
+                    value={testnetCutFilter}
+                    groupId="futures-cut-testnet"
+                    onSelect={(next) => {
+                      setTestnetCutFilter(next)
+                      setTestnetCurrentPage("1")
+                    }}
+                  />
                 )}
                 {dataFeedType === "streamsRwa" && (
                   <>
@@ -1939,6 +1998,7 @@ export const FeedList = ({
                       testnetRwaSchemaFilter !== "all" ||
                       testnetCryptoSchemaFilter !== "all" ||
                       (!forceStreamCategoryFilter && testnetStreamCategoryFilter !== "all") ||
+                      testnetCutFilter !== "all" ||
                       testnetMarketHoursFilter !== "all") && (
                       <button
                         type="button"
@@ -1952,6 +2012,7 @@ export const FeedList = ({
                           setTestnetMarketHoursFilter("all")
                           setTestnetTradingHoursFilter("all")
                           setTestnetTwentyFourSevenFilter("all")
+                          setTestnetCutFilter("all")
                           setTestnetCurrentPage("1")
                           const inputElement = document.getElementById("testnetSearch") as HTMLInputElement
                           if (inputElement) {
@@ -2004,6 +2065,7 @@ export const FeedList = ({
                   rwaSchemaFilter={testnetRwaSchemaFilter}
                   cryptoSchemaFilter={testnetCryptoSchemaFilter}
                   streamCategoryFilter={testnetStreamCategoryFilter}
+                  futuresCutFilter={isTestnetFuturesView ? testnetCutFilter : undefined}
                   show24x5Feeds={show24x5FeedsTestnet}
                   show247Streams={show247StreamsTestnet}
                   show247USEquities={show247USEquitiesTestnet}

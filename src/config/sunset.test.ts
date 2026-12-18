@@ -24,8 +24,12 @@ describe("sunset docs paths", () => {
     "/chainlink-nodes/job-specs/direct-request-get-uint256",
     "/chainlink-nodes/job-specs/multi-word-job",
     "https://docs.chain.link/chainlink-nodes/job-specs/direct-request-existing-job",
+    "/quickstarts/automated-portfolio-manager",
+    "/quickstarts/batch-reveal",
     "/quickstarts/chainlink-demo-app",
+    "/quickstarts/giveaway",
     "/quickstarts/vrf-enabled-lootbox-pack",
+    "/quickstarts/vrf-subscription-monitor",
     "/vrf/v1",
     "/vrf/v1/introduction",
     "/vrf/v2",
@@ -76,8 +80,12 @@ describe("sunset docs paths", () => {
     expect(isSunsetContentFile("/repo/src/content/vrf/index.mdx")).toBe(false)
     expect(isSunsetContentFile("/repo/src/content/quickstarts/circuit-breaker.mdx")).toBe(false)
     expect(isSunsetContentFile("/repo/src/content/quickstarts/vrf-mystery-box.mdx")).toBe(false)
+    expect(isSunsetContentFile("/repo/src/content/quickstarts/automated-portfolio-manager.mdx")).toBe(true)
+    expect(isSunsetContentFile("/repo/src/content/quickstarts/batch-reveal.mdx")).toBe(true)
     expect(isSunsetContentFile("/repo/src/content/quickstarts/chainlink-demo-app.mdx")).toBe(true)
+    expect(isSunsetContentFile("/repo/src/content/quickstarts/giveaway.mdx")).toBe(true)
     expect(isSunsetContentFile("/repo/src/content/quickstarts/vrf-enabled-lootbox-pack.mdx")).toBe(true)
+    expect(isSunsetContentFile("/repo/src/content/quickstarts/vrf-subscription-monitor.mdx")).toBe(true)
     expect(isSunsetContentFile("/repo/src/content/chainlink-nodes/oracle-jobs/all-jobs.mdx")).toBe(false)
     expect(isSunsetContentFile("/repo/src/content/chainlink-nodes/oracle-jobs/jobs.mdx")).toBe(false)
   })

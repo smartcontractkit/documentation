@@ -3,7 +3,7 @@
 // Usage:
 //   export API_KEY="..."
 //   export API_SECRET="..."
-//   go run FuturesFetch.go 0x000eaf52614042ff33b2726b0d9c5db032fc816d4a215bd823d9385662afd57d
+//   go run FuturesFetch.go <FRONT_FEED_ID>
 package main
 
 import (
