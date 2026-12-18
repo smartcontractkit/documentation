@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto"
 import type { APIRoute } from "astro"
 import { textPlainHeaders } from "@lib/api/cacheHeaders.js"
-import { buildMarkdownArtifact, normalizeMarkdownPath } from "@lib/markdown/buildMarkdownArtifact.js"
+import {
+  buildMarkdownArtifact,
+  markdownPageExists,
+  normalizeMarkdownPath,
+} from "@lib/markdown/buildMarkdownArtifact.js"
 import { MARKDOWN_FALLBACK_HEADER, MARKDOWN_FALLBACK_PARAM } from "@lib/markdown/negotiateMarkdown.js"
 import { toContentEntryId } from "@lib/ccip/contentPathMapping.js"
 import { LATEST_CCIP_CONTENT_DIR } from "@config/ccipVersions.js"
@@ -28,27 +32,50 @@ function isNotModified(request: Request, etag: string): boolean {
 const isCcipPath = (p: string) => p === "ccip" || p.startsWith("ccip/")
 const trimSlashes = (p: string) => p.replace(/^\/+/, "").replace(/\/+$/, "")
 
-// CCIP pages built from data, with no markdown version: a .md redirect to one of them goes to its HTML page.
-const HTML_ONLY_CCIP_PAGES = new Set(["ccip/directory/mainnet", "ccip/directory/testnet"])
-
-// The site's CCIP redirects, so moved pages such as today's production URLs keep resolving:
-// internal targets get their .md, absolute URLs and targets with a query or hash are used as-is.
-const CCIP_MARKDOWN_REDIRECTS = new Map<string, string>()
-for (const [source, destination] of Object.entries(REDIRECTS)) {
-  const from = trimSlashes(source)
-  if (!isCcipPath(from)) continue
-  if (/^https?:\/\//.test(destination) || /[?#]/.test(destination)) {
-    CCIP_MARKDOWN_REDIRECTS.set(from, destination)
-    continue
-  }
-  const to = trimSlashes(destination.split(/[?#]/)[0])
-  if (to && to !== from) CCIP_MARKDOWN_REDIRECTS.set(from, HTML_ONLY_CCIP_PAGES.has(to) ? `/${to}` : `/${to}.md`)
-}
+// Every site redirect, so a retired URL's .md variant 301s like its HTML page does.
+const SITE_REDIRECTS = new Map(
+  Object.entries(REDIRECTS).map(([source, destination]) => [trimSlashes(source), destination])
+)
 
 export const prerender = false
 
-function plainNotFound(): Response {
-  return new Response("Page not found.", { status: 404 })
+const LLMS_INDEX_URL = "https://docs.chain.link/llms.txt"
+
+/** A 404 keeps its status and explains where to go next, so an agent does not guess or give up. */
+function markdownNotFound(closestMatches: string[]): Response {
+  const body = [
+    "# Page not found",
+    "",
+    "This page was removed or moved.",
+    "",
+    `- Index of all pages: ${LLMS_INDEX_URL}`,
+    ...(closestMatches.length ? [`- Closest matches: ${closestMatches.join(", ")}`] : []),
+    "",
+  ].join("\n")
+  return new Response(body, {
+    status: 404,
+    headers: { ...markdownHeaders, "X-Robots-Tag": "noindex, follow" },
+  })
+}
+
+/** Ancestors of the requested path that still have a Markdown page, nearest first. */
+async function closestMarkdownMatches(requestPath: string): Promise<string[]> {
+  const segments = requestPath.split("/")
+  const matches: string[] = []
+  for (let end = segments.length - 1; end > 0 && matches.length < 3; end--) {
+    const candidate = segments.slice(0, end).join("/")
+    const lookup = isCcipPath(candidate) ? `ccip/${toContentEntryId(candidate.replace(/^ccip\/?/, ""))}` : candidate
+    if (await markdownPageExists(lookup)) matches.push(`/${candidate}`)
+  }
+  return matches
+}
+
+/** The .md URL for a redirect target, or the HTML URL when the target has no Markdown page. */
+async function markdownRedirectLocation(destination: string): Promise<string> {
+  if (/^https?:\/\//.test(destination) || /[?#]/.test(destination)) return destination
+  const to = trimSlashes(destination)
+  const lookup = isCcipPath(to) ? `ccip/${toContentEntryId(to.replace(/^ccip\/?/, ""))}` : to
+  return (await markdownPageExists(lookup)) ? `/${to}.md` : `/${to}`
 }
 
 function wantsHtmlFallback(request: Request, url: URL): boolean {
@@ -77,6 +104,10 @@ async function htmlFallback(request: Request, htmlPath: string): Promise<Respons
 
   try {
     const htmlResponse = await fetch(htmlUrl, { headers, redirect: "manual", signal: AbortSignal.timeout(20000) })
+    // The page is missing too: answer with the Markdown 404 body instead of the HTML not-found page.
+    if (htmlResponse.status === 404) {
+      return markdownNotFound(await closestMarkdownMatches(htmlPath.replace(/^\//, "")))
+    }
     const outHeaders = new Headers(htmlResponse.headers)
     // The HTML pass adds a Link to the .md URL. That file is the one we just missed.
     outHeaders.delete("link")
@@ -98,7 +129,7 @@ export const GET: APIRoute = async ({ params, request }) => {
   const lang = url.searchParams.get("lang") || undefined
   const productContext = url.searchParams.get("parent") || undefined
 
-  const notFound = () => (fallback ? htmlFallback(request, htmlPathForMarkdown(params.path)) : plainNotFound())
+  const notFound = () => (fallback ? htmlFallback(request, htmlPathForMarkdown(params.path)) : markdownNotFound([]))
 
   const requestPath = normalizeMarkdownPath(params.path)
   if (!requestPath) return notFound()
@@ -115,20 +146,21 @@ export const GET: APIRoute = async ({ params, request }) => {
 
   const artifact = await buildMarkdownArtifact(lookupPath, { lang, productContext })
   if (!artifact) {
-    // A moved CCIP page 301s like its HTML page does.
-    const redirectTarget = CCIP_MARKDOWN_REDIRECTS.get(requestPath)
+    // A retired URL 301s like its HTML page does, so an agent's stale link lands on the current page.
+    const redirectTarget = SITE_REDIRECTS.get(requestPath)
     if (redirectTarget) {
+      const location = await markdownRedirectLocation(redirectTarget)
       // Only a .md target takes the request's query (?lang, ?parent). Any other target is an HTML page.
-      const keepsQuery = redirectTarget.endsWith(".md")
+      const keepsQuery = location.endsWith(".md")
       return new Response(null, {
         status: 301,
         headers: {
           ...markdownHeaders,
-          Location: keepsQuery ? `${redirectTarget}${url.search}` : redirectTarget,
+          Location: keepsQuery ? `${location}${url.search}` : location,
         },
       })
     }
-    return notFound()
+    return fallback ? notFound() : markdownNotFound(await closestMarkdownMatches(requestPath))
   }
 
   const etag = `"${createHash("sha256").update(artifact.markdown).digest("hex")}"`

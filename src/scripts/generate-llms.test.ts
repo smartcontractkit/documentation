@@ -267,6 +267,29 @@ describe("solution CLI exports", () => {
     }
   })
 
+  test("fails validation on a dead .md link and accepts a redirect to a live page", async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "llms-dead-links-"))
+    try {
+      const filePath = path.join(directory, "llms.txt")
+      const file = { path: filePath, label: "fixture-index", maxBytes: 5_000_000 }
+      await fs.writeFile(
+        filePath,
+        [
+          "- [Live](https://docs.chain.link/data-feeds/selecting-data-feeds.md)",
+          "- [Retired](https://docs.chain.link/docs/selecting-data-feeds.md)",
+          "- [Dead](https://docs.chain.link/data-feeds/does-not-exist.md)",
+          "",
+        ].join("\n"),
+        "utf8"
+      )
+      expect((await validateLlmsFile(file)).errors).toEqual([
+        "fixture-index: dead .md links: https://docs.chain.link/data-feeds/does-not-exist.md",
+      ])
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true })
+    }
+  })
+
   test("discovers MD/MDX pages without treating the generated TXT or README as solution pages", async () => {
     const pages = await readSolutionLlmsPages(crossChainVaultAdapter)
     expect(pages).toHaveLength(10)

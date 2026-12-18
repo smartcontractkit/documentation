@@ -57,6 +57,23 @@ export function normalizeMarkdownPath(pathParam: string | undefined): string | n
   return cleanPath
 }
 
+/** True when the path has a Markdown page, without rendering it. Used to resolve redirects and suggest 404 matches. */
+export async function markdownPageExists(cleanPath: string): Promise<boolean> {
+  const clean = normalizeMarkdownPath(cleanPath)
+  if (!clean) return false
+  if (renderSunsetNotice(clean)) {
+    if (SUNSET_DOC_ROOTS.some((root) => root === clean)) return true
+    return !!(await findContentFile(MARKDOWN_REDIRECTS[clean] ?? clean))
+  }
+  if (MARKDOWN_REDIRECTS[clean]) return true
+  if (await findContentFile(clean)) return true
+  if (clean === "cre-templates") return !!(await findContentFile("cre/templates"))
+  if (clean.startsWith("cre/")) {
+    return !!(await findContentFile(`${clean}-go`)) || !!(await findContentFile(`${clean}-ts`))
+  }
+  return false
+}
+
 export async function buildMarkdownArtifact(
   requestPath: string,
   options: { lang?: string; productContext?: string; onDropComponent?: TransformConfig["onDropComponent"] } = {}

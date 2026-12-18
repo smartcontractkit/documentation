@@ -77,14 +77,36 @@ describe("markdown html fallback", () => {
     expect(sent.get("x-vercel-protection-bypass")).toBe("secret")
   })
 
-  it("keeps a direct miss as 404", async () => {
+  it("keeps a direct miss as 404 with a useful Markdown body", async () => {
     const fetchMock = jest.fn()
     globalThis.fetch = fetchMock as typeof fetch
 
     const response = await GET(pageContext("/changelog.md") as never)
     expect(response.status).toBe(404)
-    expect(await response.text()).toBe("Page not found.")
+    expect(response.headers.get("content-type")).toContain("text/markdown")
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, follow")
+    const body = await response.text()
+    expect(body).toContain("# Page not found")
+    expect(body).toContain("This page was removed or moved.")
+    expect(body).toContain("- Index of all pages: https://docs.chain.link/llms.txt")
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("suggests the closest pages that still exist", async () => {
+    const response = await GET(pageContext("/vrf/v2/subscriptionz.md") as never)
+    expect(response.status).toBe(404)
+    expect(await response.text()).toContain("- Closest matches: /vrf/v2, /vrf")
+  })
+
+  it.each([
+    ["/docs/selecting-data-feeds.md", "/data-feeds/selecting-data-feeds.md"],
+    ["/docs/any-api/api-reference.md", "/any-api/api-reference.md"],
+    ["/docs/vrf/v2/subscription.md", "/vrf/v2/subscription.md"],
+    ["/docs/addresses-and-job-specs.md", "/"],
+  ])("301s the retired URL %s to %s", async (source, destination) => {
+    const response = await GET(pageContext(source) as never)
+    expect(response.status).toBe(301)
+    expect(response.headers.get("location")).toBe(destination)
   })
 
   it("returns markdown for a versioned api reference page", async () => {
