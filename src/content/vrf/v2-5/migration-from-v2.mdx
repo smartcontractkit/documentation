@@ -53,7 +53,7 @@ import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFCo
 import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
 ```
 
-To stay on the old layout, pin the package explicitly with `npm install @chainlink/contracts@1.5.0`. Contract names, structs, and callback signatures are identical in both layouts, so only the import paths change.
+To stay on the old layout, pin the package explicitly with `npm install @chainlink/contracts@1.5.0`. The consumer bases and client library shown here keep the same names and callback signatures. The local testing mock stays at `vrf/mocks/VRFCoordinatorV2_5Mock.sol` in both versions.
 
 ## Code changes
 
@@ -110,7 +110,9 @@ bytes memory extraArgs = VRFV2PlusClient._argsToBytes(
 
 ### setCoordinator function
 
-Add the `setCoordinator` function to your contract so that you can easily update the VRF coordinator for future VRF releases.
+Subscription consumers inherit `setCoordinator` from `VRFConsumerBaseV2Plus`. Use it to update the coordinator for future VRF releases.
+
+`VRFConsumerBaseV2Plus` also inherits `ConfirmedOwner` and sets the deployer as the owner. If your v2 consumer inherited a separate ownership base, migrate any permissions that use it to the inherited owner and remove the duplicate ownership base and constructor call. Keep the subscription ID in your consumer as a `uint256`.
 
 ### Subscription ID type change
 

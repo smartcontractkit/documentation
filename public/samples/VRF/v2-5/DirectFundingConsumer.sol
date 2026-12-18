@@ -79,10 +79,13 @@ contract DirectFundingConsumer is VRFV2PlusWrapperConsumerBase, ConfirmedOwner {
     uint256 _requestId,
     uint256[] memory _randomWords
   ) internal override {
-    require(s_requests[_requestId].paid > 0, "request not found");
-    s_requests[_requestId].fulfilled = true;
-    s_requests[_requestId].randomWords = _randomWords;
-    emit RequestFulfilled(_requestId, _randomWords, s_requests[_requestId].paid);
+    RequestStatus storage request = s_requests[_requestId];
+    if (request.paid == 0 || request.fulfilled || _randomWords.length == 0) {
+      return;
+    }
+    request.fulfilled = true;
+    request.randomWords = _randomWords;
+    emit RequestFulfilled(_requestId, _randomWords, request.paid);
   }
 
   function getRequestStatus(

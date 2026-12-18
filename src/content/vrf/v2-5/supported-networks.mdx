@@ -28,13 +28,13 @@ VRF v2.5 coordinators for subscription funding are available on several networks
 
 ## Coordinator parameters
 
-These parameters are configured in the coordinator contract. You can view these values by calling the public `s_config` state variable on the coordinator, or by viewing the coordinator contracts in a blockchain explorer. Use the coordinator address for your network from the tables below:
+Read the coordinator’s onchain settings with its public `s_config()` getter or in a block explorer. For subscription requests, use the coordinator address in the subscription tab. For direct funding, read `s_vrfCoordinator()` on the wrapper to confirm which coordinator enforces the request parameters.
 
 ```bash
-cast call <coordinator> "s_config()(uint16,uint32,bool,uint32,uint32,uint32,uint32,uint8,uint8)" --rpc-url <rpc>
+cast call "$COORDINATOR_ADDRESS" "s_config()(uint16,uint32,bool,uint32,uint32,uint32,uint32,uint8,uint8)" --rpc-url "$RPC_URL"
 ```
 
-- `uint16 minimumRequestConfirmations`: The minimum number of confirmation blocks on VRF requests before oracles respond
+- `uint16 minimumRequestConfirmations`: The first value returned by `s_config()`. This is the minimum the coordinator accepts. Choose a confirmation count that also meets the guidance in your network’s funding tab.
 - `uint32 maxGasLimit`: The maximum gas limit supported for a `fulfillRandomWords` callback.
 - `uint32 stalenessSeconds`: How long the coordinator waits until we consider the ETH/LINK price used for converting gas costs to LINK is stale and use `fallbackWeiPerUnitLink`
 - `uint32 gasAfterPaymentCalculation`: How much gas is used outside of the payment calculation. This covers the additional operations required to decrement the subscription balance and increment the balance for the oracle that handled the request.

@@ -83,7 +83,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
    import { VRFV2PlusClient } from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
    ```
 
-1. Add a `VRFConsumerBaseV2Plus` constructor, passing in the LINK token address for the network you're using, as shown in the [Get a Random Number](/vrf/v2-5/subscription/get-a-random-number) example.
+1. Add a `VRFConsumerBaseV2Plus` constructor, passing in the VRF coordinator address for the network you're using, as shown in the [Get a Random Number](/vrf/v2-5/subscription/get-a-random-number) example.
 
 1. Change `requestRandomness` function calls to `requestRandomWords`. The `requestRandomWords` function requires several additional parameters. The `extraArgs` key allows you to add extra arguments related to new VRF features. Use the `nativePayment` argument to enable or disable payment in native tokens.
 
@@ -103,7 +103,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 1. Change `fulfillRandomness` function calls to `fulfillRandomWords`. Update the call to handle the returned `uint256[]` array instead of the single `uint256` variable.
 
-1. Use the `setCoordinator` function in your contract so that you can easily update the VRF coordinator for future VRF releases. This function is inherited from the [`IVRFCoordinatorV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/interfaces/IVRFCoordinatorV2Plus.sol) interface.
+1. Use the `setCoordinator` function in your contract so that you can easily update the VRF coordinator for future VRF releases. The consumer inherits this method from `VRFConsumerBaseV2Plus`, which implements [`IVRFMigratableConsumerV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/interfaces/IVRFMigratableConsumerV2Plus.sol).
 
 </Fragment>
 <Fragment slot="panel.2">
@@ -198,7 +198,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 1.  Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
 
-1.  Add a `VRFConsumerBaseV2Plus` constructor, passing in the LINK token address for the network you're using.
+1.  Add a `VRFConsumerBaseV2Plus` constructor, passing in the VRF coordinator address for the network you're using.
 
 1.  Update your `requestRandomWords` function calls to reflect the new request structure for VRF v2.5. Make sure to include the new `extraArgs` part of the `VRFV2PlusClient.RandomWordsRequest` object, and specify whether or not you want to pay for VRF requests using native tokens:
 
