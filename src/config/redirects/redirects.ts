@@ -458,7 +458,7 @@ export const REDIRECTS: Record<string, string> = {
   "/ccip/tools-resources/network-specific/tempo-integration-guide":
     "/ccip/v1/evm/tools-resources/network-specific/tempo-integration-guide",
   "/ccip/tools-resources/sdk": "https://docs.chain.link/ccip/tools/sdk/",
-  "/ccip/tools-resources/token-manager": "/ccip/evm/getting-started/tools-cheatsheet",
+  "/ccip/tools-resources/token-manager": "/ccip/evm/tools-resources/token-manager",
   "/ccip/tools-resources/tools": "https://docs.chain.link/ccip/tools/",
   "/ccip/tutorials": "/ccip/evm/tutorials",
   "/ccip/tutorials/aptos": "/ccip/v1/aptos/tutorials",
