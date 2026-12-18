@@ -56,8 +56,8 @@ export function selectLlmsTargets(section?: string): { sections: string[]; solut
 }
 
 export function filterLlmsPages(section: string, pages: string[]): string[] {
-  // Nodes is still active. Keep its retired job specs and external initiators out of the product bundle.
-  return section === "chainlink-nodes" ? pages.filter((file) => !isSunsetContentFile(file)) : pages
+  // Active product bundles must not repeat notice-only deprecated pages.
+  return pages.filter((file) => !isSunsetContentFile(file))
 }
 
 export async function generateSolutionLlmsFiles(

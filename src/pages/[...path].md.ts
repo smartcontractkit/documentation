@@ -65,7 +65,7 @@ async function closestMarkdownMatches(requestPath: string): Promise<string[]> {
   for (let end = segments.length - 1; end > 0 && matches.length < 3; end--) {
     const candidate = segments.slice(0, end).join("/")
     const lookup = isCcipPath(candidate) ? `ccip/${toContentEntryId(candidate.replace(/^ccip\/?/, ""))}` : candidate
-    if (await markdownPageExists(lookup)) matches.push(`/${candidate}`)
+    if (await markdownPageExists(lookup)) matches.push(`https://docs.chain.link/${candidate}.md`)
   }
   return matches
 }

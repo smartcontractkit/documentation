@@ -84,6 +84,21 @@ export async function buildMarkdownArtifact(
   if (notice) {
     const sourcePath = await findContentFile(MARKDOWN_REDIRECTS[cleanPath] ?? cleanPath)
     if (!sourcePath && !SUNSET_DOC_ROOTS.some((root) => root === cleanPath)) return null
+    if (sourcePath) {
+      const raw = await fs.readFile(sourcePath, "utf-8")
+      const { fmTitle } = extractFrontmatter(raw)
+      const section = cleanPath.split("/")[0]
+      const relFromContent = toContentRelative(sourcePath)
+      const sourceUrl = toCanonicalUrl(section, relFromContent, SITE_BASE)
+      const title = fmTitle || path.basename(sourcePath, path.extname(sourcePath))
+      return {
+        requestPath: cleanPath,
+        routeKind: "normal",
+        transformMode: "replacement",
+        sourcePath: relFromContent,
+        markdown: renderSunsetNotice(cleanPath, { title, sourceUrl })!,
+      }
+    }
     return {
       requestPath: cleanPath,
       routeKind: "normal",

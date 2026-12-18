@@ -28,6 +28,12 @@ type SunsetReplacement = {
   docsPath: string
   docsLabel: string
   indexPath?: string
+  additionalReplacements?: {
+    name: string
+    docsPath: string
+    docsLabel: string
+    indexPath?: string
+  }[]
 }
 
 const CRE_REPLACEMENT = {
@@ -45,17 +51,31 @@ export const SUNSET_REPLACEMENTS: Record<(typeof SUNSET_DOC_ROOTS)[number], Suns
     name: "Chainlink Automation",
     ...CRE_REPLACEMENT,
     status:
-      "Deprecation dates: Automation v1.x on June 30, 2026, Automation v2.1 on July 31, 2026, and testnets on June 24, 2026. Migrate existing upkeeps to CRE.",
-    docsPath: "cre/reference/cla-migration",
-    docsLabel: "Automation to CRE migration guide",
+      "Automation v1.x was deprecated on June 30, 2026, Automation v2.1 was deprecated on July 31, 2026, and testnets were deprecated on June 24, 2026. Migrate existing upkeeps to CRE.",
+    docsPath: "cre/reference/cla-migration-ts",
+    docsLabel: "Automation to CRE migration guide (TypeScript)",
+    additionalReplacements: [
+      {
+        name: "Automation to CRE migration guide (Go)",
+        docsPath: "cre/reference/cla-migration-go",
+        docsLabel: "Automation to CRE migration guide (Go)",
+      },
+    ],
   },
   "chainlink-functions": {
     name: "Chainlink Functions",
     ...CRE_REPLACEMENT,
     status:
-      "Deprecation dates: mainnets on June 30, 2026, and testnets on June 15, 2026. Migrate existing subscriptions to CRE.",
-    docsPath: "cre/reference/clf-migration",
-    docsLabel: "Functions to CRE migration guide",
+      "Chainlink Functions was deprecated on June 30, 2026 for mainnets and June 15, 2026 for testnets. Migrate existing subscriptions to CRE.",
+    docsPath: "cre/reference/clf-migration-ts",
+    docsLabel: "Functions to CRE migration guide (TypeScript)",
+    additionalReplacements: [
+      {
+        name: "Functions to CRE migration guide (Go)",
+        docsPath: "cre/reference/clf-migration-go",
+        docsLabel: "Functions to CRE migration guide (Go)",
+      },
+    ],
   },
   "vrf/v1": {
     name: "Chainlink VRF v1",
@@ -83,6 +103,20 @@ export function getSunsetReplacement(pathname: string): SunsetReplacement | null
   if (!isSunsetDocsPath(clean)) return null
   const root = SUNSET_DOC_ROOTS.find((root) => clean === root || clean.startsWith(`${root}/`))
   if (root) return SUNSET_REPLACEMENTS[root]
+  if (clean === "quickstarts/giveaway" || clean === "quickstarts/vrf-subscription-monitor") {
+    return {
+      name: "This VRF v2 and Automation example",
+      ...CRE_REPLACEMENT,
+      additionalReplacements: [
+        {
+          name: "Chainlink VRF v2.5",
+          docsPath: "vrf/v2-5",
+          docsLabel: "Chainlink VRF v2.5 documentation",
+          indexPath: "vrf/llms.txt",
+        },
+      ],
+    }
+  }
   if (clean === "quickstarts/chainlink-demo-app" || clean === "quickstarts/vrf-enabled-lootbox-pack") {
     return { ...SUNSET_REPLACEMENTS["vrf/v2"], name: "This VRF v2 example" }
   }

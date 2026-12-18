@@ -190,7 +190,8 @@ describe("buildMarkdownArtifact", () => {
   ])("replaces deprecated content at %s with a notice", async (requestPath) => {
     const artifact = await buildMarkdownArtifact(requestPath)
     expect(artifact?.transformMode).toBe("replacement")
-    expect(artifact?.markdown).toBe(renderSunsetNotice(requestPath))
+    expect(artifact?.markdown).toContain("— Deprecated")
+    expect(artifact?.markdown).toContain("Do not use the deprecated product's APIs")
     expect(artifact?.markdown).not.toContain("```")
     expect(artifact?.markdown).not.toContain("import ")
   })

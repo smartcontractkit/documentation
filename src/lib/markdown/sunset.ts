@@ -14,6 +14,9 @@ export function renderSunsetNotice(docsPath: string, page?: { title: string; sou
     `${product.replacement ? "For new development, use the replacement documentation. " : ""}Do not use the deprecated product's APIs, code examples, or setup instructions.`,
     "",
     `- [${product.docsLabel}](https://docs.chain.link/${product.docsPath}.md)`,
+    ...(product.additionalReplacements ?? []).map(
+      (replacement) => `- [${replacement.docsLabel}](https://docs.chain.link/${replacement.docsPath}.md)`
+    ),
     ...(product.replacement && product.indexPath
       ? [`- [${product.replacement} documentation index](https://docs.chain.link/${product.indexPath})`]
       : []),

@@ -120,7 +120,7 @@ test("excludes deprecated Nodes pages while retaining active node docs and versi
     path.resolve("src/content/vrf/v1/introduction.mdx"),
     path.resolve("src/content/vrf/v2-5/getting-started.mdx"),
   ]
-  expect(filterLlmsPages("vrf", vrf)).toEqual(vrf)
+  expect(filterLlmsPages("vrf", vrf)).toEqual([vrf[1]])
 })
 
 test.each([

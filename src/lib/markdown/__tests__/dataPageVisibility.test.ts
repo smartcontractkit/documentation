@@ -120,7 +120,9 @@ describe("data page markdown visibility", () => {
     if (!replacement) throw new Error(`${page} has no sunset replacement`)
 
     expect(artifact.transformMode).toBe("replacement")
-    expect(artifact.markdown).toContain(`# ${replacement.name} — Deprecated`)
+    // The heading is the page title, so an agent knows which page it is looking at.
+    expect(artifact.markdown).toMatch(/^# .+ — Deprecated\n/)
+    expect(artifact.markdown).toContain(`Source: https://docs.chain.link/${page}\n`)
     expect(artifact.markdown).toContain(`https://docs.chain.link/${replacement.docsPath}.md`)
     expect(artifact.markdown).not.toMatch(ADDRESS)
   })

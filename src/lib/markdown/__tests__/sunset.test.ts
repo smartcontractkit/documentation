@@ -17,7 +17,9 @@ describe("deprecation notices", () => {
         request: new Request(`https://docs.chain.link/api/page-markdown?path=/${docsPath}&lang=go`),
       } as never)
       expect(response.status).toBe(200)
-      expect(await response.text()).toBe(renderSunsetNotice(docsPath))
+      const markdown = await response.text()
+      expect(markdown).toContain("— Deprecated")
+      expect(markdown).toContain(`Source: https://docs.chain.link/${docsPath}`)
     }
   )
 
@@ -33,8 +35,8 @@ describe("deprecation notices", () => {
 
   it.each([
     ["any-api", "cre"],
-    ["chainlink-functions", "cre/reference/clf-migration"],
-    ["chainlink-automation", "cre/reference/cla-migration"],
+    ["chainlink-functions", "cre/reference/clf-migration-ts"],
+    ["chainlink-automation", "cre/reference/cla-migration-ts"],
   ])("directs %s to CRE", async (docsPath, guidePath) => {
     const notice = renderSunsetNotice(docsPath)
     expect(notice).toContain("Use Chainlink Runtime Environment (CRE) instead.")
@@ -42,6 +44,24 @@ describe("deprecation notices", () => {
     expect(notice).toContain("(https://docs.chain.link/cre/llms.txt)")
     expect(await buildMarkdownArtifact(guidePath)).not.toBeNull()
   })
+
+  it.each([
+    ["chainlink-functions", "cre/reference/clf-migration-go"],
+    ["chainlink-automation", "cre/reference/cla-migration-go"],
+  ])("links %s directly to the Go migration guide", async (docsPath, guidePath) => {
+    const notice = renderSunsetNotice(docsPath)
+    expect(notice).toContain(`(https://docs.chain.link/${guidePath}.md)`)
+    expect(await buildMarkdownArtifact(guidePath)).not.toBeNull()
+  })
+
+  it.each(["quickstarts/giveaway", "quickstarts/vrf-subscription-monitor"])(
+    "points mixed VRF and Automation quickstart %s to both replacements",
+    (docsPath) => {
+      const notice = renderSunsetNotice(docsPath)
+      expect(notice).toContain("Chainlink Runtime Environment (CRE)")
+      expect(notice).toContain("Chainlink VRF v2.5")
+    }
+  )
 
   it.each([
     ["chainlink-functions", "June 30, 2026"],

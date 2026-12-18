@@ -95,7 +95,9 @@ describe("markdown html fallback", () => {
   it("suggests the closest pages that still exist", async () => {
     const response = await GET(pageContext("/vrf/v2/subscriptionz.md") as never)
     expect(response.status).toBe(404)
-    expect(await response.text()).toContain("- Closest matches: /vrf/v2, /vrf")
+    expect(await response.text()).toContain(
+      "- Closest matches: https://docs.chain.link/vrf/v2.md, https://docs.chain.link/vrf.md"
+    )
   })
 
   it.each([
