@@ -514,6 +514,7 @@ export const REDIRECTS: Record<string, string> = {
     "/ccip/evm/tutorials/cross-chain-tokens/update-rate-limiters-foundry",
   "/ccip/tutorials/cross-chain-token/update-rate-limiters-hardhat":
     "/ccip/evm/tutorials/cross-chain-tokens/update-rate-limiters-hardhat",
+  "/ccip/tutorials/cross-chain-tokens": "/ccip/evm/tutorials/cross-chain-tokens",
   "/ccip/tutorials/evm": "/ccip/evm/tutorials",
   "/ccip/tutorials/evm/ccipreceive-gaslimit": "/ccip/evm/tutorials/ccipreceive-gaslimit",
   "/ccip/tutorials/evm/cross-chain-tokens": "/ccip/evm/tutorials/cross-chain-tokens",
