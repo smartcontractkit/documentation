@@ -33,6 +33,8 @@ describe("resolveCcipVersionSwitchUrl", () => {
     ["/ccip/concepts/architecture/overview", "ccip/v1/concepts/architecture/overview"],
     ["/ccip/evm/service-limits", "ccip/v1/evm/service-limits"],
     ["/ccip/evm/concepts/cross-chain-token/rate-limits/overview", "ccip/v1/concepts/rate-limit-management/overview"],
+    ["/ccip/evm/tools-resources/token-manager", "ccip/v1/evm/tools-resources/token-manager"],
+    ["/ccip/evm/tutorials/token-manager", "ccip/v1/evm/tutorials/token-manager"],
   ])("EVM %s (v2) ↔ /%s (v1)", (v2Path, v1Url) => {
     expect(resolveCcipVersionSwitchUrl(v2Path, "evm", "v2.0", "v1.6")).toBe(v1Url)
     expect(resolveCcipVersionSwitchUrl(`/${v1Url}`, "evm", "v1.6", "v2.0")).toBe(v2Path.slice(1))
@@ -56,9 +58,6 @@ describe("resolveCcipVersionSwitchUrl", () => {
   test("an external app is not a page of the other version", () => {
     // v2 lists the Explorer as https://ccip.chain.link/ with the same pageId as the v1 page
     expect(resolveCcipVersionSwitchUrl("/ccip/v1/tools-resources/ccip-explorer", "evm", "v1.6", "v2.0")).toBe("ccip")
-    expect(resolveCcipVersionSwitchUrl("/ccip/v1/evm/tools-resources/token-manager", "evm", "v1.6", "v2.0")).toBe(
-      "ccip"
-    )
   })
 
   test("resolves the counterpart for the requested chain family", () => {
