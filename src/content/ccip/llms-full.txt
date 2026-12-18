@@ -87144,6 +87144,14 @@ Token pool fees can be:
 - USD-denominated and paid in the `feeToken`
 - A percentage (bps) deducted from the transferred amount
 
+> **CAUTION: Bps fees reduce the amount received**
+>
+> 1. When a bps fee applies, the token pool deducts it from the transferred amount. Enabling or changing this fee can
+>    break integrations that assume 1 token in = 1 token out.
+> 2. Token issuers should test fee changes on testnet and notify integrators before applying them in production.
+> 3. Integrators should check the source token pool's billing settings for the destination chain and finality
+>    configuration before assuming that the amount sent equals the amount received.
+
 ## CCIP Fee
 
 The CCIP Fee is a protocol-level fee charged for using the CCIP system.
@@ -87171,7 +87179,7 @@ CCIP supports fee payments in LINK and in alternative assets, including blockcha
 
 Fees collected in the `feeToken` are incremental to the amount being transferred.
 
-Example: If the fee is $0.50 and the transfer is $100, the user pays $100.50 and receives $100.
+Example: On a $100 token transfer, suppose the additive fees total $0.50. The user provides $100 in transferred tokens plus $0.50 in the selected `feeToken`. If no fee is deducted from the transferred tokens, the recipient receives $100. If the token issuer has enabled a bps fee that applies to the transfer, the pool deducts it from the transferred tokens, reducing the amount delivered.
 
 You can see the fee tokens available for any chain:
 
