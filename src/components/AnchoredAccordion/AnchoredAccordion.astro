@@ -26,7 +26,7 @@ const id = anchorId || slugger.slug(title)
     style={number === 1 || !number ? { borderTop: "1px solid var(--border)" } : {}}
   >
     <summary>
-      <span class="before">{number}</span>
+      <span class="before" data-number={number}></span>
       <slot name="title">{title}</slot>
       <a href={`#${id}`} class="permalink" aria-label="Permalink for this section">
         <svg
@@ -87,6 +87,11 @@ const id = anchorId || slugger.slug(title)
 
   summary::-webkit-details-marker {
     display: none;
+  }
+
+  /* The step number comes from CSS so the title text reads the same as its markdown heading. */
+  span.before::before {
+    content: attr(data-number);
   }
 
   span.before {

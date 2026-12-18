@@ -23,23 +23,22 @@ export function GitHubCard({ title, href, icon, iconName, badge, children, class
     </span>
   )
 
+  // The {" "} separators are invisible in these flex layouts, but keep the title, badge, and
+  // description from running together in the card's text content ("TitleDescription").
   return (
     <a href={href} className={clsx(styles.card, className)} {...props}>
       {resolvedIcon ? <span className={styles.icon}>{resolvedIcon}</span> : null}
       <span className={styles.content}>
         {badge ? (
           <span className={styles.titleRow}>
-            {titleElement}
-            <span className={styles.badge}>{badge}</span>
+            {titleElement} <span className={styles.badge}>{badge}</span>
           </span>
         ) : (
           titleElement
-        )}
+        )}{" "}
         {children ? <span className={styles.description}>{children}</span> : null}
-      </span>
-      <span className={styles.arrow} aria-hidden="true">
-        →
-      </span>
+      </span>{" "}
+      <span className={styles.arrow} aria-hidden="true" />
     </a>
   )
 }
