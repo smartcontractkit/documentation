@@ -4,12 +4,13 @@
  */
 
 import { useState, useRef, useEffect } from "react"
+import type { PropsWithChildren } from "react"
 import { extractPageContent, copyToClipboard } from "./contentExtractor.js"
 import { MarkdownPreviewModal } from "./MarkdownPreviewModal.js"
 import type { CopyPageLinkProps, CopyAction } from "./types.js"
 import styles from "./CopyPageLink.module.css"
 import { AiBadge } from "../../AiBadge/AiBadge.js"
-export function CopyPageLink({ className }: CopyPageLinkProps) {
+export function CopyPageLink({ className, children }: PropsWithChildren<CopyPageLinkProps>) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [extractedMarkdown, setExtractedMarkdown] = useState("")
@@ -54,6 +55,11 @@ export function CopyPageLink({ className }: CopyPageLinkProps) {
 
   const toggleDropdown = () => {
     setIsDropdownOpen(!isDropdownOpen)
+  }
+
+  const openAgentSetup = () => {
+    setIsDropdownOpen(false)
+    buttonRef.current?.dispatchEvent(new Event("open-agent-setup", { bubbles: true }))
   }
 
   const handleAction = async (action: CopyAction) => {
@@ -282,6 +288,38 @@ Please ask me to paste it now. After I paste, please:
                 </div>
               </button>
 
+              {children && (
+                <button
+                  className={styles.dropdownItem}
+                  onClick={openAgentSetup}
+                  role="menuitem"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="agent-setup-dialog"
+                >
+                  <svg
+                    className={styles.itemIcon}
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m4 6 6 6-6 6m9 0h7"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <div className={styles.itemContent}>
+                    <div className={styles.itemTitle}>Set up agent</div>
+                    <div className={styles.itemDescription}>Get Chainlink skills for your agent</div>
+                  </div>
+                </button>
+              )}
+
               <button
                 className={styles.dropdownItem}
                 onClick={() => handleAction("chatgpt")}
@@ -337,6 +375,7 @@ Please ask me to paste it now. After I paste, please:
         )}
       </div>
 
+      {children}
       <MarkdownPreviewModal markdown={extractedMarkdown} isOpen={isModalOpen} onClose={closeModal} title={pageTitle} />
     </>
   )
