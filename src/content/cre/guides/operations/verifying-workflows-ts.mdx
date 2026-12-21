@@ -23,7 +23,7 @@ Workflow verification ensures the integrity and authenticity of your workflows a
 
 The workflow ID is a unique hash that serves as the primary identifier for your workflow throughout its lifecycle. It is computed locally during [`cre workflow deploy`](/cre/reference/cli/workflow#cre-workflow-deploy) from the following inputs:
 
-- **workflowOwner**: The deployer's address
+- **workflowOwner**: The workflow owner's address (for multi-sig workflows, the Safe address)
 - **workflowName**: The name specified in your workflow
 - **Compiled workflow binary**: The WASM binary produced from your workflow code
 - **Config file contents**: The contents of your workflow's config file
@@ -103,13 +103,13 @@ Follow these practices to ensure only authorized workflows can interact with you
 
 ## Third-party verification
 
-Third-party verification allows customers or auditors to independently confirm that a deployed workflow matches its source code. The deployer shares the workflow source, and the verifier uses the CRE CLI to compute the workflow hash and compare it against the onchain workflow ID.
+Third-party verification allows customers or auditors to independently confirm that a deployed workflow matches its source code. The workflow owner shares the workflow source, and the verifier uses the CRE CLI to compute the workflow hash and compare it against the onchain workflow ID.
 
 <Aside type="tip" title="Make verification self-service">
   Instead of sharing your source code with each verifier individually, you can [publish your workflow on the Chainlink
-  Explorer](/cre/guides/operations/publishing-verifiable-workflows) (closed beta; onchain registry deployments only).
-  Anyone can then view the source code and verify the workflow hash from a public page. Contact your Chainlink
-  representative to request access.
+  Explorer](/cre/guides/operations/publishing-verifiable-workflows) (closed beta; onchain registry deployments only). If
+  you share source code when publishing, anyone can then view it and verify the workflow hash from a public page.
+  Contact your Chainlink representative to request access.
 </Aside>
 
 TypeScript workflows use Docker to produce reproducible builds. The same source always produces the same WASM binary hash because the build runs inside a pinned Docker image with a locked dependency tree.
@@ -167,7 +167,7 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
    The binary and workflow hashes depend on the exact `bun.lock` dependencies and SDK version resolved by `make lock`. Always compare the `Workflow hash` against the workflow ID for your deployment; this example output is illustrative.
 
-   If the two values match, the published source rebuilds to the deployed workflow.
+   If the two values match, the deployed workflow matches the shared source code.
 
 <Aside type="tip">Run `cre workflow hash -h` for full usage details and additional flags.</Aside>
 
@@ -206,6 +206,6 @@ Because the build runs inside a pinned Docker image with a locked dependency tre
 
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows)
 - [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows)
-- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Share your source and workflow ID publicly (closed beta)
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Publish your workflow and optionally share its source code (closed beta)
 - [Building Consumer Contracts](/cre/guides/workflow/using-evm-client/onchain-write/building-consumer-contracts)
 - [CRE CLI Workflow Reference](/cre/reference/cli/workflow)
