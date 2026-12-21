@@ -4,7 +4,7 @@ date: "Last Modified"
 title: "Data Streams Market Hours"
 metadata:
   title: "Chainlink Data Streams Market Hours | Trading Hours & marketStatus Reference"
-  description: "Trading hours and marketStatus field mappings for all Chainlink Data Streams asset classes: crypto, forex, precious metals, US equities (standard and 24/5), APAC equities, and commodities futures."
+  description: "Trading hours and marketStatus field mappings for all Chainlink Data Streams asset classes: crypto, forex, precious metals, US equities (standard and 24/5), APAC equities, indices, and commodities futures."
   keywords:
     [
       "Market Hours",
@@ -54,7 +54,8 @@ This page covers trading schedules and `marketStatus` value mappings for each Ch
 | [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                         | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily       | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
 | [**24/5 US Equities and ETFs**](#24-5-us-equities)                                       | **20:00 Sun**                                    | **20:00 Fri**                                    | None                    | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
 | [**24/7 US Equities and ETFs**](#24-7-us-equities)                                       | 24/7/365                                         | —                                                | None                    | Priced as off-hours (`marketStatus = 5`)                                                       |
-| [**APAC Equities**](#apac-equities)<br/>(indices & single-name stocks)                   | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                              |
+| [**APAC Equities**](#apac-equities)<br/>(single-name stocks & ETFs)                      | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                              |
+| [**Indices**](#indices)<br/>(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                                |
 | [**FX Majors**](#forex-precious-metals-and-commodities)<br/>(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                  |
 | [**Precious Metals Spot**](#forex-precious-metals-and-commodities)<br/>(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
 | [**Commodities Futures (v14)**](#futures-v14)<br/>(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                     |
@@ -169,6 +170,24 @@ APAC streams quote in each exchange's local currency (for example, `/JPY` for Ja
 |                               |      |          |           |             | Afternoon | 13:00–16:00   | 05:00–08:00 UTC | One-hour lunch break 12:00–13:00. Closing auction 16:00–16:10 (`marketStatus = 5`).  |
 
 See the [APAC Equities](/data-streams/rwa-streams/apac-equities) page for coverage and risk considerations.
+
+---
+
+## Indices <span id="indices"></span>
+
+Index streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11) with standard-hours mapping. There are no extended or overnight sessions, and each stream follows the holidays and early closes of its market.
+
+| Value | Status      | Description                                                                   |
+| ----- | ----------- | ----------------------------------------------------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined                                            |
+| `2`   | **Open**    | Market is open during a regular trading session                               |
+| `5`   | **Closed**  | Market is closed (outside trading hours, lunch breaks, weekends, or holidays) |
+
+| Stream             | Regular session (Mon–Fri, local time) | Time zone | Holiday calendar     |
+| ------------------ | ------------------------------------- | --------- | -------------------- |
+| US500, US100, US30 | 09:30–16:00                           | ET        | NYSE                 |
+| 225.JP             | 09:00–11:30 and 12:30–15:25           | JST       | Tokyo Stock Exchange |
+| KR200              | 09:00–15:20                           | KST       | Korea Exchange       |
 
 ---
 
