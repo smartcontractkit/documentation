@@ -7,7 +7,7 @@ pageId: "operations-publishing-verifiable-workflows"
 metadata:
   description: "Publish your workflow on the Chainlink Explorer so anyone can verify that the deployed workflow matches its source code. Make your build reproducible, secure ownership with a multisig, and publish from the CRE UI."
   datePublished: "2026-12-08"
-  lastModified: "2026-12-08"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside } from "@components"
@@ -64,12 +64,12 @@ For TypeScript workflows, use the Docker-based reproducible build process descri
   compatible AI assistant. After installing the skill, prompt:
 
 ```text
-Using /chainlink-cre-skill, make my CRE workflow verifiable. Set up the Docker-based reproducible build from the verifiable-build-ts template (Dockerfile, Makefile, bun.lock), set CRE_TARGET in a committed .env.public to my production target, and show me how to compute the workflow ID with cre workflow hash before I deploy.
+Using /chainlink-cre-skill, make my CRE workflow verifiable. Set up the Docker-based reproducible build from the verifiable-build-ts template (Dockerfile, Dockerfile.lock, Makefile) and generate and commit bun.lock with make lock. Set CRE_TARGET in a committed .env.public to my production target, and show me how to compute the workflow ID with cre workflow hash before I deploy.
 ```
 
 </Aside>
 
-1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the basis for your workflow. It includes the `Dockerfile`, `Makefile`, and `bun.lock` required to produce reproducible builds.
+1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the basis for your workflow. It includes the `Dockerfile`, `Dockerfile.lock`, and `Makefile` required to produce reproducible builds. Generate `bun.lock` with `make lock` and commit it, as described below.
 
 1. **Regenerate the lockfile** whenever you change dependencies in `package.json`:
 
@@ -82,13 +82,14 @@ Using /chainlink-cre-skill, make my CRE workflow verifiable. Set up the Docker-b
 
 1. **Commit `bun.lock`** so verifiers can reproduce your build exactly.
 
-1. **Set the default target in `.env.public`.** The template ships a committed `.env.public` at the project root. Before you deploy, set `CRE_TARGET` to your production target (for example, `CRE_TARGET=production-settings`) so deployment and verification resolve the same target without a `--target` flag. See [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
+1. **Set the default target in `.env.public`.** Create a `.env.public` file at the project root and set `CRE_TARGET` to your production target (for example, `CRE_TARGET=production-settings`). Commit the file so deployment and verification resolve the same target without a `--target` flag. See [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
 
 For the full walkthrough, see [Third-party verification](/cre/guides/operations/verifying-workflows#third-party-verification) in Verifying Workflows.
 
 <Aside type="tip" title="Test reproducibility before publishing">
-  Clone the repository into a fresh directory and run `cre workflow hash`. If the computed workflow hash matches the one
-  shown when you deployed, verifiers will be able to reproduce your build too.
+  Clone the repository into a fresh directory and, from the project root, run
+  `cre workflow hash <WORKFLOW_FOLDER> --public_key <OWNER_ADDRESS>`. If the computed workflow hash matches the one shown
+  when you deployed, verifiers will be able to reproduce your build too.
 </Aside>
 
 ## Step 2: Secure the workflow owner with a multisig (recommended)
@@ -103,6 +104,12 @@ We recommend using a [Safe](https://safe.global/) multisig with multiple indepen
 
 The Chainlink Explorer publicly displays the workflow's owner address and ownership type, so stakeholders can assess how the workflow is controlled.
 
+<Aside type="caution" title="Safe ownership details are public">
+  If the workflow owner is a Safe, publishing makes its ownership and governance details publicly visible, including
+  signer addresses, any forward-confirmed ENS names, and approval details related to the workflow and its deployments.
+  Inform affected signers before publishing.
+</Aside>
+
 To deploy and manage workflows with a multisig, see [Using Multi-sig Wallets](/cre/guides/operations/using-multisig-wallets).
 
 ## Step 3: Enable publishing for your organization
@@ -111,13 +118,19 @@ Before publishing individual workflows, you must enable publishing for your orga
 
 Enabling this setting allows workflows within your organization to be published. It does not automatically publish any existing or future workflows.
 
+<Aside type="note" title="Permission required">
+  You must have permission to manage organization settings to enable publishing and set the organization slug. See
+  [RBAC](/chainlink-platform/rbac?parent=cre#cre) for role details.
+</Aside>
+
 1. In the CRE UI, open **Organization settings**.
-1. Enable **Enable publishing workflows on Chainlink Explorer**.
+1. Select **Enable publishing workflows on Chainlink Explorer**.
 1. Set your organization's **name** and **description**. These appear on your organization's public Explorer page.
 1. Choose your organization's **slug**. This is the unique identifier used in your organization's public Explorer URL.
 
-<Aside type="caution" title="The organization slug is permanent">
-  The organization slug cannot be changed after you save it. Choose it carefully before enabling publishing.
+<Aside type="caution" title="Choose the organization slug carefully">
+  The organization slug is part of your organization's public Explorer URL. You can set it once; to change it later,
+  contact your Chainlink representative.
 </Aside>
 
 ## Step 4: Publish the workflow
@@ -166,10 +179,10 @@ If you have shared your source code, we recommend independently verifying the de
 1. Compute the workflow hash:
 
    ```bash
-   cre workflow hash workflow --public_key <OWNER_ADDRESS>
+   cre workflow hash <WORKFLOW_FOLDER> --public_key <OWNER_ADDRESS>
    ```
 
-   Replace `<OWNER_ADDRESS>` with the workflow owner's public address. The CLI resolves the target from `.env.public`; if it does not load the file automatically, append `-E .env.public`.
+   Run from the project root. Replace `<WORKFLOW_FOLDER>` with the path to the workflow source and `<OWNER_ADDRESS>` with the workflow owner's public address. The CLI resolves the target from `.env.public`; if it does not load the file automatically, append `-E .env.public`.
 
 1. Compare the `Workflow hash` in the output against the workflow ID shown on the Explorer. If they match, the published source reproduces the deployed workflow.
 
@@ -196,6 +209,7 @@ Share the Explorer link with your stakeholders and link to it from your own prod
 ## Learn more
 
 - [Verifying Workflows](/cre/guides/operations/verifying-workflows)
+- [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows)
 - [Using Multi-sig Wallets](/cre/guides/operations/using-multisig-wallets)
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows)
 - [CRE CLI Workflow Reference](/cre/reference/cli/workflow)

@@ -7,7 +7,7 @@ pageId: "operations-verifying-workflows"
 metadata:
   description: "Learn how to verify workflow identity, validate workflows onchain in consumer contracts, and enable third-party verification using reproducible builds."
   datePublished: "2026-03-19"
-  lastModified: "2026-10-01"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside } from "@components"
@@ -107,8 +107,9 @@ Third-party verification allows customers or auditors to independently confirm t
 
 <Aside type="tip" title="Make verification self-service">
   Instead of sharing your source code with each verifier individually, you can [publish your workflow on the Chainlink
-  Explorer](/cre/guides/operations/publishing-verifiable-workflows). Anyone can then view the source code and verify the
-  workflow hash from a public page.
+  Explorer](/cre/guides/operations/publishing-verifiable-workflows) (closed beta; onchain registry deployments only).
+  Anyone can then view the source code and verify the workflow hash from a public page. Contact your Chainlink
+  representative to request access.
 </Aside>
 
 TypeScript workflows use Docker to produce reproducible builds. The same source always produces the same WASM binary hash because the build runs inside a pinned Docker image with a locked dependency tree.
@@ -121,7 +122,7 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
 ### Steps for the workflow developer
 
-1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the starting point for your workflow. This template includes the `Dockerfile`, `Makefile`, and `bun.lock` required to produce reproducible builds.
+1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the starting point for your workflow. This template includes the `Dockerfile`, `Dockerfile.lock`, and `Makefile` required to produce reproducible builds. Generate and commit `bun.lock` with `make lock` as shown below.
 
 2. **Generate the lockfile** by running `make lock` from inside the `workflow/` directory. Re-run this whenever you change dependencies in `package.json`:
 
@@ -132,7 +133,7 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
    This generates `bun.lock` inside a Docker container to ensure cross-platform consistency. Always commit the updated `bun.lock` so that verifiers can reproduce your build.
 
-3. **Set the default target in `.env.public`.** The template ships a committed `.env.public` at the project root. Before deploying, set `CRE_TARGET` to your production target so deployment and verification resolve the same target. See [Set the default target with `.env.public`](#set-the-default-target-with-envpublic).
+3. **Set the default target in `.env.public`.** Create `.env.public` at the project root and set `CRE_TARGET` to your production target so deployment and verification resolve the same target. Commit the file with your source. See [Set the default target with `.env.public`](#set-the-default-target-with-envpublic).
 
 4. **Share your workflow source** with the verifier. Provide a zip archive or repository link that includes all workflow files, the committed `bun.lock`, and `.env.public`. Exclude `.env` files that contain private keys or secrets.
 
@@ -154,7 +155,7 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
    Replace `<WORKFLOW_FOLDER>` with the path to the workflow source and `<OWNER_ADDRESS>` with the workflow owner's public address (for example, `0xb0f2D38245dD6d397ebBDB5A814b753D56c30715`). If the CLI does not load `.env.public` automatically, append `-E .env.public`.
 
-6. **Compare the output** with the workflow ID. For workflows published on the Chainlink Explorer, the ID is shown on the workflow row; hover over it to copy the full value. Otherwise, use the workflow ID observed onchain. The `Workflow hash` value in the output corresponds to the onchain workflow ID:
+6. **Compare the output** with the workflow ID. For workflows published on the Chainlink Explorer (closed beta), the ID is shown on the workflow row; hover over it to copy the full value. Otherwise, use the workflow ID observed onchain. The `Workflow hash` value in the output corresponds to the onchain workflow ID:
 
    ```
    Compiling workflow...
@@ -203,5 +204,6 @@ Because the build runs inside a pinned Docker image with a locked dependency tre
 
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows)
 - [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows)
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Share your source and workflow ID publicly (closed beta)
 - [Building Consumer Contracts](/cre/guides/workflow/using-evm-client/onchain-write/building-consumer-contracts)
 - [CRE CLI Workflow Reference](/cre/reference/cli/workflow)
