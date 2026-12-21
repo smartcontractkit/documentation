@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Register, update, and manage cross-chain identities (CCIDs) in Chainlink ACE using the Platform UI or the Coordinator API."
   datePublished: "2026-03-31"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -194,6 +194,89 @@ The `credentials` array is optional on each identity. The second identity in thi
 
   </Fragment>
 </MethodTabs>
+
+## Track onchain changes
+
+ACE writes each identity to the identity registry on every chain where it has an address. Each onchain identity in the API response reports where that write stands, with a `status` and the history of its onchain changes in `actions`. This information is available through the API only.
+
+### Onchain identity status
+
+| Status             | Meaning                                                   |
+| ------------------ | --------------------------------------------------------- |
+| `creation_pending` | The address is being registered onchain.                  |
+| `created`          | The address is registered onchain.                        |
+| `creation_failed`  | Registering the address failed. You can retry the change. |
+| `removal_pending`  | The address is being removed from the registry.           |
+| `removed`          | The address is no longer registered onchain.              |
+| `removal_failed`   | Removing the address failed. You can retry the change.    |
+
+The status follows the latest chain action on the onchain identity, so it also reflects changes made directly onchain, outside ACE. While an onchain identity has a change in progress (`creation_pending` or `removal_pending`), a request that would change it again, such as an update, an archive, or a credential issued to the identity, returns `409 Conflict`. Wait for the change to settle, then retry the request.
+
+### Chain actions
+
+Each onchain identity returns `actions`, its onchain changes, newest first. `GET /identities/{identity_id}` returns the latest 10. List endpoints, and the responses to create, update and archive requests, return the latest one. Actions are returned only for identities your organization owns: for a registry [shared with you](/ace/guides/identity-manager/external-registries), `actions` is not returned, but `status` is the same as the owner sees. With `include_onchains=false`, neither onchain identities nor their actions are returned.
+
+| Field              | Description                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action_type`      | `create`, `update`, or `remove`.                                                                                                                                                                                                                                                                                             |
+| `origin`           | `user` for a change made through ACE, `user_retry` for a [retry](#retry-a-failed-change), `external` for a change made directly onchain without ACE.                                                                                                                                                                         |
+| `status`           | `staged`, then the status of the onchain operation that carries it: `pending`, `sending`, `pending_signature`, `executing`, `success`, or `failed`. An `external` change is always `success`.                                                                                                                                |
+| `status_reason`    | Why the operation failed, when a reason is known: `expired`, `cancelled`, `reverted` (the contract reverted the call), `rejected` (CRE Connect refused the submission), `submission_failed` (ACE could not submit the operation), or free text reported by CRE Connect. `null` otherwise. Only `reverted` cannot be retried. |
+| `transaction_hash` | The transaction that carried the change. `null` until the operation is broadcast.                                                                                                                                                                                                                                            |
+| `block_number`     | The block the transaction was mined in. `null` until then.                                                                                                                                                                                                                                                                   |
+| `finalized_at`     | When the action reached its final status. `null` while it is in progress.                                                                                                                                                                                                                                                    |
+| `action_details`   | For an ACE change: the `action_id` (used to [retry](#retry-a-failed-change)), the `operation_id`, and the `crec_operation_id`, the operation's ID in CRE Connect. For an `external` change: the event reported by CRE Connect.                                                                                               |
+
+```json
+"actions": [
+  {
+    "entity_type": "identity",
+    "action_type": "create",
+    "origin": "user",
+    "status": "failed",
+    "status_reason": "expired",
+    "created_at": 1700000000,
+    "created_by": "user-123",
+    "updated_by": "user-123",
+    "finalized_at": 1700003600,
+    "block_number": null,
+    "log_index": null,
+    "transaction_hash": null,
+    "action_details": {
+      "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "origin_action_id": null,
+      "operation_id": "6f9619ff-8b86-4011-b42d-00c04fc964ff",
+      "crec_operation_id": "1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b"
+    }
+  }
+]
+```
+
+<Aside type="note">
+  With the self-signing model, an action stays `pending_signature` until you sign and submit its operation. See [Signing
+  & Ownership Model](/ace/concepts/signing-ownership).
+</Aside>
+
+### Retry a failed change
+
+<RequiredRole product="ace" role="operator">
+  Retrying a failed chain action requires `ace:core:chain_action:retry:write`. Include it in your key for API calls.
+</RequiredRole>
+
+When an onchain change fails, retry it with the `action_id` of its latest action:
+
+```bash
+curl -X POST "https://ace.api.chain.link/v1/actions/3fa85f64-5717-4562-b3fc-2c963f66afa6/retry" \
+  -H "Authorization: Apikey <API_KEY>"
+```
+
+ACE replays the whole failed operation as a new operation, with the same calls. It returns `202 Accepted` with the ID of the new operation and the new actions. Each new action has the `origin` `user_retry`, and its `action_details.origin_action_id` points to the action it replays. The failed actions stay in the history.
+
+The retry is refused:
+
+- With `409 Conflict` when the action is still staged, when its operation has not failed, when a newer action exists on one of the entities it changes, including a change made directly onchain, when one of those entities is waiting for another action, or when an entity's current state no longer allows the change.
+- With `422 Unprocessable Entity` when the operation failed with `reverted`: the contract reverted the call, so a replay would revert again.
+- With `404 Not Found` when the action does not exist or belongs to another organization.
 
 ## Update an identity
 
