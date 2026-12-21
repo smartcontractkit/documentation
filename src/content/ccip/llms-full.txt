@@ -87059,7 +87059,7 @@ Using CCIP incurs fees that reflect the resources required for both offchain ver
 
 ## Fee Model
 
-A CCIP message may include multiple fee components. The total fee is the sum of all applicable components and is calculated at send time.
+A CCIP message may include multiple fee components. The total fee is the sum of all applicable components and is calculated at send time. The sender pays some fees in the selected `feeToken` on top of the transferred amount. Other fees, such as [token pool bps fees](#token-pool-fee), are deducted from the transferred amount, so the recipient receives fewer tokens than were sent. [CCT](/ccip/concepts/cross-chain-token/overview) integrations should handle both.
 
 The final quoted fee depends on the specific message configuration, including:
 
@@ -87072,12 +87072,13 @@ The final quoted fee depends on the specific message configuration, including:
 
 ### Fee Components
 
-| Fee Type                        | What It Covers                                               | Who Charges      | Type of Fee                                               | Payment Token                       |
-| :------------------------------ | :----------------------------------------------------------- | :--------------- | :-------------------------------------------------------- | :---------------------------------- |
-| Executor Fee                    | Destination-chain execution gas + optional executor flat fee | Executor         | Variable (gas-based) + optional flat USD fee              | Selected `feeToken`                 |
-| Cross-Chain Verifier (CCV) Fee  | Message verification and proof generation                    | CCVs             | USD flat fee (+ gas/bytes overhead in execution estimate) | Selected `feeToken`                 |
-| Token Pool Fee                  | Token-specific transfer costs and risk adjustments           | Token Pool Owner | USD flat fee and/or basis points of transferred amount    | `feeToken` and/or transferred token |
-| CCIP Network Fee (protocol fee) | Protocol-level service fee for the lane                      | CCIP             | USD flat fee                                              | Selected `feeToken`                 |
+| Fee Type                        | What It Covers                                               | Who Charges      | Type of Fee                                               | Payment Token       |
+| :------------------------------ | :----------------------------------------------------------- | :--------------- | :-------------------------------------------------------- | :------------------ |
+| Executor Fee                    | Destination-chain execution gas + optional executor flat fee | Executor         | Variable (gas-based) + optional flat USD fee              | Selected `feeToken` |
+| Cross-Chain Verifier (CCV) Fee  | Message verification and proof generation                    | CCVs             | USD flat fee (+ gas/bytes overhead in execution estimate) | Selected `feeToken` |
+| Token Pool Fee (flat)           | Token-specific transfer costs and risk adjustments           | Token Pool Owner | USD flat fee                                              | Selected `feeToken` |
+| Token Pool Fee (bps)            | Token-specific transfer costs and risk adjustments           | Token Pool Owner | Basis points, deducted from the transferred amount        | Transferred token   |
+| CCIP Network Fee (protocol fee) | Protocol-level service fee for the lane                      | CCIP             | USD flat fee                                              | Selected `feeToken` |
 
 Fee components are applied in two ways:
 
