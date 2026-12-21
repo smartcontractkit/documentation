@@ -131,7 +131,7 @@ export interface CodeBlock {
 export type MarkdownArtifact = {
   requestPath: string
   routeKind: "normal" | "special" | "selector" | "redirect"
-  transformMode: "normal" | "sanitized" | "fallback"
+  transformMode: "normal" | "sanitized" | "fallback" | "replacement"
   sourcePath?: string
   markdown: string
 }
