@@ -19,16 +19,16 @@ contract VRFv2SubscriptionManager is VRFConsumerBaseV2 {
   LinkTokenInterface LINKTOKEN;
 
   // Avalanche Fuji coordinator. For other networks,
-  // see https://docs.chain.link/docs/vrf-contracts/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   address vrfCoordinator = 0x2eD832Ba664535e5886b75D64C46EB9a228C2610;
 
   // Avalanche Fuji LINK token contract. For other networks, see
-  // https://docs.chain.link/docs/vrf-contracts/#configurations
+  // https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   address link_token_contract = 0x0b9d5D9136855f6FEc3c0993feE6E9CE8a297846;
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/docs/vrf-contracts/#configurations
+  // see https://docs.chain.link/vrf/v2/subscription/supported-networks#configurations
   bytes32 keyHash = 0x354d2f95da55398f44b7cff77da56283d9c6c829a4bdf1bbcaf2ad6a4d081f61;
 
   // A reasonable default is 100000, but this value could be different

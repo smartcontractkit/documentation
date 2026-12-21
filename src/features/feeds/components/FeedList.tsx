@@ -19,8 +19,9 @@ import {
   networkHasVisibleFeeds,
   type ExtendedHoursCategory,
 } from "../utils/feedVisibility.ts"
-import { chainHasSvrFeeds, getSvrTypesOnNetwork, getSvrTypeDocLink } from "../utils/svrDetection.ts"
+import { chainHasSvrFeeds, getSvrTypesOnNetwork, getSvrTypeDocLink, SVR_2_LABEL } from "../utils/svrDetection.ts"
 import { getAtlasContracts } from "../utils/atlasContracts.ts"
+import { SVR2_CONTRACTS } from "../utils/svr2Contracts.ts"
 import { AddressCell } from "./AtlasContractsTable.tsx"
 import {
   filterChainsByFeedTypeTag,
@@ -50,6 +51,7 @@ import {
   getFeedTypeFlags,
 } from "../types.ts"
 import { updateUrlClean } from "./urlStateHelpers.ts"
+import { isFuturesCutFilterValue, type FuturesCutFilterValue } from "../utils/futuresCut.ts"
 
 export type { DataFeedType } from "../types.ts"
 
@@ -89,6 +91,12 @@ const feedTypeFilterOptions: FilterOption<StreamsRwaFeedTypeValue>[] = [
   { label: "Equity Streams", value: "equities" },
   { label: "Forex Streams", value: "forex" },
   { label: "Futures Streams", value: "futures" },
+]
+
+const futuresCutFilterOptions: FilterOption<FuturesCutFilterValue>[] = [
+  { label: "All", value: "all" },
+  { label: "Front feed", value: "front" },
+  { label: "Second feed", value: "second" },
 ]
 
 const marketHoursFilterOptions: FilterOption<MarketHoursFilterValue>[] = [
@@ -212,6 +220,7 @@ export const FeedList = ({
   force24x7Only = false,
   force247Product,
   force247TokenizedEquity = false,
+  forceRegularHoursOnly = false,
   forceApacEquitiesOnly = false,
   forceFuturesOnly = false,
   forceIndicesOnly = false,
@@ -220,6 +229,7 @@ export const FeedList = ({
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
   lockedNetwork,
+  feedIds,
 }: {
   initialNetwork: string
   dataFeedType: DataFeedType
@@ -236,6 +246,8 @@ export const FeedList = ({
   force247Product?: TwentyFourSevenProduct
   /** Locks the table to 24/7 Tokenized Equity Data Feeds. */
   force247TokenizedEquity?: boolean
+  /** Locks the table to tokenized equity feeds that publish during regular US trading hours only. */
+  forceRegularHoursOnly?: boolean
   forceApacEquitiesOnly?: boolean
   forceFuturesOnly?: boolean
   /** Locks the table to index streams (RDD `docs.assetSubClass` "Index"). */
@@ -247,9 +259,11 @@ export const FeedList = ({
   forceExtendedHoursCategory?: ExtendedHoursCategory
   /** When set, restricts the network selector to a single chain (e.g. "stellar") and hides the selector. */
   lockedNetwork?: string
+  /** Limits the table to these feed IDs. */
+  feedIds?: string[]
 }) => {
   const feedTypeFlags = getFeedTypeFlags(dataFeedType)
-  const { isStreams, isSmartData, isRates, isUSGovernmentMacroeconomicData, isSvr } = feedTypeFlags
+  const { isStreams, isSmartData, isRates, isUSGovernmentMacroeconomicData, isSvr, isSvr2 } = feedTypeFlags
   const isDeprecating = ecosystem === "deprecating"
   const chains = isDeprecating && isStreams ? ALL_CHAINS : CHAINS
 
@@ -404,6 +418,23 @@ export const FeedList = ({
     setTestnetStreamCategoryFilterParam(next === "all" ? [] : next)
   }
 
+  const [futuresCutFilterParam, setFuturesCutFilterParam] = useQueryString("cut")
+  const futuresCutFilter: FuturesCutFilterValue = isFuturesCutFilterValue(futuresCutFilterParam)
+    ? futuresCutFilterParam
+    : "all"
+  const setFuturesCutFilter = (next: FuturesCutFilterValue) => {
+    setFuturesCutFilterParam(next === "all" ? [] : next)
+  }
+  const [testnetCutFilterParam, setTestnetCutFilterParam] = useQueryString("testnetCut")
+  const testnetCutFilter: FuturesCutFilterValue = isFuturesCutFilterValue(testnetCutFilterParam)
+    ? testnetCutFilterParam
+    : "all"
+  const setTestnetCutFilter = (next: FuturesCutFilterValue) => {
+    setTestnetCutFilterParam(next === "all" ? [] : next)
+  }
+  const isMainnetFuturesView = Boolean(forceFuturesOnly) || streamCategoryFilter === "futures"
+  const isTestnetFuturesView = Boolean(forceFuturesOnly) || testnetStreamCategoryFilter === "futures"
+
   // Checkbox states backed by URL params
   const [showDetailsParam, setShowDetailsParam] = useQueryString("showDetails")
   const showExtraDetails = showDetailsParam === "true"
@@ -413,10 +444,10 @@ export const FeedList = ({
   }
 
   const [showSvrParam, setShowSvrParam] = useQueryString("showSvr")
-  // When dataFeedType is "svr", always show only SVR feeds (locked)
-  const showOnlySVR = isSvr ? true : showSvrParam === "true"
+  // When dataFeedType is "svr" or "svr2", always show only SVR feeds (locked)
+  const showOnlySVR = isSvr || isSvr2 ? true : showSvrParam === "true"
   const setShowOnlySVR = (value: boolean) => {
-    if (isSvr) return // locked
+    if (isSvr || isSvr2) return // locked
     setShowSvrParam(value ? "true" : "")
     updateUrlClean({ showSvr: value || undefined })
     if (value) paginate(1)
@@ -630,8 +661,10 @@ export const FeedList = ({
     return filteredChainsByTag.filter((chain) =>
       chainHasVisibleFeeds((metadataCache as Record<string, any>)[chain.page], dataFeedType, ecosystem, {
         tokenizedEquityProvider,
+        feedIds,
         extendedHoursCategory: forceExtendedHoursCategory,
         show247TokenizedEquity: force247TokenizedEquity,
+        showRegularHoursOnly: forceRegularHoursOnly,
       })
     )
   }, [
@@ -643,6 +676,7 @@ export const FeedList = ({
     tokenizedEquityProvider,
     forceExtendedHoursCategory,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
   ])
 
   // When lockedNetwork is set, restrict the selectable chains to that single chain.
@@ -672,9 +706,26 @@ export const FeedList = ({
 
   const selectedChainProcessedData =
     (metadataCache as Record<string, any> | undefined)?.[selectedChain.page] ?? chainMetadata.processedData
+
+  const processedData = useMemo(() => {
+    if (!feedIds?.length || !selectedChainProcessedData?.networks) return selectedChainProcessedData
+
+    const allowed = new Set(feedIds.map((feedId) => feedId.toLowerCase()))
+
+    return {
+      ...selectedChainProcessedData,
+      networks: selectedChainProcessedData.networks.map((network: ChainNetwork) => ({
+        ...network,
+        metadata: network.metadata?.filter(
+          (feed: ChainMetadata) => feed.feedId && allowed.has(feed.feedId.toLowerCase())
+        ),
+      })),
+    }
+  }, [selectedChainProcessedData, feedIds])
+
   const currentChainMetadata = {
     ...chainMetadata,
-    processedData: selectedChainProcessedData,
+    processedData,
   }
 
   const chainHasSvr = useMemo(() => {
@@ -683,6 +734,7 @@ export const FeedList = ({
 
     return chainHasSvrFeeds(currentChainMetadata.processedData, dataFeedType, ecosystem, {
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
     })
   }, [
@@ -695,6 +747,7 @@ export const FeedList = ({
     tokenizedEquityProvider,
     forceExtendedHoursCategory,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
   ])
 
   const svrTypesOnNetwork = useMemo(() => {
@@ -703,12 +756,18 @@ export const FeedList = ({
     currentChainMetadata.processedData.networks?.forEach((network) => {
       getSvrTypesOnNetwork(network).forEach((label) => labels.add(label))
     })
-    return [...labels].sort()
+    // SVR 2.0 feeds are excluded from the Atlas/Ethereum tables, so don't offer a chip for them.
+    return [...labels].sort().filter((label) => label !== SVR_2_LABEL)
   }, [isSvr, currentChainMetadata.processedData])
 
   const atlasContracts = useMemo(
     () => (isSvr ? getAtlasContracts(selectedChain.page) : null),
     [isSvr, selectedChain.page]
+  )
+
+  const svr2Contracts = useMemo(
+    () => (isSvr2 ? SVR2_CONTRACTS[selectedChain.page] : null),
+    [isSvr2, selectedChain.page]
   )
 
   useEffect(() => {
@@ -722,9 +781,11 @@ export const FeedList = ({
 
     const visibilityOptions = {
       tokenizedEquityProvider,
+      feedIds,
       streamCategoryFilter: isStreams ? forceStreamCategoryFilter : undefined,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247TokenizedEquity: force247TokenizedEquity,
+      showRegularHoursOnly: forceRegularHoursOnly,
     }
 
     const types = new Set<string>()
@@ -925,6 +986,8 @@ export const FeedList = ({
     setTestnetCurrentPage("")
     setShowOnlyMVRFeeds(false)
     setShowOnlyMVRFeedsTestnet(false)
+    setFuturesCutFilter("all")
+    setTestnetCutFilter("all")
 
     // Update URL with clean params
     const params = new URLSearchParams(window.location.search)
@@ -993,10 +1056,12 @@ export const FeedList = ({
         // Ensure the network has at least one visible feed for the current dataFeedType
         const visibilityOptions = {
           tokenizedEquityProvider,
+          feedIds,
           streamCategoryFilter: isStreams ? forceStreamCategoryFilter : undefined,
           extendedHoursCategory: forceExtendedHoursCategory,
           show247USEquities: isStreams && force24x7Only,
           show247TokenizedEquity: force247TokenizedEquity,
+          showRegularHoursOnly: forceRegularHoursOnly,
         }
 
         if (isStreams && force24x5Only) {
@@ -1054,7 +1119,8 @@ export const FeedList = ({
       }
     })
 
-    return isStreams ? mergeStreamEnvironmentAvailability(networkTypes) : networkTypes
+    if (dataFeedType === "streamsSvr2") return networkTypes
+    return isStreams && !feedIds?.length ? mergeStreamEnvironmentAvailability(networkTypes) : networkTypes
   }, [
     currentChainMetadata.processedData?.networks,
     isStreams,
@@ -1068,11 +1134,13 @@ export const FeedList = ({
     force24x5Only,
     force24x7Only,
     force247TokenizedEquity,
+    forceRegularHoursOnly,
     forceApacEquitiesOnly,
     forceFuturesOnly,
     forceIndicesOnly,
     forceIndexRegion,
     forceExtendedHoursCategory,
+    feedIds,
   ])
 
   // Auto-switch network type if current selection isn't available
@@ -1122,6 +1190,7 @@ export const FeedList = ({
   ) => {
     if (!isHydrated) return null
     if (!availableTypes.mainnet && !availableTypes.testnet) return null
+    if (feedIds?.length && !(availableTypes.mainnet && availableTypes.testnet)) return null
 
     return (
       <div className={feedList.streamNetworkSelector}>
@@ -1239,6 +1308,7 @@ export const FeedList = ({
 
   if (
     dataFeedType === "streamsCrypto" ||
+    dataFeedType === "streamsSvr2" ||
     dataFeedType === "streamsRwa" ||
     dataFeedType === "streamsNav" ||
     dataFeedType === "streamsExRate" ||
@@ -1448,10 +1518,12 @@ export const FeedList = ({
     const streamHasVisibleFeeds = (network: ChainNetwork) => {
       const visibilityOptions = {
         tokenizedEquityProvider,
+        feedIds,
         streamCategoryFilter: forceStreamCategoryFilter,
         extendedHoursCategory: forceExtendedHoursCategory,
         show247USEquities: force24x7Only,
         show247TokenizedEquity: force247TokenizedEquity,
+        showRegularHoursOnly: forceRegularHoursOnly,
       }
 
       if (force24x5Only) {
@@ -1511,7 +1583,7 @@ export const FeedList = ({
 
     return (
       <>
-        {renderNetworkTypeSwitcher(availableNetworkTypes)}
+        {dataFeedType !== "streamsSvr2" && renderNetworkTypeSwitcher(availableNetworkTypes)}
 
         {!isDeprecating && !embedded && (
           <>
@@ -1576,6 +1648,21 @@ export const FeedList = ({
                       </label>
                     </div>
                   </>
+                )}
+                {dataFeedType === "streamsRwa" && isMainnetFuturesView && (
+                  <FilterDropdown
+                    isOpen={openDropdownId === "main-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("main-futures-cut", isOpen)}
+                    onClose={closeAllDropdowns}
+                    label="Filter cut"
+                    options={futuresCutFilterOptions}
+                    value={futuresCutFilter}
+                    groupId="futures-cut-main"
+                    onSelect={(next) => {
+                      setFuturesCutFilter(next)
+                      setCurrentPage("1")
+                    }}
+                  />
                 )}
                 {dataFeedType === "streamsRwa" && (
                   <>
@@ -1668,6 +1755,7 @@ export const FeedList = ({
                       rwaSchemaFilter !== "all" ||
                       cryptoSchemaFilter !== "all" ||
                       (!forceStreamCategoryFilter && streamCategoryFilter !== "all") ||
+                      futuresCutFilter !== "all" ||
                       marketHoursFilter !== "all") && (
                       <button
                         type="button"
@@ -1681,6 +1769,7 @@ export const FeedList = ({
                           setMarketHoursFilter("all")
                           setTradingHoursFilter("all")
                           setTwentyFourSevenFilter("all")
+                          setFuturesCutFilter("all")
                           setCurrentPage("1")
                           const inputElement = document.getElementById("search") as HTMLInputElement
                           if (inputElement) {
@@ -1731,6 +1820,7 @@ export const FeedList = ({
                   rwaSchemaFilter={rwaSchemaFilter}
                   cryptoSchemaFilter={cryptoSchemaFilter}
                   streamCategoryFilter={streamCategoryFilter}
+                  futuresCutFilter={isMainnetFuturesView ? futuresCutFilter : undefined}
                   show24x5Feeds={show24x5Feeds}
                   show247Streams={show247Streams}
                   show247USEquities={show247USEquities}
@@ -1751,7 +1841,8 @@ export const FeedList = ({
                   searchValue={typeof searchValue === "string" ? searchValue : ""}
                   tokenizedEquityProvider={tokenizedEquityProvider}
                   forceExtendedHoursCategory={forceExtendedHoursCategory}
-                  isSvr={isSvr}
+                  feedIds={feedIds}
+                  isSvr={isSvr || isSvr2}
                   svrTypeFilters={svrTypeFilters}
                 />
               ))
@@ -1800,6 +1891,21 @@ export const FeedList = ({
                       </label>
                     </div>
                   </>
+                )}
+                {dataFeedType === "streamsRwa" && isTestnetFuturesView && (
+                  <FilterDropdown
+                    isOpen={openDropdownId === "test-futures-cut"}
+                    onToggle={(isOpen) => handleDropdownToggle("test-futures-cut", isOpen)}
+                    onClose={closeAllDropdowns}
+                    label="Filter cut"
+                    options={futuresCutFilterOptions}
+                    value={testnetCutFilter}
+                    groupId="futures-cut-testnet"
+                    onSelect={(next) => {
+                      setTestnetCutFilter(next)
+                      setTestnetCurrentPage("1")
+                    }}
+                  />
                 )}
                 {dataFeedType === "streamsRwa" && (
                   <>
@@ -1892,6 +1998,7 @@ export const FeedList = ({
                       testnetRwaSchemaFilter !== "all" ||
                       testnetCryptoSchemaFilter !== "all" ||
                       (!forceStreamCategoryFilter && testnetStreamCategoryFilter !== "all") ||
+                      testnetCutFilter !== "all" ||
                       testnetMarketHoursFilter !== "all") && (
                       <button
                         type="button"
@@ -1905,6 +2012,7 @@ export const FeedList = ({
                           setTestnetMarketHoursFilter("all")
                           setTestnetTradingHoursFilter("all")
                           setTestnetTwentyFourSevenFilter("all")
+                          setTestnetCutFilter("all")
                           setTestnetCurrentPage("1")
                           const inputElement = document.getElementById("testnetSearch") as HTMLInputElement
                           if (inputElement) {
@@ -1957,6 +2065,7 @@ export const FeedList = ({
                   rwaSchemaFilter={testnetRwaSchemaFilter}
                   cryptoSchemaFilter={testnetCryptoSchemaFilter}
                   streamCategoryFilter={testnetStreamCategoryFilter}
+                  futuresCutFilter={isTestnetFuturesView ? testnetCutFilter : undefined}
                   show24x5Feeds={show24x5FeedsTestnet}
                   show247Streams={show247StreamsTestnet}
                   show247USEquities={show247USEquitiesTestnet}
@@ -2023,7 +2132,9 @@ export const FeedList = ({
           ?.filter((network: ChainNetwork) => {
             const hasVisibleFeeds = networkHasVisibleFeeds(network, dataFeedType, ecosystem, {
               tokenizedEquityProvider,
+              feedIds,
               show247TokenizedEquity: force247TokenizedEquity,
+              showRegularHoursOnly: forceRegularHoursOnly,
             })
 
             if (isDeprecating && hasVisibleFeeds && network.networkType === selectedNetworkType) {
@@ -2053,9 +2164,35 @@ export const FeedList = ({
                         <p>
                           {network.name} is an L2 network. As a best practice, use the L2 sequencer feed to verify the
                           status of the sequencer when running applications on L2 networks. See the{" "}
-                          <a href="/docs/data-feeds/l2-sequencer-feeds/">L2 Sequencer Uptime Feeds</a> page for
-                          examples.
+                          <a href="/data-feeds/l2-sequencer-feeds">L2 Sequencer Uptime Feeds</a> page for examples.
                         </p>
+                      )}
+                      {isSvr2 && svr2Contracts && (
+                        <>
+                          <p>Searchers interact with these SVR 2.0 contracts on {network.name}:</p>
+                          {svr2Contracts.published ? (
+                            <table className={tableStyles.table} style={{ marginBottom: "1rem" }}>
+                              <thead>
+                                <tr>
+                                  <th>Contract</th>
+                                  <th>Address</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {svr2Contracts.contracts.map((row) => (
+                                  <tr key={row.label}>
+                                    <td>{row.label}</td>
+                                    <td>
+                                      <AddressCell address={row.address} explorerUrl={svr2Contracts.explorerUrl} />
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          ) : (
+                            <p>SVR 2.0 contracts on {network.name} are not published yet.</p>
+                          )}
+                        </>
                       )}
                       {isSvr && atlasContracts && (
                         <>
@@ -2164,7 +2301,7 @@ export const FeedList = ({
                       )}
                       <div className={feedList.tableFilters}>
                         <div className={feedList.filterControls}>
-                          {!isStreams && !isSmartData && !isSvr && availableAssetTypes.length > 1 && (
+                          {!isStreams && !isSmartData && !isSvr && !isSvr2 && availableAssetTypes.length > 1 && (
                             <details class={feedList.filterDropdown_details}>
                               <summary class="text-200" onClick={() => setShowCategoriesDropdown((prev) => !prev)}>
                                 Asset Type
@@ -2237,27 +2374,32 @@ export const FeedList = ({
                               Show Multiple-Variable Response (MVR) feeds
                             </label>
                           )}
-                          {!isStreams && !isSmartData && !isUSGovernmentMacroeconomicData && chainHasSvr && !isSvr && (
-                            <span className={feedList.filterCheckboxGroup}>
-                              <label className={feedList.detailsLabel}>
-                                <input
-                                  type="checkbox"
-                                  className={feedList.feedCheckbox}
-                                  checked={showOnlySVR}
-                                  onChange={() => setShowOnlySVR(!showOnlySVR)}
-                                />
-                                Show Only SVR Feeds
-                              </label>
-                              <a
-                                href="/data-feeds/svr-feeds"
-                                className={feedList.filterHelpLink}
-                                title="Smart Value Recapture (SVR) feeds help protocols recapture value from oracle-related liquidations. Click to learn more."
-                                aria-label="Learn about SVR feeds"
-                              >
-                                ?
-                              </a>
-                            </span>
-                          )}
+                          {!isStreams &&
+                            !isSmartData &&
+                            !isUSGovernmentMacroeconomicData &&
+                            chainHasSvr &&
+                            !isSvr &&
+                            !isSvr2 && (
+                              <span className={feedList.filterCheckboxGroup}>
+                                <label className={feedList.detailsLabel}>
+                                  <input
+                                    type="checkbox"
+                                    className={feedList.feedCheckbox}
+                                    checked={showOnlySVR}
+                                    onChange={() => setShowOnlySVR(!showOnlySVR)}
+                                  />
+                                  Show Only SVR Feeds
+                                </label>
+                                <a
+                                  href="/data-feeds/svr-feeds"
+                                  className={feedList.filterHelpLink}
+                                  title="Smart Value Recapture (SVR) feeds help protocols recapture value from oracle-related liquidations. Click to learn more."
+                                  aria-label="Learn about SVR feeds"
+                                >
+                                  ?
+                                </a>
+                              </span>
+                            )}
                           {isSvr &&
                             svrTypesOnNetwork.map((svrType) => (
                               <span key={svrType} className={feedList.filterCheckboxGroup}>
@@ -2345,8 +2487,10 @@ export const FeedList = ({
                         searchValue={typeof searchValue === "string" ? searchValue : ""}
                         tokenizedEquityProvider={tokenizedEquityProvider}
                         forceExtendedHoursCategory={forceExtendedHoursCategory}
+                        feedIds={feedIds}
                         show247TokenizedEquity={force247TokenizedEquity}
-                        isSvr={isSvr}
+                        showRegularHoursOnly={forceRegularHoursOnly}
+                        isSvr={isSvr || isSvr2}
                         svrTypeFilters={svrTypeFilters}
                       />
                     </>
@@ -2558,6 +2702,7 @@ export const FeedList = ({
                         tokenizedEquityProvider={tokenizedEquityProvider}
                         forceExtendedHoursCategory={forceExtendedHoursCategory}
                         show247TokenizedEquity={force247TokenizedEquity}
+                        showRegularHoursOnly={forceRegularHoursOnly}
                       />
                     </>
                   )}

@@ -18,7 +18,17 @@ import {
 import type { MarketPricingRiskProduct } from "../content/marketPricingRiskTerms.ts"
 import { REPORT_SCHEMA_DEFINITIONS, type SchemaDefinition } from "./reportSchemaData.ts"
 import schemaFieldsTableStyles from "../../data-streams/common/schemaFieldsTable.module.css"
-import { getSvrType, getSvrTypeDocLink } from "~/features/feeds/utils/svrDetection.ts"
+import {
+  DEFAULT_SVR_LABEL,
+  getSvrDisplayName,
+  getSvrLabels,
+  getSvrType,
+  getSvrTypeDocLink,
+  isSvr2Type,
+  isSvr2Feed,
+  isSvrFeed,
+  SVR_2_LABEL,
+} from "~/features/feeds/utils/svrTypes.ts"
 import { ExpandableTableWrapper } from "./ExpandableTableWrapper.tsx"
 import {
   shouldHideAddress,
@@ -37,6 +47,7 @@ import {
   is24x5StreamFeed,
   isApacEquitiesStreamFeed,
   isFuturesStreamFeed,
+  isRegularHoursOnlyFeed,
   getTwapWindowSeconds,
 } from "~/features/feeds/utils/feedMetadata.ts"
 import { get247Category, is247Stream } from "~/features/feeds/utils/twentyFourSeven.ts"
@@ -48,6 +59,16 @@ import {
   type TwentyFourSevenProduct,
 } from "~/features/feeds/types.ts"
 import { useFilteredFeedMetadata } from "~/features/feeds/hooks/useFilteredFeedMetadata.ts"
+import {
+  getFuturesCutLabel,
+  getFuturesCutTitle,
+  type FuturesCutFilterValue,
+} from "~/features/feeds/utils/futuresCut.ts"
+import {
+  SOURCE_AVAILABILITY_HREF,
+  SOURCE_AVAILABILITY_LABEL,
+  hasSourceAvailabilityTag,
+} from "~/features/feeds/content/sourceDataAvailability.ts"
 
 const feedItems = monitoredFeeds.mainnet
 type StreamNetworkType = "mainnet" | "testnet"
@@ -539,6 +560,9 @@ const DefaultTr = ({
   const hideAddress = shouldHideAddress(metadata, finalTier)
 
   // Stablecoin price-bound note: only shown for stablecoin feeds with a meaningful cap
+  // Variant label from the RDD; SVR 2.0 cutovers keep "Aave SVR" as their variant.
+  const isAaveSvr = metadata.svrDisplayLabel === "Aave SVR"
+
   const isStablecoin = metadata.docs?.assetSubClass === "Stablecoin"
   const stablecoinBound = isStablecoin
     ? getMaxSubmissionValueBound(metadata.maxSubmissionValue, metadata.decimals)
@@ -555,17 +579,31 @@ const DefaultTr = ({
       {showRiskColumn && <RiskCell riskTier={finalTier} />}
       <td className={tableStyles.pairCol}>
         <div className={tableStyles.assetPair}>
-          <div className={tableStyles.pairNameRow}>{metadata.name}</div>
-          {metadata.secondaryProxyAddress && (
+          <div className={tableStyles.pairNameRow}>{getSvrDisplayName(metadata)}</div>
+          {isSvrFeed(metadata) && (
             <div style={{ marginTop: "5px" }}>
-              <a
-                href="/data-feeds/svr-feeds"
-                target="_blank"
-                className={tableStyles.feedVariantBadge}
-                title={`${getSvrType(metadata)} Feed`}
-              >
-                {getSvrType(metadata)}
-              </a>
+              {/* Variant badge (e.g. Aave SVR). Unlabeled SVR 2.0 feeds only show the generation badge. */}
+              {!(getSvrType(metadata) === DEFAULT_SVR_LABEL && isSvr2Feed(metadata)) && (
+                <a
+                  href={getSvrTypeDocLink(getSvrType(metadata) ?? "")}
+                  target="_blank"
+                  className={tableStyles.feedVariantBadge}
+                  title={`${getSvrType(metadata)} Feed`}
+                >
+                  {getSvrType(metadata)}
+                </a>
+              )}
+              {/* Generation badge, separate from the variant. */}
+              {isSvr2Feed(metadata) && (
+                <a
+                  href={getSvrTypeDocLink(SVR_2_LABEL)}
+                  target="_blank"
+                  className={tableStyles.feedVariantBadge}
+                  title={`${SVR_2_LABEL} Feed`}
+                >
+                  {SVR_2_LABEL}
+                </a>
+              )}
             </div>
           )}
           {isTokenizedEquityFeed && (
@@ -587,6 +625,17 @@ const DefaultTr = ({
                 title="24/7 Tokenized Equity Feed"
               >
                 24/7 Tokenized Equity
+              </a>
+            </div>
+          )}
+          {isRegularHoursOnlyFeed(metadata) && (
+            <div style={{ marginTop: "5px" }}>
+              <a
+                href="/data-feeds/tokenized-equity-feeds#regular-hours-only-feeds"
+                className={tableStyles.regularHoursNote}
+                title="Publishes during regular US trading hours (09:30–16:00 ET) only. No updates, including heartbeat updates, while the market is closed."
+              >
+                Regular hours only
               </a>
             </div>
           )}
@@ -636,7 +685,7 @@ const DefaultTr = ({
         <div>
           <dl className={tableStyles.listContainer}>
             <div className={tableStyles.definitionGroup}>
-              {metadata.secondaryProxyAddress && !isSvr && (
+              {!isSvr && isSvrFeed(metadata) && (
                 <dt>
                   <span className="label">Standard Proxy:</span>
                 </dt>
@@ -751,27 +800,37 @@ const DefaultTr = ({
                     )}
                   </dd>
                 </div>
-                {getSvrType(metadata) === "Aave SVR" && !hideAddress && (
-                  <div className={clsx(tableStyles.aaveCallout)}>
-                    <strong>⚠️ Aave Dedicated Feed:</strong> This SVR proxy feed is dedicated exclusively for use by the
-                    Aave protocol. Learn more about{" "}
-                    <a href={getSvrTypeDocLink("Aave SVR")} target="_blank">
-                      Aave SVR Feeds
-                    </a>
-                    .
-                  </div>
-                )}
-                {getSvrType(metadata) !== "Aave SVR" && !hideAddress && (
-                  <div className={clsx(tableStyles.sharedCallout)}>
-                    <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol.
-                    Learn more about{" "}
-                    <a href={getSvrTypeDocLink(getSvrType(metadata) ?? "")} target="_blank">
-                      SVR Feeds
-                    </a>
-                    .
-                  </div>
-                )}
               </>
+            )}
+            {isSvrFeed(metadata) && !hideAddress && isAaveSvr && (
+              <div className={clsx(tableStyles.aaveCallout)}>
+                <strong>⚠️ Aave Dedicated Feed:</strong> This SVR proxy feed is dedicated exclusively for use by the
+                Aave protocol. Learn more about{" "}
+                <a href={getSvrTypeDocLink("Aave SVR")} target="_blank">
+                  Aave SVR Feeds
+                </a>
+                .
+              </div>
+            )}
+            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && isSvr2Type(getSvrType(metadata)) && (
+              <div className={clsx(tableStyles.sharedCallout)}>
+                <strong>⚙️ {SVR_2_LABEL} Feed:</strong> This feed uses the SVR 2.0 generation of Smart Value Recapture.
+                Learn more about{" "}
+                <a href={getSvrTypeDocLink(SVR_2_LABEL)} target="_blank">
+                  SVR Feeds
+                </a>
+                .
+              </div>
+            )}
+            {isSvrFeed(metadata) && !hideAddress && !isAaveSvr && !isSvr2Type(getSvrType(metadata)) && (
+              <div className={clsx(tableStyles.sharedCallout)}>
+                <strong>🔗 {getSvrType(metadata)} Feed:</strong> This SVR proxy feed is usable by any protocol. Learn
+                more about{" "}
+                <a href={getSvrTypeDocLink(getSvrType(metadata) ?? "")} target="_blank">
+                  SVR Feeds
+                </a>
+                .
+              </div>
             )}
           </dl>
         </div>
@@ -1439,12 +1498,7 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
               </a>
             )}
             {metadata.feedType === "Datalink" && (
-              <a
-                href="/data-streams/stream-ids"
-                target="_blank"
-                className={tableStyles.feedVariantBadge}
-                title="Datalink Stream"
-              >
+              <a href="/datalink" target="_blank" className={tableStyles.feedVariantBadge} title="Datalink Stream">
                 Datalink
               </a>
             )}
@@ -1484,8 +1538,8 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
               </a>
             )}
             {(() => {
-              // 24/7 TWAP streams currently carry no window token in the RDD name,
-              // so this only renders when a `-TWAP-<N>s` value is actually present.
+              // 24/7 TWAP streams carry no window token in the RDD name;
+              // getTwapWindowSeconds resolves their 60-second window from metadata.
               const twapWindow = isTwapStream ? getTwapWindowSeconds(metadata) : undefined
               if (!twapWindow) return null
               return (
@@ -1504,7 +1558,33 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
                 Calculated
               </a>
             )}
+            {isFuturesStreamFeed(metadata) && (
+              <a
+                href="/data-streams/rwa-streams/futures#rotation-methodology"
+                target="_blank"
+                className={tableStyles.feedVariantBadge}
+                title={getFuturesCutTitle(metadata)}
+              >
+                {getFuturesCutLabel(metadata)}
+              </a>
+            )}
           </div>
+          {hasSourceAvailabilityTag(metadata.feedId) && (
+            <div className={tableStyles.sourceAvailabilityTagRow}>
+              <a
+                href={SOURCE_AVAILABILITY_HREF}
+                className={clsx(tableStyles.feedVariantBadge, tableStyles.feedVariantBadgeCaution)}
+                title="How this stream behaves when source data is delayed or unavailable"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+                  <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
+                  <path d="M8 7.4V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                {SOURCE_AVAILABILITY_LABEL}
+              </a>
+            </div>
+          )}
           {metadata.docs.shutdownDate && (
             <div className={clsx(feedList.shutDate)}>
               <hr />
@@ -1584,7 +1664,7 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
                 <dt>
                   <span className="label">Feed cut:</span>
                 </dt>
-                <dd>Front</dd>
+                <dd>{getFuturesCutLabel(metadata)}</dd>
               </div>
             )}
             {(() => {
@@ -1698,6 +1778,7 @@ export const MainnetTable = ({
   show247Streams,
   show247USEquities,
   show247TokenizedEquity,
+  showRegularHoursOnly,
   twentyFourSevenFilter,
   twentyFourSevenProduct,
   showApacEquitiesFeeds,
@@ -1705,6 +1786,7 @@ export const MainnetTable = ({
   showIndexStreams,
   indexRegion,
   tradingHoursFilter,
+  futuresCutFilter,
   dataFeedType,
   ecosystem,
   selectedFeedCategories,
@@ -1716,6 +1798,7 @@ export const MainnetTable = ({
   searchValue,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
+  feedIds,
   isSvr,
   svrTypeFilters,
 }: {
@@ -1732,6 +1815,7 @@ export const MainnetTable = ({
   show247Streams?: boolean
   show247USEquities?: boolean
   show247TokenizedEquity?: boolean
+  showRegularHoursOnly?: boolean
   twentyFourSevenFilter?: TwentyFourSevenFilterValue
   twentyFourSevenProduct?: TwentyFourSevenProduct
   showApacEquitiesFeeds?: boolean
@@ -1739,6 +1823,7 @@ export const MainnetTable = ({
   showIndexStreams?: boolean
   indexRegion?: "us" | "apac"
   tradingHoursFilter?: "all" | "regular" | "extended" | "overnight"
+  futuresCutFilter?: FuturesCutFilterValue
   dataFeedType: string
   ecosystem: string
   selectedFeedCategories: string[]
@@ -1750,6 +1835,7 @@ export const MainnetTable = ({
   searchValue: string
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
+  feedIds?: string[]
   isSvr?: boolean
   svrTypeFilters?: Set<string>
 }) => {
@@ -1781,6 +1867,7 @@ export const MainnetTable = ({
     showIndexStreams,
     indexRegion,
     tradingHoursFilter,
+    futuresCutFilter,
     visibilityOptions: {
       showOnlyDEXFeeds,
       showOnlyDatalinkFeeds,
@@ -1789,9 +1876,11 @@ export const MainnetTable = ({
       cryptoSchemaFilter,
       showOnlyMVRFeeds,
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
+      showRegularHoursOnly,
     },
   })
 
@@ -1799,8 +1888,8 @@ export const MainnetTable = ({
   const typeFilteredMetadata = useMemo(() => {
     if (!isSvr || !svrTypeFilters || svrTypeFilters.size === 0) return filteredMetadata
     return filteredMetadata.filter((m) => {
-      const svrType = getSvrType(m)
-      return svrType && !svrTypeFilters.has(svrType)
+      const svrLabels = getSvrLabels(m)
+      return svrLabels.length > 0 && !svrLabels.some((label) => svrTypeFilters.has(label))
     })
   }, [filteredMetadata, isSvr, svrTypeFilters])
 
@@ -1905,6 +1994,7 @@ export const TestnetTable = ({
   show247Streams,
   show247USEquities,
   show247TokenizedEquity,
+  showRegularHoursOnly,
   twentyFourSevenFilter,
   twentyFourSevenProduct,
   showApacEquitiesFeeds,
@@ -1912,8 +2002,10 @@ export const TestnetTable = ({
   showIndexStreams,
   indexRegion,
   tradingHoursFilter,
+  futuresCutFilter,
   tokenizedEquityProvider,
   forceExtendedHoursCategory,
+  feedIds,
 }: {
   network: ChainNetwork
   showExtraDetails: boolean
@@ -1936,6 +2028,7 @@ export const TestnetTable = ({
   show247Streams?: boolean
   show247USEquities?: boolean
   show247TokenizedEquity?: boolean
+  showRegularHoursOnly?: boolean
   twentyFourSevenFilter?: TwentyFourSevenFilterValue
   twentyFourSevenProduct?: TwentyFourSevenProduct
   showApacEquitiesFeeds?: boolean
@@ -1943,8 +2036,10 @@ export const TestnetTable = ({
   showIndexStreams?: boolean
   indexRegion?: "us" | "apac"
   tradingHoursFilter?: "all" | "regular" | "extended" | "overnight"
+  futuresCutFilter?: FuturesCutFilterValue
   tokenizedEquityProvider?: string
   forceExtendedHoursCategory?: ExtendedHoursCategory
+  feedIds?: string[]
 }) => {
   if (!network.metadata) return null
 
@@ -1978,6 +2073,7 @@ export const TestnetTable = ({
     showIndexStreams,
     indexRegion,
     tradingHoursFilter,
+    futuresCutFilter,
     visibilityOptions: {
       showOnlyDEXFeeds,
       showOnlyDatalinkFeeds,
@@ -1986,9 +2082,11 @@ export const TestnetTable = ({
       cryptoSchemaFilter,
       showOnlyMVRFeeds,
       tokenizedEquityProvider,
+      feedIds,
       extendedHoursCategory: forceExtendedHoursCategory,
       show247USEquities,
       show247TokenizedEquity,
+      showRegularHoursOnly,
     },
   })
 

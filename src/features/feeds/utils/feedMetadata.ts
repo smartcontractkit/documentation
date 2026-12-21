@@ -6,6 +6,7 @@ import { getFeedCategoryFromBatch, getNetworkIdentifier } from "../components/us
 import { getStreamCategoryFromBatch } from "../components/useBatchedStreamCategories.ts"
 import { StreamsNetworksData } from "../data/StreamsNetworksData.ts"
 import { isFeedIdAddressedNetwork } from "./feedIdAddressedNetworks.ts"
+import { get247Category } from "./twentyFourSeven.ts"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type FeedMetadata = any
@@ -220,6 +221,8 @@ export function matchesIndexStreamFilter(
  * dedicated 24/7 page, so do not require a schema version here.
  */
 export function is247USEquitiesStream(metadata: FeedMetadata): boolean {
+  if (metadata.contractType !== "verifier") return false
+
   const attributeType = metadata.docs?.attributeType
   if (typeof attributeType !== "string" || !/^247/i.test(attributeType)) return false
 
@@ -227,14 +230,13 @@ export function is247USEquitiesStream(metadata: FeedMetadata): boolean {
   return assetClass === "Equities" || assetClass === "Equity"
 }
 
-/** Match one 24/7 product line by RDD attribute type. */
+/** Match one 24/7 product line by its RDD-derived category. */
 export function is247Product(metadata: FeedMetadata, product: TwentyFourSevenProduct): boolean {
-  const attributeType = metadata.docs?.attributeType
-  if (typeof attributeType !== "string") return false
+  const category = get247Category(metadata)
+  if (!category) return false
 
-  if (product === "twap") return /^247(-twap)?$/i.test(attributeType)
-  if (product === "perps") return /^247perps/i.test(attributeType)
-  return /^247(customprice|smoothed)/i.test(attributeType)
+  if (product === "lending") return category === "smoothed"
+  return category === product
 }
 
 /** 24/7 US Equities stream filter used by the dedicated 24/7 page. */
@@ -260,6 +262,25 @@ export function is247TokenizedEquityFeed(metadata: FeedMetadata): boolean {
 
   const attributeType = metadata.docs?.attributeType
   return typeof attributeType === "string" && /^247(customprice|smoothed)/i.test(attributeType)
+}
+
+/**
+ * Tokenized equity feeds that publish during the regular US trading session only.
+ *
+ * Derived from RDD metadata rather than a hand-maintained list: regular-hours
+ * feeds report `marketHours` "NYSE" (or "US Equities Regular"), while 24/5
+ * feeds report "us_equities_24/5". Sparse RDD records such as wTBLLx carry the
+ * explicit `regular_hours_equity` attribute type instead of the full taxonomy.
+ */
+export function isRegularHoursOnlyFeed(metadata: FeedMetadata): boolean {
+  if (metadata.contractType === "verifier") return false
+
+  const docs = metadata.docs ?? {}
+  const isTokenizedProduct =
+    docs.productTypeCode === "primaryTokenizedPrice" || docs.attributeType === "regular_hours_equity"
+  if (!isTokenizedProduct) return false
+
+  return docs.marketHours === "NYSE" || docs.marketHours === "US Equities Regular"
 }
 
 /** 24/7 Tokenized Equity feed filter used by the dedicated 24/7 page. */
@@ -413,7 +434,11 @@ export function mergeStreamEnvironmentAvailability(feedAvailability: { mainnet: 
   }
 }
 
-/** Extract the TWAP window length (in seconds) from stream metadata, if present. */
+/**
+ * Extract the TWAP window length (in seconds) from stream metadata.
+ * 24/7 TWAP streams do not include a window token in the RDD name and use a
+ * 60-second window.
+ */
 export function getTwapWindowSeconds(metadata: FeedMetadata): number | undefined {
   const clicProductName = metadata.docs?.clicProductName
   if (typeof clicProductName === "string") {
@@ -432,6 +457,8 @@ export function getTwapWindowSeconds(metadata: FeedMetadata): number | undefined
       if (!Number.isNaN(seconds)) return seconds
     }
   }
+
+  if (get247Category(metadata) === "twap") return 60
 
   return undefined
 }

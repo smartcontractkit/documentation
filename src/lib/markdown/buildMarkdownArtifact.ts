@@ -3,26 +3,26 @@ import path from "node:path"
 import { transformPageToMarkdown } from "./transformMarkdown.js"
 import type { MarkdownArtifact, TransformConfig } from "./types.js"
 import { extractFrontmatter, getIsoStringOrUndefined, toCanonicalUrl, toContentRelative } from "./utils.js"
-import { isSunsetDocsPath } from "../../config/sunset.js"
+import { renderSunsetNotice } from "./sunset.js"
+import { SUNSET_DOC_ROOTS } from "../../config/sunset.js"
 import { withSolutionLayoutContent } from "./solutionContent.js"
 
 const SITE_BASE = "https://docs.chain.link"
 const CONTENT_ROOT = path.resolve("src/content")
 const LLMS_DIRECTIVE = "> For the complete documentation index, see [llms.txt](/llms.txt)."
 
-const MARKDOWN_REDIRECTS: Record<string, string> = {
-  "ccip/tutorials/cross-chain-tokens": "ccip/tutorials/evm/cross-chain-tokens",
-
-  // Data Streams
+/**
+ * Moved pages whose .md URL answers with a "This page has moved" body. Each entry must match its 301 in
+ * src/config/redirects/redirects.ts (redirects.test.ts checks it). Moved CCIP pages are handled in [...path].md.ts.
+ */
+export const MARKDOWN_REDIRECTS: Record<string, string> = {
+  "cre/getting-started/conclusion": "cre/getting-started/before-you-build",
   "data-streams/getting-started": "data-streams/tutorials/streams-trade/getting-started",
   "data-streams/getting-started-hardhat": "data-streams/tutorials/streams-trade/getting-started-hardhat",
+  "data-streams/reference/streams-direct/streams-direct-interface-ws":
+    "data-streams/reference/data-streams-api/interface-ws",
   "data-streams/reference/streams-direct/streams-direct-onchain-verification":
-    "data-streams/reference/onchain-verification",
-
-  // Newly surfaced redirects
-  "chainlink-functions/resources/concepts": "chainlink-functions/resources",
-  "cre/getting-started/conclusion": "cre/getting-started",
-  "data-streams/reference/streams-direct/streams-direct-interface-ws": "data-streams/reference/interface-ws",
+    "data-streams/reference/data-streams-api/onchain-verification",
 }
 
 type TransformOutcome = Pick<MarkdownArtifact, "markdown" | "transformMode">
@@ -57,13 +57,56 @@ export function normalizeMarkdownPath(pathParam: string | undefined): string | n
   return cleanPath
 }
 
+/** True when the path has a Markdown page, without rendering it. Used to resolve redirects and suggest 404 matches. */
+export async function markdownPageExists(cleanPath: string): Promise<boolean> {
+  const clean = normalizeMarkdownPath(cleanPath)
+  if (!clean) return false
+  if (renderSunsetNotice(clean)) {
+    if (SUNSET_DOC_ROOTS.some((root) => root === clean)) return true
+    return !!(await findContentFile(MARKDOWN_REDIRECTS[clean] ?? clean))
+  }
+  if (MARKDOWN_REDIRECTS[clean]) return true
+  if (await findContentFile(clean)) return true
+  if (clean === "cre-templates") return !!(await findContentFile("cre/templates"))
+  if (clean.startsWith("cre/")) {
+    return !!(await findContentFile(`${clean}-go`)) || !!(await findContentFile(`${clean}-ts`))
+  }
+  return false
+}
+
 export async function buildMarkdownArtifact(
   requestPath: string,
   options: { lang?: string; productContext?: string; onDropComponent?: TransformConfig["onDropComponent"] } = {}
 ): Promise<MarkdownArtifact | null> {
   const cleanPath = normalizeMarkdownPath(requestPath)
   if (!cleanPath) return null
-  if (isSunsetDocsPath(cleanPath)) return null
+  const notice = renderSunsetNotice(cleanPath)
+  if (notice) {
+    const sourcePath = await findContentFile(MARKDOWN_REDIRECTS[cleanPath] ?? cleanPath)
+    if (!sourcePath && !SUNSET_DOC_ROOTS.some((root) => root === cleanPath)) return null
+    if (sourcePath) {
+      const raw = await fs.readFile(sourcePath, "utf-8")
+      const { fmTitle } = extractFrontmatter(raw)
+      const section = cleanPath.split("/")[0]
+      const relFromContent = toContentRelative(sourcePath)
+      const sourceUrl = toCanonicalUrl(section, relFromContent, SITE_BASE)
+      const title = fmTitle || path.basename(sourcePath, path.extname(sourcePath))
+      return {
+        requestPath: cleanPath,
+        routeKind: "normal",
+        transformMode: "replacement",
+        sourcePath: relFromContent,
+        markdown: renderSunsetNotice(cleanPath, { title, sourceUrl })!,
+      }
+    }
+    return {
+      requestPath: cleanPath,
+      routeKind: "normal",
+      transformMode: "replacement",
+      sourcePath: sourcePath ? toContentRelative(sourcePath) : undefined,
+      markdown: notice,
+    }
+  }
 
   const specialResolution = await resolveSpecialCanonicalMarkdownPath(cleanPath)
   if (specialResolution) {

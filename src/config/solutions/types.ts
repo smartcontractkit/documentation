@@ -28,12 +28,12 @@ export type Solution = {
   /**
    * Sidebar section keys of the products this solution uses. Values MUST come from
    * SIDEBAR_SECTIONS in src/config/sidebarSections.ts, for example "ccip", "cre", "dataStreams".
-   * Not display names. This drives which product sidebars show the solution and the hub's
-   * product filter.
+   * Not display names. This drives which product sidebars show the solution and the
+   * product badges.
    */
   products: Sections[]
-  /** Free-form use-case tags. Drives the hub's category filter. Keep the vocabulary small. */
-  categories: string[]
+  /** Optional free-form use-case tags. Not displayed on the site or in the exports. Keep the vocabulary small. */
+  categories?: string[]
   /** Public repository for the reference implementation. */
   repoUrl?: string
   /** Hub card image, path under /public. */
@@ -42,7 +42,7 @@ export type Solution = {
   datePublished?: string
   /**
    * Hides the solution from every rendered surface: no routes, no hub card, no sidebar
-   * entries, no filter facets. The content and manifest stay in the repo, still validated
+   * entries. The content and manifest stay in the repo, still validated
    * by the build guards, so they keep working as copyable examples.
    */
   hidden?: boolean
@@ -57,4 +57,11 @@ export type Solution = {
    * must exist on disk. Both directions are checked at build time.
    */
   nav?: SolutionNavGroup[]
+  /**
+   * Replaces the default legal disclaimer on EVERY page of this solution and in its
+   * Markdown/TXT exports. Omit it to keep the default (SOLUTION_DISCLAIMER).
+   * One Markdown string with the complete text. It must link to the
+   * Chainlink Terms of Service: [Chainlink Terms of Service](https://chain.link/terms).
+   */
+  disclaimer?: string
 }

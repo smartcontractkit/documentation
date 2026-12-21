@@ -8,7 +8,7 @@ import {LinkTokenInterface} from "@chainlink/contracts/src/v0.8/shared/interface
 /**
  * Request testnet LINK and ETH here: https://faucets.chain.link/
  * Find information on LINK Token Contracts and get the latest ETH and LINK faucets here:
- * https://docs.chain.link/docs/link-token-contracts/
+ * https://docs.chain.link/resources/link-token-contracts
  */
 
 /**

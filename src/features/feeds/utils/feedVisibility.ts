@@ -4,9 +4,11 @@ import {
   is247TokenizedEquityFeed,
   is247USEquitiesStream,
   isApacEquitiesStreamFeed,
+  isRegularHoursOnlyFeed,
   normalizeCategoryKey,
 } from "./feedMetadata.ts"
 import { is247Stream } from "./twentyFourSeven.ts"
+import { isSvr2Feed, isSvrFeed } from "./svrTypes.ts"
 
 /**
  * Proxy addresses (lowercase) for feeds that should display the contact email
@@ -115,6 +117,7 @@ export function shouldHideAddress(feed: any, riskTier?: string | null): boolean 
  * Feature flag for the 24/7 stream family (24/7 TWAP and 24/7 Perpetual Markets).
  * While true, their feed IDs render as a "Contact us" link instead of the ID.
  * Flip to false when these streams are publicly launched and the IDs can ship.
+ * 24/7 US Equities streams are launched, so they are excluded below.
  */
 export const HIDE_247_STREAM_FEED_IDS = true
 
@@ -125,9 +128,11 @@ export const HIDE_247_STREAM_FEED_IDS = true
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function shouldHideStreamFeedId(feed: any): boolean {
-  return (
-    isApacEquitiesStreamFeed(feed) || is247USEquitiesStream(feed) || (HIDE_247_STREAM_FEED_IDS && is247Stream(feed))
-  )
+  // 24/7 US Equities streams are live on the 24/7 US Equities page, so their
+  // feed IDs are published even while other 24/7 streams stay behind contact.
+  if (is247USEquitiesStream(feed)) return false
+
+  return isApacEquitiesStreamFeed(feed) || (HIDE_247_STREAM_FEED_IDS && is247Stream(feed))
 }
 
 /**
@@ -162,6 +167,10 @@ export interface FeedVisibilityOptions {
   show247USEquities?: boolean
   /** When set, include 24/7 Tokenized Equity Data Feeds on the dedicated page. */
   show247TokenizedEquity?: boolean
+  /** When set, only include Data Streams feeds with these report IDs. */
+  feedIds?: string[]
+  /** When set, only show tokenized equity feeds that publish during regular US trading hours. */
+  showRegularHoursOnly?: boolean
 }
 
 /**
@@ -183,11 +192,14 @@ export function isFeedVisible(
   const isTokenizedEquity = dataFeedType === "tokenizedEquity"
   const isExtendedHours = dataFeedType === "extendedHours"
   const isSvr = dataFeedType === "svr" || dataFeedType === "svrAtlas"
+  const isSvr2 = dataFeedType === "svr2"
   const is247USEquities = options.show247USEquities === true && is247USEquitiesStream(feed)
-  if (feed.docs?.hidden && !isTokenizedEquity && !isExtendedHours && !isSvr) return false
+  if (feed.docs?.hidden && !isTokenizedEquity && !isExtendedHours && !isSvr && !isSvr2) return false
 
   const isDeprecating = ecosystem === "deprecating"
+  const isStreamsSvr2 = dataFeedType === "streamsSvr2"
   const isStreams =
+    isStreamsSvr2 ||
     dataFeedType === "streamsCrypto" ||
     dataFeedType === "streamsRwa" ||
     dataFeedType === "streamsNav" ||
@@ -207,7 +219,13 @@ export function isFeedVisible(
   // ===========================================================================
   // 3. Data Feed Type Logic (Base Visibility)
   // ===========================================================================
-  if (isStreams) {
+  if (isStreamsSvr2) {
+    const reportId = String(feed.feedId ?? "").toLowerCase()
+    isVisible =
+      feed.contractType === "verifier" &&
+      !!reportId &&
+      (!options.feedIds?.length || options.feedIds.some((id) => id.toLowerCase() === reportId))
+  } else if (isStreams) {
     if (feed.contractType !== "verifier") return false
 
     const isDatalink = feed.docs?.feedType === "Datalink"
@@ -267,20 +285,32 @@ export function isFeedVisible(
     // carry assetClass "TokenizedEquities" rather than "Equity"/"Equities".
     const assetClass = feed.docs?.assetClass
     const is247TokenizedEquity = options.show247TokenizedEquity === true && is247TokenizedEquityFeed(feed)
-    isVisible =
-      is247TokenizedEquity ||
-      ((assetClass === "Equity" || assetClass === "Equities" || assetClass === "TokenizedEquities") &&
-        feed.contractType !== "verifier" &&
-        feed.docs?.productTypeCode === "primaryTokenizedPrice")
+    const isTokenizedProduct =
+      (assetClass === "Equity" || assetClass === "Equities" || assetClass === "TokenizedEquities") &&
+      feed.contractType !== "verifier" &&
+      feed.docs?.productTypeCode === "primaryTokenizedPrice"
+    // Sparse RDD records (for example wTBLLx) carry only the attribute type.
+    // Keep them on the page until their product taxonomy is filled in.
+    const isRegularHoursTokenized = feed.docs?.attributeType === "regular_hours_equity"
+
+    isVisible = options.showRegularHoursOnly
+      ? isRegularHoursOnlyFeed(feed)
+      : is247TokenizedEquity || isTokenizedProduct || isRegularHoursTokenized
   } else if (isExtendedHours) {
     const proxy = feed.proxyAddress?.toLowerCase()
     isVisible = ALL_EXTENDED_HOURS_PROXY_ADDRESSES.has(proxy)
     if (isVisible && options.extendedHoursCategory) {
       isVisible = EXTENDED_HOURS_FEED_CATEGORIES[options.extendedHoursCategory].has(proxy)
     }
+  } else if (isSvr2) {
+    // SVR 2.0 feeds are created hidden in the RDD until the auction feed set is
+    // published, and only belong on the SVR 2.0 searcher table.
+    isVisible = isSvrFeed(feed) && isSvr2Feed(feed)
   } else if (isSvr) {
-    // SVR feeds are identified by having a secondaryProxyAddress
-    isVisible = !!feed.secondaryProxyAddress
+    // SVR 2.0 has its own searcher guide. Keep those feeds out of the Atlas and
+    // Ethereum searcher tables; they only belong on the SVR 2.0 page and the
+    // price feed address tables.
+    isVisible = isSvrFeed(feed) && !isSvr2Feed(feed)
   } else {
     isVisible =
       !feed.docs?.porType &&

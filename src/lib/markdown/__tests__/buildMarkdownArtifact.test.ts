@@ -7,6 +7,9 @@ import {
   transformPageBodyToMarkdown,
 } from "@lib/markdown/buildMarkdownArtifact.js"
 import { extractFrontmatter } from "@lib/markdown/utils.js"
+import { StreamsNetworksData } from "../../../features/feeds/data/StreamsNetworksData.js"
+
+import { renderSunsetNotice } from "../sunset.js"
 
 const CONTENT_ROOT = path.resolve("src/content")
 
@@ -64,7 +67,7 @@ describe("buildMarkdownArtifact", () => {
     ["v2", "vrf/v2/subscription/supported-networks"],
     ["v2", "vrf/v2/subscription/ui"],
   ])("preserves the %s deprecation warning and migration link on %s", async (version, requestPath) => {
-    await expect(buildMarkdownArtifact(requestPath)).resolves.toBeNull()
+    await expect(buildMarkdownArtifact(requestPath)).resolves.toMatchObject({ transformMode: "replacement" })
 
     const transformed = await sourceMarkdown(requestPath)
     const markdown = transformed.markdown
@@ -131,7 +134,7 @@ describe("buildMarkdownArtifact", () => {
     ["vrf/v2/subscription/supported-networks", "](/vrf/v2-5/supported-networks)"],
     ["vrf/v2/direct-funding/supported-networks", "](/vrf/v2-5/supported-networks)"],
   ])("preserves the V2.5 contextual link on %s", async (requestPath, expectedLink) => {
-    await expect(buildMarkdownArtifact(requestPath)).resolves.toBeNull()
+    await expect(buildMarkdownArtifact(requestPath)).resolves.toMatchObject({ transformMode: "replacement" })
 
     const transformed = await sourceMarkdown(requestPath)
 
@@ -142,7 +145,7 @@ describe("buildMarkdownArtifact", () => {
   it.each(["vrf/v2/subscription", "vrf/v2/subscription/examples/get-a-random-number"])(
     "preserves the Subscription Manager limits on %s",
     async (requestPath) => {
-      await expect(buildMarkdownArtifact(requestPath)).resolves.toBeNull()
+      await expect(buildMarkdownArtifact(requestPath)).resolves.toMatchObject({ transformMode: "replacement" })
 
       const transformed = await sourceMarkdown(requestPath)
       const markdown = transformed.markdown
@@ -168,24 +171,38 @@ describe("buildMarkdownArtifact", () => {
     expect(artifact?.routeKind).toBe(routeKind)
   })
 
-  it("does not build Markdown for sunset Functions and Automation pages", async () => {
-    await expect(buildMarkdownArtifact("chainlink-functions")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("chainlink-functions/getting-started")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("chainlink-automation/overview/supported-networks")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("quickstarts/time-based-upkeep")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("quickstarts/functions-demo-app")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("any-api/introduction")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("chainlink-nodes/job-specs/multi-word-job")).resolves.toBeNull()
-    await expect(
-      buildMarkdownArtifact("chainlink-nodes/external-initiators/external-initiators-introduction")
-    ).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("vrf/v1/introduction")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("vrf/v2/subscription")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("vrf/v2/subscription/ui")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("quickstarts/chainlink-demo-app")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("quickstarts/vrf-enabled-lootbox-pack")).resolves.toBeNull()
-    await expect(buildMarkdownArtifact("quickstarts/vrf-mystery-box")).resolves.not.toBeNull()
-    await expect(buildMarkdownArtifact("vrf/v2-5/getting-started")).resolves.not.toBeNull()
+  it.each([
+    "any-api",
+    "chainlink-functions",
+    "chainlink-functions/getting-started",
+    "chainlink-automation/overview/supported-networks",
+    "quickstarts/time-based-upkeep",
+    "quickstarts/functions-demo-app",
+    "any-api/introduction",
+    "chainlink-nodes/job-specs/multi-word-job",
+    "chainlink-nodes/external-initiators/external-initiators-introduction",
+    "vrf/v1",
+    "vrf/v1/introduction",
+    "vrf/v2/subscription",
+    "vrf/v2/subscription/ui",
+    "quickstarts/chainlink-demo-app",
+    "quickstarts/vrf-enabled-lootbox-pack",
+  ])("replaces deprecated content at %s with a notice", async (requestPath) => {
+    const artifact = await buildMarkdownArtifact(requestPath)
+    expect(artifact?.transformMode).toBe("replacement")
+    expect(artifact?.markdown).toContain("— Deprecated")
+    expect(artifact?.markdown).toContain("Do not use the deprecated product's APIs")
+    expect(artifact?.markdown).not.toContain("```")
+    expect(artifact?.markdown).not.toContain("import ")
+  })
+
+  it("keeps current products and rejects unknown deprecated pages", async () => {
+    await expect(buildMarkdownArtifact("chainlink-functions/nonexistent-page")).resolves.toBeNull()
+    await expect(buildMarkdownArtifact("vrf/v2/nonexistent-page")).resolves.toBeNull()
+    await expect(buildMarkdownArtifact("quickstarts/vrf-mystery-box")).resolves.toMatchObject({
+      transformMode: "normal",
+    })
+    await expect(buildMarkdownArtifact("vrf/v2-5/getting-started")).resolves.toMatchObject({ transformMode: "normal" })
   })
 
   it("rejects path escapes", async () => {
@@ -265,6 +282,48 @@ describe("buildMarkdownArtifact", () => {
       expect(markdown.includes("### Retrieving Secrets (Go)")).toBe(hasTitles)
     }
   )
+
+  it("exports the ACE network values without decorative images or copy buttons", async () => {
+    const artifact = await buildMarkdownArtifact("ace/supported-networks")
+    const markdown = artifact?.markdown ?? ""
+
+    expect(artifact?.transformMode).toBe("normal")
+    expect(markdown.match(/^\| .+ \| \d+\s+\| \d+\s+\|$/gm)).toHaveLength(10)
+    expect(markdown).toMatch(/## Mainnet networks\n\n\| Network\s+\| Chain ID\s+\| Chain Selector/)
+    expect(markdown).toMatch(/\| Base Mainnet\s+\| 8453\s+\| 15971525489660198786\s+\|/)
+    expect(markdown).toMatch(/## Testnet networks\n\n\| Network\s+\| Chain ID\s+\| Chain Selector/)
+    expect(markdown).toMatch(/\| Ethereum Sepolia\s+\| 11155111\s+\| 16015286601757825753\s+\|/)
+    expect(markdown).not.toMatch(/\/assets\/chains\/|CopyText|copy-iconbutton/)
+  })
+
+  it("exports all Streams verifier deployments and their network-specific details", async () => {
+    const artifact = await buildMarkdownArtifact("data-streams/supported-networks")
+    const markdown = artifact?.markdown ?? ""
+
+    expect(artifact?.transformMode).toBe("normal")
+    expect(markdown).toContain("## Streams Verifier Network Addresses")
+    expect(markdown.match(/^\| .+? \| (?:Mainnet|Testnet)\s+\|/gm)).toHaveLength(
+      StreamsNetworksData.flatMap(({ mainnet, testnet }) => [mainnet, testnet].filter(Boolean)).length
+    )
+    expect(markdown).toMatch(
+      /\| 0G Aristotle \(Mainnet\)\s+\| Mainnet\s+\| \[`0x673Dd1aA4Dafe735135d00058042D6ee3e85eF81`\]/
+    )
+    expect(markdown).toMatch(
+      /\| Solana Devnet\s+\| Testnet\s+\| \[`Gt9S41PtjR58CbG9JhJ3J6vxesqrNAswbWYbLNTMZA3c`\].+\[`2k3DsgwBoqrnvXKVvd7jX7aptNxdcRBdcd5HkYsGgbrb`\]/
+    )
+    expect(markdown).toContain("[See Canton integration guide](/data-streams/canton-integration)")
+    expect(markdown).toContain("Uses a party-specific VerifierConfig Contract ID issued by Chainlink.")
+    expect(markdown).toContain("## Streams Trade implementation (Onchain Lookup)")
+  })
+
+  it("keeps the Streams verifier table in the Stellar tutorial scoped to Stellar", async () => {
+    const artifact = await buildMarkdownArtifact("data-streams/tutorials/stellar-onchain-report-verification")
+    const markdown = artifact?.markdown ?? ""
+
+    expect(markdown.match(/^\| .+? \| (?:Mainnet|Testnet)\s+\|/gm)).toHaveLength(2)
+    expect(markdown).toMatch(/\| Stellar Mainnet\s+\| Mainnet\s+\|/)
+    expect(markdown).toMatch(/\| Stellar Testnet\s+\| Testnet\s+\|/)
+  })
 
   it("projects FeedPage as an official API placeholder on the price feed addresses page", async () => {
     const artifact = await buildMarkdownArtifact("data-feeds/price-feeds/addresses")

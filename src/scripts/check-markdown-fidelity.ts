@@ -38,15 +38,15 @@ const DEFAULT_BASELINE_PATH = fileURLToPath(new URL("./markdown-fidelity-baselin
 const SITE_BASE = "https://docs.chain.link"
 const LLMS_DIRECTIVE = "> For the complete documentation index, see [llms.txt](/llms.txt)."
 
-const MARKDOWN_REDIRECT_TARGETS = {
-  "ccip/tutorials/cross-chain-tokens": "ccip/tutorials/evm/cross-chain-tokens",
-  "chainlink-functions/resources/concepts": "chainlink-functions/resources",
-  "cre/getting-started/conclusion": "cre/getting-started",
+// The checker's own copy of MARKDOWN_REDIRECTS in buildMarkdownArtifact.ts. redirects.test.ts keeps both equal.
+export const MARKDOWN_REDIRECT_TARGETS = {
+  "cre/getting-started/conclusion": "cre/getting-started/before-you-build",
   "data-streams/getting-started": "data-streams/tutorials/streams-trade/getting-started",
   "data-streams/getting-started-hardhat": "data-streams/tutorials/streams-trade/getting-started-hardhat",
-  "data-streams/reference/streams-direct/streams-direct-interface-ws": "data-streams/reference/interface-ws",
+  "data-streams/reference/streams-direct/streams-direct-interface-ws":
+    "data-streams/reference/data-streams-api/interface-ws",
   "data-streams/reference/streams-direct/streams-direct-onchain-verification":
-    "data-streams/reference/onchain-verification",
+    "data-streams/reference/data-streams-api/onchain-verification",
 } as const
 
 const MARKDOWN_REDIRECT_PATHS = Object.keys(MARKDOWN_REDIRECT_TARGETS)
@@ -159,6 +159,8 @@ const containerElements: Record<string, true> = {
   Fragment: true,
   GitHubCards: true,
   OverviewWrapper: true,
+  RateLimitHeadroom: true,
+  VaultAdapterDeposit: true,
   ol: true,
   li: true,
 }
@@ -908,6 +910,35 @@ export function analyzeSourceMarkdown(
         inspect({ type: "root", children: childrenOf(node) } as Parent)
         return SKIP
       }
+      if (name === "SectionWrapper") {
+        const title = staticAttribute(node, "title")
+        const depth = staticAttribute(node, "depth")
+        const id = staticAttribute(node, "idOverride")
+        if (typeof title.value !== "string" || (depth.value !== 2 && depth.value !== 3 && depth.value !== 4)) {
+          addDiagnostic("unverifiable", name, node, "Section heading cannot be determined statically")
+        } else {
+          addFact("heading", title.value, node, undefined, depth.value)
+          if (typeof id.value === "string" && id.value) {
+            addFact("anchor", id.value, node, undefined, depth.value, undefined, false, normalizeText(title.value))
+          }
+        }
+        inspect({ type: "root", children: childrenOf(node) } as Parent)
+        return SKIP
+      }
+      if (name === "StreamsNetworkAddressesTable") {
+        const networkType = staticAttribute(node, "networkType")
+        const initialSearch = staticAttribute(node, "initialSearch")
+        if (
+          (networkType.found && networkType.value !== "mainnet" && networkType.value !== "testnet") ||
+          (initialSearch.found && typeof initialSearch.value !== "string")
+        ) {
+          addDiagnostic("unverifiable", name, node, "Verifier table filters cannot be determined statically")
+        } else {
+          addFact("text", "Verifier proxy or program ID", node)
+          addFact("text", "Access controller", node)
+        }
+        return SKIP
+      }
       if (name === "DocCard") {
         const title = staticAttribute(node, "title")
         const href = staticAttribute(node, "href")
@@ -946,6 +977,7 @@ export function analyzeSourceMarkdown(
       if (name === "img") {
         const src = staticAttribute(node, "src")
         const alt = staticAttribute(node, "alt")
+        if (alt.value === "" && !alt.syntax) return SKIP
         if (src.syntax || typeof src.value !== "string" || alt.syntax) {
           addDiagnostic("unverifiable", name, node, "Image URL or label cannot be determined statically")
         } else {

@@ -957,6 +957,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
             { title: "Workflow Commands", url: "cre/reference/cli/workflow" },
             { title: "Execution Commands", url: "cre/reference/cli/execution" },
             { title: "Registry Commands", url: "cre/reference/cli/registry" },
+            { title: "Quotas Commands", url: "cre/reference/cli/quotas" },
             { title: "Secrets Management", url: "cre/reference/cli/secrets" },
             { title: "Template Sources", url: "cre/reference/cli/templates" },
             { title: "Utilities", url: "cre/reference/cli/utilities" },
@@ -1381,6 +1382,10 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
                   title: "Searcher Onboarding: Atlas",
                   url: "data-feeds/svr-feeds/searcher-onboarding-atlas",
                 },
+                {
+                  title: "Searcher Onboarding: SVR 2.0",
+                  url: "data-feeds/svr-feeds/searcher-onboarding-svr-2",
+                },
               ],
             },
             { title: "Rate and Volatility Feeds", url: "data-feeds/rates-feeds" },
@@ -1727,7 +1732,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
               url: "data-streams/concepts/dex-state-price-streams",
             },
             {
-              title: "Crypto Top-of-Book Streams",
+              title: "Top-of-Book Streams",
               url: "data-streams/concepts/crypto-top-of-book-and-mark-price",
             },
           ],
@@ -1969,7 +1974,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
           children: [
             {
               title: "Deploy Your First Smart Contract",
-              url: "getting-started/deploy-your-first-contract?parent=dataStreams",
+              url: "quickstarts/deploy-your-first-contract?parent=dataStreams",
             },
           ],
         },

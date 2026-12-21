@@ -967,7 +967,8 @@ export const CCIP_V16_SIDEBAR_CONTENT: SectionEntry[] = [
       },
       {
         title: "CCIP API, SDK & CLI",
-        url: "https://docs.chain.link/ccip/tools",
+        // Trailing slash on purpose: canonical URL of the ccip-tools-ts Docusaurus app.
+        url: "https://docs.chain.link/ccip/tools/",
         // Universal
       },
       {

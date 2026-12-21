@@ -21,7 +21,7 @@ contract RandomNumberConsumerV2_5 is VRFConsumerBaseV2Plus {
 
   // The gas lane to use, which specifies the maximum gas price to bump to.
   // For a list of available gas lanes on each network,
-  // see https://docs.chain.link/docs/vrf-contracts/#configurations
+  // see https://docs.chain.link/vrf/v2-5/supported-networks
   bytes32 immutable s_keyHash;
 
   // Depends on the number of requested values that you want sent to the

@@ -224,75 +224,23 @@ ACE Beta is available on the following networks.
 
 ## Mainnet networks
 
-Network
-Chain ID
-Chain Selector
-
-Ethereum Mainnet
-
-`1`
-
-`5009297550715157269`
-
-Arbitrum Mainnet
-
-`42161`
-
-`4949039107694359620`
-
-Avalanche Mainnet
-
-`43114`
-
-`6433500567565415381`
-
-Base Mainnet
-
-`8453`
-
-`15971525489660198786`
-
-Polygon Mainnet
-
-`137`
-
-`4051577828743386545`
+| Network           | Chain ID | Chain Selector       |
+| ----------------- | -------- | -------------------- |
+| Ethereum Mainnet  | 1        | 5009297550715157269  |
+| Arbitrum Mainnet  | 42161    | 4949039107694359620  |
+| Avalanche Mainnet | 43114    | 6433500567565415381  |
+| Base Mainnet      | 8453     | 15971525489660198786 |
+| Polygon Mainnet   | 137      | 4051577828743386545  |
 
 ## Testnet networks
 
-Network
-Chain ID
-Chain Selector
-
-Ethereum Sepolia
-
-`11155111`
-
-`16015286601757825753`
-
-Arbitrum Sepolia
-
-`421614`
-
-`3478487238524512106`
-
-Avalanche Fuji
-
-`43113`
-
-`14767482510784806043`
-
-Base Sepolia
-
-`84532`
-
-`10344971235874465080`
-
-Polygon Amoy
-
-`80002`
-
-`16281711391670634445`
+| Network          | Chain ID | Chain Selector       |
+| ---------------- | -------- | -------------------- |
+| Ethereum Sepolia | 11155111 | 16015286601757825753 |
+| Arbitrum Sepolia | 421614   | 3478487238524512106  |
+| Avalanche Fuji   | 43113    | 14767482510784806043 |
+| Base Sepolia     | 84532    | 10344971235874465080 |
+| Polygon Amoy     | 80002    | 16281711391670634445 |
 
 > **NOTE: About chain selectors**
 >
@@ -5179,7 +5127,7 @@ If you are new to ACE Policy Manager, start with the [Policy Manager Quick Start
 
 For the broader CCIP architecture, supported capabilities, and hook lifecycle, read [Advanced Pool Hooks](/ccip/concepts/cross-chain-token/advanced-pool-hooks).
 
-You should also understand how [CCIP Token Pools](/ccip/concepts/cross-chain-token/evm/token-pools) lock or burn tokens on the source chain and release or mint tokens on the destination chain.
+You should also understand how [CCIP Token Pools](/ccip/concepts/cross-chain-token/token-issuer-guide) lock or burn tokens on the source chain and release or mint tokens on the destination chain.
 
 For each EVM chain where you want to enforce policies, you need:
 
@@ -8377,7 +8325,7 @@ This policy checks `msg.sender` against role assignments for the current functio
 Source: https://docs.chain.link/ace/reference/policy-library/secure-mint-policy
 Last Updated: 2026-03-31
 
-The SecureMintPolicy ensures the total supply of a token does not exceed the actual reserves of the underlying asset. Before every mint, it reads the latest reserve value from a [Chainlink Proof of Reserve](/data-feeds/proof-of-reserve) data feed and checks whether the new total supply (current supply plus the requested mint amount) would exceed what the reserves can back. If it would, the policy rejects the transaction.
+The SecureMintPolicy ensures the total supply of a token does not exceed the actual reserves of the underlying asset. Before every mint, it reads the latest reserve value from a [Chainlink Proof of Reserve](/data-feeds/smartdata) data feed and checks whether the new total supply (current supply plus the requested mint amount) would exceed what the reserves can back. If it would, the policy rejects the transaction.
 
 ## Configuration
 
@@ -8385,7 +8333,7 @@ All properties are set when the policy is first deployed and can be updated indi
 
 ### Proof of Reserve feed
 
-The policy needs the address of a data feed contract that reports the reserves backing your token. This is typically a [Chainlink Proof of Reserve](/data-feeds/proof-of-reserve) feed, but any contract that implements the `AggregatorV3Interface` will work.
+The policy needs the address of a data feed contract that reports the reserves backing your token. This is typically a [Chainlink Proof of Reserve](/data-feeds/smartdata) feed, but any contract that implements the `AggregatorV3Interface` will work.
 
 You can find available Proof of Reserve feeds on the [Data Feeds page](/data-feeds/smartdata/addresses). Each SecureMintPolicy instance supports one feed. If your token is backed by multiple reserve sources, deploy a separate SecureMintPolicy instance for each feed and add them all to the same policy chain.
 
@@ -8423,7 +8371,7 @@ For percentage-based modes, the amount is specified in basis points (hundredths 
 
 Reserve data can become outdated if the feed hasn't been updated recently. The staleness threshold defines the maximum age (in seconds) of the reserve data before the policy rejects. If the feed's last update is older than this threshold, any mint attempt will fail.
 
-To choose the right value, check the **heartbeat** of your Proof of Reserve feed on the [Data Feeds page](/data-feeds/proof-of-reserve). The heartbeat tells you the maximum interval between feed updates. Your staleness threshold should typically match or slightly exceed the heartbeat.
+To choose the right value, check the **heartbeat** of your Proof of Reserve feed on the [Data Feeds page](/data-feeds/smartdata). The heartbeat tells you the maximum interval between feed updates. Your staleness threshold should typically match or slightly exceed the heartbeat.
 
 Setting the staleness threshold to `0` disables the check entirely — the policy will accept reserve data of any age.
 
@@ -11018,6 +10966,6 @@ In the API, a mapping has a `mapping_type` of `reference` (the value is an actio
 
 # Chainlink ACE - Automated Compliance Engine
 Source: https://docs.chain.link/ace
-Last Updated: 2026-10-05
+Last Updated: 2026-12-15
 
 

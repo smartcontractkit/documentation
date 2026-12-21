@@ -251,7 +251,11 @@ export const ChainUpdateBuilder = ({ chain, readOnly, defaultConfig, onCalculate
             </li>
           </ul>
           <p>
-            Learn more in the <a href="/ccip/architecture#ccip-rate-limits">CCIP rate limits documentation</a>.
+            Learn more in the{" "}
+            <a href="/ccip/concepts/cross-chain-token/overview#token-pool-rate-limits">
+              CCIP rate limits documentation
+            </a>
+            .
           </p>
         </Callout>
 
