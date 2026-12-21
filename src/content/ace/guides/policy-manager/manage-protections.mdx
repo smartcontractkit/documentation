@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Create, view, update, and archive target protections to bind policy instances to specific contract functions in Chainlink ACE using the Platform UI or the Coordinator API."
   datePublished: "2026-04-06"
-  lastModified: "2026-12-01"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -170,6 +170,8 @@ If you created a protection on one chain and later want it to apply on additiona
         ]
       }'
     ```
+
+    The list you send is the complete set of chains for the protection. A chain already in the protection whose onchain protection is `creation_failed` is retried: it goes back to `creation_pending` and ACE sends the call again. A `creation_failed` chain left out of the list is ignored, since it never reached the chain.
 
     <Aside type="note">
       The function, policy instance, and evaluation order on a protection are immutable. To change those, archive the
