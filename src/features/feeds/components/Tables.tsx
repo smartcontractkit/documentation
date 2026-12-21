@@ -1538,8 +1538,8 @@ export const StreamsTr = ({ metadata, isMainnet, showRiskColumn = isMainnet }) =
               </a>
             )}
             {(() => {
-              // 24/7 TWAP streams currently carry no window token in the RDD name,
-              // so this only renders when a `-TWAP-<N>s` value is actually present.
+              // 24/7 TWAP streams carry no window token in the RDD name;
+              // getTwapWindowSeconds resolves their 60-second window from metadata.
               const twapWindow = isTwapStream ? getTwapWindowSeconds(metadata) : undefined
               if (!twapWindow) return null
               return (

@@ -7,7 +7,7 @@ date: Last Modified
 metadata:
   description: "Configure your Go project: learn to manage project.yaml, workflow.yaml, and targets for different environments."
   datePublished: "2025-11-04"
-  lastModified: "2026-05-08"
+  lastModified: "2026-12-21"
 ---
 
 import { ClickToZoom, Aside } from "@components"
@@ -25,7 +25,7 @@ You will understand:
 
 | <div style="width: 120px;">Term</div> | Definition                                                                                                                                                                                         |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Project**                           | A folder that groups one or more workflows plus shared files such as `project.yaml`, `.env`, and `.gitignore`.                                                                                     |
+| **Project**                           | A folder that groups one or more workflows plus shared files such as `project.yaml`, `.env`, `.env.public`, and `.gitignore`.                                                                      |
 | **Workflow**                          | A sub-folder that contains everything needed to run _one_ workflow (code, build artifacts, and the optional `workflow.yaml`).                                                                      |
 | **Config**                            | Any YAML file that lets you adjust how a workflow behaves (timeouts, trigger frequency, etc.).                                                                                                     |
 | **Settings**                          | Values that describe the runtime environment. Project settings live in `project.yaml`; workflow settings live in `workflow.yaml`. If both define the same key, the workflow value wins.            |
@@ -43,6 +43,7 @@ myProject/
 ├── go.mod                  # Go module definition
 ├── go.sum                  # Go dependency checksums
 ├── .env                    # Secret values (never commit to a Version Control System like Git)
+├── .env.public             # Shared, non-sensitive build configuration (e.g., CRE_TARGET, GOTOOLCHAIN)
 ├── .gitignore
 ├── project.yaml            # Global configuration
 ├── secrets.yaml            # Secret name declarations
@@ -210,10 +211,12 @@ The CLI selects the active target using the `--target` flag. Example:
 cre workflow simulate my-workflow --target staging-settings
 ```
 
-Alternatively, the `CRE_TARGET` environment variable can be used to specify the target. The CLI picks the active target in this order:
+Alternatively, set `CRE_TARGET` in a committed `.env.public` file at the project root, or as an environment variable. The CLI auto-discovers `.env.public` from the project root (use `-E` to specify a different path). The CLI picks the active target in this order:
 
 1. `--target <name>` flag
-1. `CRE_TARGET=<name>` environment variable
+1. `CRE_TARGET=<name>` from `.env.public` or your environment
+
+A project with only one target needs no `CRE_TARGET`; the CLI selects the only available target automatically. For reproducible builds and verification, see [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
 
 ### 4.1. Defining Multiple Targets
 

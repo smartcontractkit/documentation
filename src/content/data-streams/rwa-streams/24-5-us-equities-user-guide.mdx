@@ -276,28 +276,40 @@ Please note that these code snippets are illustrative and may require adaptation
     ```typescript
     import { createClient, decodeReport } from "@chainlink/data-streams-sdk"
 
-    const client = createClient({ apiKey, userSecret, endpoint })
+    const client = createClient({ apiKey, userSecret, endpoint, wsEndpoint })
+    const STALE_AFTER_MS = 5 * 60 * 1000
+
+    async function getV11Report(feedId: string) {
+      const report = await client.getLatestReport(feedId)
+      const decoded = decodeReport(report.fullReport, report.feedID)
+      if (decoded.version !== "V11") throw new Error(`Expected a v11 report, got ${decoded.version}`)
+      return decoded
+    }
+
+    async function getTokenizedPrice(feedId: string) {
+      const report = await client.getLatestReport(feedId)
+      const decoded = decodeReport(report.fullReport, report.feedID)
+      if (decoded.version !== "V10") throw new Error(`Expected a v10 report, got ${decoded.version}`)
+      return decoded.tokenizedPrice
+    }
 
     async function getPrice() {
-      const regularReport = await client.getLatestReport(REGULAR_HOURS)
-      const decoded = decodeReport(regularReport.fullReport, regularReport.feedID)
+      const decoded = await getV11Report(REGULAR_HOURS)
 
       // Check staleness (5 minute threshold)
-      const isStale = (Date.now() - decoded.lastSeenTimestampNs / 1000000) > 300000
+      const midAgeMs = Number((BigInt(Date.now()) * 1_000_000n - decoded.lastSeenTimestampNs) / 1_000_000n)
+      const isStale = midAgeMs > STALE_AFTER_MS
 
       // Determine which stream to use
       if (isStale || decoded.marketStatus === 0 || decoded.marketStatus === 5) {
         // Stale, Unknown, or Closed -> use tokenized asset
-        const tokenReport = await client.getLatestReport(TOKENIZED_TSLA)
-        return decodeReport(tokenReport.fullReport, tokenReport.feedID).mid
+        return await getTokenizedPrice(TOKENIZED_TSLA)
       } else if (decoded.marketStatus === 1 || decoded.marketStatus === 3) {
-        const report = await client.getLatestReport(EXTENDED_HOURS)
-        return decodeReport(report.fullReport, report.feedID).mid
+        return (await getV11Report(EXTENDED_HOURS)).mid
       } else if (decoded.marketStatus === 2) {
         return decoded.mid
       } else if (decoded.marketStatus === 4) {
-        const report = await client.getLatestReport(OVERNIGHT_HOURS)
-        return decodeReport(report.fullReport, report.feedID).mid
+        return (await getV11Report(OVERNIGHT_HOURS)).mid
       }
     }
     ```
@@ -305,71 +317,122 @@ Please note that these code snippets are illustrative and may require adaptation
   </Fragment>
   <Fragment slot="panel.2">
     ```go
-    import "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+    import (
+        "context"
+        "math/big"
+        "time"
 
-    func getPrice() (*big.Int, error) {
-        report, err := client.GetLatestReport(REGULAR_HOURS)
+        streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
+        feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+        report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
+        v10 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v10"
+        v11 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v11"
+    )
+
+    func getLatestV11(ctx context.Context, client streams.Client, feedID feed.ID) (v11.Data, error) {
+        response, err := client.GetLatestReport(ctx, feedID)
         if err != nil {
-            return nil, err
+            return v11.Data{}, err
         }
 
-        decoded, err := feed.Decode(report.FullReport)
+        decoded, err := report.Decode[v11.Data](response.FullReport)
+        if err != nil {
+            return v11.Data{}, err
+        }
+
+        return decoded.Data, nil
+    }
+
+    func getLatestV10(ctx context.Context, client streams.Client, feedID feed.ID) (v10.Data, error) {
+        response, err := client.GetLatestReport(ctx, feedID)
+        if err != nil {
+            return v10.Data{}, err
+        }
+
+        decoded, err := report.Decode[v10.Data](response.FullReport)
+        if err != nil {
+            return v10.Data{}, err
+        }
+
+        return decoded.Data, nil
+    }
+
+    func getPrice(ctx context.Context, client streams.Client) (*big.Int, error) {
+        decoded, err := getLatestV11(ctx, client, REGULAR_HOURS)
         if err != nil {
             return nil, err
         }
 
         // Check staleness (5 minute threshold)
-        isStale := time.Since(decoded.LastSeenTimestamp) > 5*time.Minute
+        isStale := time.Since(decoded.LastSeenTimestampNs) > 5*time.Minute
 
         // Determine which stream to use
         if isStale || decoded.MarketStatus == 0 || decoded.MarketStatus == 5 {
             // Stale, Unknown, or Closed -> use tokenized asset
-            tokenReport, _ := client.GetLatestReport(TOKENIZED_TSLA)
-            tokenDecoded, _ := feed.Decode(tokenReport.FullReport)
-            return tokenDecoded.Mid, nil
+            tokenDecoded, err := getLatestV10(ctx, client, TOKENIZED_TSLA)
+            if err != nil {
+                return nil, err
+            }
+            return tokenDecoded.TokenizedPrice, nil
         } else if decoded.MarketStatus == 1 || decoded.MarketStatus == 3 {
-            extReport, _ := client.GetLatestReport(EXTENDED_HOURS)
-            extDecoded, _ := feed.Decode(extReport.FullReport)
+            extDecoded, err := getLatestV11(ctx, client, EXTENDED_HOURS)
+            if err != nil {
+                return nil, err
+            }
             return extDecoded.Mid, nil
         } else if decoded.MarketStatus == 2 {
             return decoded.Mid, nil
         } else if decoded.MarketStatus == 4 {
-            ovnReport, _ := client.GetLatestReport(OVERNIGHT_HOURS)
-            ovnDecoded, _ := feed.Decode(ovnReport.FullReport)
+            ovnDecoded, err := getLatestV11(ctx, client, OVERNIGHT_HOURS)
+            if err != nil {
+                return nil, err
+            }
             return ovnDecoded.Mid, nil
         }
+        return nil, nil
     }
     ```
 
   </Fragment>
   <Fragment slot="panel.3">
     ```rust
-    use data_streams_sdk::{client::Client, feed};
+    use chainlink_data_streams_report::feed_id::ID;
+    use chainlink_data_streams_report::report::{decode_full_report, v10::ReportDataV10, v11::ReportDataV11};
+    use chainlink_data_streams_sdk::client::Client;
+    use num_bigint::BigInt;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
-    async fn get_price() -> Result<i128, Box<dyn std::error::Error>> {
-        let report = client.get_latest_report(REGULAR_HOURS).await?;
-        let decoded = feed::decode(&report.full_report)?;
+    async fn get_latest_v11(client: &Client, feed_id: ID) -> Result<ReportDataV11, Box<dyn std::error::Error>> {
+        let response = client.get_latest_report(feed_id).await?;
+        let full_report = hex::decode(&response.report.full_report[2..])?;
+        let (_report_context, report_blob) = decode_full_report(&full_report)?;
+        Ok(ReportDataV11::decode(&report_blob)?)
+    }
+
+    async fn get_latest_v10(client: &Client, feed_id: ID) -> Result<ReportDataV10, Box<dyn std::error::Error>> {
+        let response = client.get_latest_report(feed_id).await?;
+        let full_report = hex::decode(&response.report.full_report[2..])?;
+        let (_report_context, report_blob) = decode_full_report(&full_report)?;
+        Ok(ReportDataV10::decode(&report_blob)?)
+    }
+
+    async fn get_price(client: &Client) -> Result<BigInt, Box<dyn std::error::Error>> {
+        let decoded = get_latest_v11(client, REGULAR_HOURS).await?;
 
         // Check staleness (5 minute threshold)
-        let is_stale = (SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
-            - decoded.last_seen_timestamp_ns as u128) > 300_000_000_000;
+        let now_ns = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let is_stale = now_ns.saturating_sub(decoded.last_seen_timestamp_ns as u128) > 300_000_000_000;
 
         // Determine which stream to use
         if is_stale || decoded.market_status == 0 || decoded.market_status == 5 {
             // Stale, Unknown, or Closed -> use tokenized asset
-            let token_report = client.get_latest_report(TOKENIZED_TSLA).await?;
-            let token_decoded = feed::decode(&token_report.full_report)?;
-            Ok(token_decoded.mid)
+            Ok(get_latest_v10(client, TOKENIZED_TSLA).await?.tokenized_price)
         } else if decoded.market_status == 1 || decoded.market_status == 3 {
-            let ext_report = client.get_latest_report(EXTENDED_HOURS).await?;
-            let ext_decoded = feed::decode(&ext_report.full_report)?;
-            Ok(ext_decoded.mid)
+            Ok(get_latest_v11(client, EXTENDED_HOURS).await?.mid)
         } else if decoded.market_status == 2 {
             Ok(decoded.mid)
         } else if decoded.market_status == 4 {
-            let ovn_report = client.get_latest_report(OVERNIGHT_HOURS).await?;
-            let ovn_decoded = feed::decode(&ovn_report.full_report)?;
-            Ok(ovn_decoded.mid)
+            Ok(get_latest_v11(client, OVERNIGHT_HOURS).await?.mid)
         } else {
             Err("Unknown market status".into())
         }
