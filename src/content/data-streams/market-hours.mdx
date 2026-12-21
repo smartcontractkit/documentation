@@ -48,19 +48,19 @@ This page covers trading schedules and `marketStatus` value mappings for each Ch
 
 ## Asset class overview
 
-| Asset class                                                                              | Weekly open                                      | Weekly close                                     | Daily breaks            | Bank holidays                                                                                  |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------- |
-| [**Crypto**](#cryptocurrency)                                                            | 24/7/365                                         | —                                                | None                    | None                                                                                           |
-| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                         | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily       | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                       | **20:00 Sun**                                    | **20:00 Fri**                                    | None                    | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                       | 24/7/365                                         | —                                                | None                    | Priced as off-hours (`marketStatus = 5`)                                                       |
-| [**APAC Equities**](#apac-equities)<br/>(single-name stocks & ETFs)                      | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                              |
-| [**Indices**](#indices)<br/>(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                                |
-| [**FX Majors**](#forex-precious-metals-and-commodities)<br/>(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                  |
-| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)<br/>(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| [**Commodities Futures (v14)**](#futures-v14)<br/>(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                     |
+| Asset class                                                                              | Weekly open                                      | Weekly close                                     | Daily breaks            | Bank holidays                                                                                 |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------- |
+| [**Crypto**](#cryptocurrency)                                                            | 24/7/365                                         | —                                                | None                    | None                                                                                          |
+| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                         | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily       | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                       | **20:00 Sun**                                    | **20:00 Fri**                                    | None                    | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                       | 24/7/365                                         | —                                                | None                    | Priced as off-hours (`marketStatus = 5`)                                                      |
+| [**APAC Equities**](#apac-equities)<br/>(single-name stocks & ETFs)                      | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                             |
+| [**Indices**](#indices)<br/>(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                               |
+| [**FX Majors**](#forex-precious-metals-and-commodities)<br/>(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                 |
+| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)<br/>(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| [**Commodities Futures (v14)**](#futures-v14)<br/>(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                    |
 
-US Equities, FX Majors, Precious Metals Spot, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot early closures](#precious-metals-early-closures).
+US Equities, FX Majors, Precious Metals Spot, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot holiday hours](#precious-metals-early-closures).
 
 ---
 
@@ -201,19 +201,22 @@ These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/r
 | `1`   | **Closed**  | Market is closed                   |
 | `2`   | **Open**    | Market is open                     |
 
-| Asset class                                    | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                  |
-| ---------------------------------------------- | ----------- | ------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
-| **FX Majors**<br/>(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                  |
-| **Precious Metals Spot**<br/>(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| Asset class                                    | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                 |
+| ---------------------------------------------- | ----------- | ------------ | ------------------- | --------------------------------------------------------------------------------------------- |
+| **FX Majors**<br/>(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                 |
+| **Precious Metals Spot**<br/>(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
 
-### Precious Metals Spot early closures <span id="precious-metals-early-closures"></span>
+### Precious Metals Spot holiday hours <span id="precious-metals-early-closures"></span>
 
-On major US holidays, Precious Metals Spot markets may close early instead of at the regular weekly close. Full-day closures apply on Jan 1, Good Friday, and Dec 25. Always use `marketStatus` in each report to determine whether the market is open.
+On major US holidays, Precious Metals Spot markets may close early. Full-day closures apply on Jan 1, Good Friday, and Dec 25. After the 2026 year-end holidays, markets reopen at 18:00 ET on Sun Dec 27 and Sun Jan 3. Always use `marketStatus` in each report to determine whether the market is open.
 
-| Date         | Holiday                        | Early close (ET) |
-| ------------ | ------------------------------ | ---------------- |
-| Jul 3, 2026  | US Independence Day (observed) | 13:00            |
-| Dec 24, 2026 | Christmas Eve                  | 13:00            |
+| Date         | Holiday                        | Close (ET)     |
+| ------------ | ------------------------------ | -------------- |
+| Jul 3, 2026  | US Independence Day (observed) | 13:00          |
+| Dec 24, 2026 | Christmas Eve                  | 13:00          |
+| Dec 25, 2026 | Christmas Day                  | Closed all day |
+| Dec 31, 2026 | New Year's Eve                 | 17:00          |
+| Jan 1, 2027  | New Year's Day                 | Closed all day |
 
 ---
 
