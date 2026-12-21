@@ -38,11 +38,11 @@ module.exports = {
     "\\.ya?ml$": "<rootDir>/src/__mocks__/yamlMock.ts",
   },
   transformIgnorePatterns: ["/node_modules/(?!.*\\.mjs$)"],
-  modulePathIgnorePatterns: ["/\\.vercel/", "/\\.worktrees/"],
+  modulePathIgnorePatterns: ["/\\.vercel/", "<rootDir>/\\.worktrees/"],
   testPathIgnorePatterns: [
     "/node_modules/",
     "/\\.vercel/",
-    "/\\.worktrees/",
+    "<rootDir>/\\.worktrees/",
     "src/tests/chain-api.test.ts",
     "src/tests/chain-identifier-service.test.ts",
     // node:test contract tests, run with `npm run test:changelog-aggregate`

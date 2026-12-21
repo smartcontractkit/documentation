@@ -46,17 +46,10 @@ const preactModules = preactModulesMatcher(repoRoot)
 // or clobber each other's optimized dependencies and build caches.
 const CACHE_DIR = "./.cache"
 
-// A dev server started from the primary checkout should not watch the worktrees
-// nested underneath it. A server running from a worktree still watches everything
-// except generated directories.
-const worktreesDir = path.resolve(repoRoot, ".worktrees")
-const servingFromWorktree = repoRoot.startsWith(worktreesDir + path.sep)
-const watchIgnored = [
-  "**/.cache/**",
-  "**/.astro/**",
-  "**/dist/**",
-  ...(servingFromWorktree ? [] : ["**/.worktrees/**"]),
-]
+// Generated directories and worktrees nested in this checkout. Vite matches these patterns
+// against absolute paths, so they are anchored to this checkout's root; `**/.worktrees/**`
+// would also ignore every file of a checkout that itself lives in `.worktrees/`.
+const watchIgnored = [".cache", ".astro", "dist", ".worktrees"].map((dir) => `${path.join(repoRoot, dir)}/**`)
 
 /** Dev-only gallery: injected only under `astro dev`, so builds never see it. */
 const devOnlyComponentGallery: AstroIntegration = {
