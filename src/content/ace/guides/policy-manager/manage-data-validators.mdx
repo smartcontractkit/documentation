@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Create, configure, and attach Credential Data Validators in Chainlink ACE to enforce rules on credential contents — such as jurisdiction allow/deny lists — using the Coordinator API."
   datePublished: "2026-07-17"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -108,6 +108,24 @@ curl -X POST https://ace.api.chain.link/v1/data-validators \
 | `onchain_data_validators`          | Yes      | Array of per-chain deployments with `chain_selector` and `initial_config` |
 
 Each on-chain Data Validator starts in `creation_pending` status until deployment completes. The response includes the instance `id` and the on-chain addresses per chain.
+
+### Deploy with the policy that uses it
+
+By default, ACE sends the deployment onchain right away. To deploy the Data Validator in the same onchain operation as the policy that uses it, add `execution=stage` to the request:
+
+```bash
+curl -X POST "https://ace.api.chain.link/v1/data-validators?execution=stage" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Apikey <API_KEY>" \
+  -d '{ ... }'
+```
+
+ACE then records the deployment without sending anything onchain. The response adds `staged_action_ids`: one ID per entry of `onchain_data_validators`, in the same order. Pass these IDs as `bundle_action_ids` when you [create the policy](/ace/guides/policy-manager/manage-policies). On each chain, ACE runs the staged deployments first, in the order given, then the policy creation, in one operation. Each staged action must target one of the chains in the policy's `onchain_policies`.
+
+| `execution` value     | Behavior                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `immediate` (default) | The deployment is sent onchain right away.                                                           |
+| `stage`               | The deployment is recorded but not sent until a policy creation bundles it with `bundle_action_ids`. |
 
 <Aside type="note" title="Config fields">
   `allowlist` and `denylist` are country codes. `supportedDataTypes` optionally restricts the validator to specific
