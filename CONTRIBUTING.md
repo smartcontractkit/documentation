@@ -27,6 +27,7 @@ Create worktrees anywhere you like, for example `../documentation-my-branch`:
 
 ```shell
 git worktree add ../documentation-my-branch -b my-branch
+cd ../documentation-my-branch
 npm run dev
 ```
 
