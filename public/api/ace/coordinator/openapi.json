@@ -72,7 +72,8 @@
               "Bad request",
               "Unauthorized",
               "Forbidden",
-              "Method not allowed"
+              "Method not allowed",
+              "Unprocessable entity"
             ]
           }
         }
@@ -714,6 +715,14 @@
             "items": {
               "$ref": "#/components/schemas/CreateOnchainPolicyRequest"
             }
+          },
+          "bundle_action_ids": {
+            "type": "array",
+            "description": "Optional. Staged chain actions, for example from `POST /data-validators?execution=stage`, to run in the same onchain operation as this policy's creation. Each action must be staged and target one of the `chain_selector` values in `onchain_policies`. On each chain, the bundled actions run in the order given, followed by the policy creation.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -1119,6 +1128,27 @@
           }
         }
       },
+      "CreateDataValidatorResponse": {
+        "description": "The created Data Validator. `staged_action_ids` is only present when the request used `execution=stage`: one staged chain action ID per entry of `onchain_data_validators`, in the same order. Nothing is sent onchain until the actions are bundled, for example with `bundle_action_ids` on `POST /policies`.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataValidator"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "staged_action_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "IDs of the staged chain actions, one per entry of `onchain_data_validators`, in the same order. Only present with `execution=stage`."
+              }
+            }
+          }
+        ]
+      },
       "DataValidatorOnchainConfig": {
         "type": "object",
         "required": ["id", "chain_selectors", "config_json"],
@@ -1452,7 +1482,7 @@
       },
       "IdentityStatus": {
         "type": "string",
-        "description": "Status of the identity",
+        "description": "Lifecycle of the onchain identity. It is derived from whether the identity is active, whether a chain action is in progress, and the latest chain action, so it also reflects changes made directly onchain.",
         "enum": ["creation_pending", "creation_failed", "created", "removal_pending", "removal_failed", "removed"]
       },
       "JsonPatchOperation": {
@@ -1990,7 +2020,7 @@
       },
       "OnChainCredentialStatus": {
         "type": "string",
-        "description": "Status of the onchain credential\n",
+        "description": "Lifecycle of the onchain credential. It is derived from whether the credential is active, whether a chain action is in progress, and the latest chain action, so it also reflects changes made directly onchain.",
         "enum": [
           "creation_pending",
           "creation_failed",
@@ -2001,6 +2031,182 @@
           "removal_failed",
           "removed"
         ]
+      },
+      "ChainActionType": {
+        "type": "string",
+        "description": "What the chain action does to the entity it targets.",
+        "enum": ["create", "update", "remove"]
+      },
+      "ChainActionStatus": {
+        "type": "string",
+        "description": "Where the action stands. `staged`: recorded but not part of an onchain operation yet. After that, the status of its onchain operation: `pending`, `sending`, `pending_signature`, `executing`, `success`, or `failed`. An external change is a confirmed onchain fact, so its status is always `success`.",
+        "enum": ["staged", "pending", "sending", "pending_signature", "executing", "success", "failed"]
+      },
+      "ChainActionOrigin": {
+        "type": "string",
+        "description": "Who initiated the action. `user`: a call to the ACE API. `user_retry`: a retry of a failed action, identified by `action_details.origin_action_id`. `external`: a change made directly onchain, without ACE, and detected by ACE.",
+        "enum": ["user", "user_retry", "external"]
+      },
+      "AceChainActionDetails": {
+        "type": "object",
+        "description": "Details of an action sent by ACE. `operation_id` and `crec_operation_id` are null while the action is staged. `crec_operation_id` is also null until CRE Connect assigns it.",
+        "required": ["action_id", "origin_action_id", "operation_id", "crec_operation_id"],
+        "properties": {
+          "action_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "origin_action_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The failed action this one retries (the action retried directly, not the first of a series of retries). Null unless `origin` is `user_retry`."
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The ACE onchain operation the action belongs to."
+          },
+          "crec_operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The ID of the operation in CRE Connect."
+          }
+        }
+      },
+      "ExternalChainActionDetails": {
+        "type": "object",
+        "description": "Details of an onchain change that ACE detected and did not make.",
+        "required": ["watcher_event_id", "event_hash"],
+        "properties": {
+          "watcher_event_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "event_hash": {
+            "type": "string",
+            "nullable": true,
+            "description": "Verifiable hash of the event, as reported by CRE Connect."
+          }
+        }
+      },
+      "ChainAction": {
+        "type": "object",
+        "description": "One entry of an entity's action history, newest first. Mined entries are ordered by `block_number` and `log_index`; other entries by time, to the second. `status_reason`, `finalized_at`, `block_number` and `log_index` are null until they apply. `status_reason` is set only for a failed operation that reports a reason: `expired`, `cancelled`, `reverted` (the receiving contract reverted, so a retry would fail the same way), `rejected` (CRE Connect refused the submission), `submission_failed` (ACE could not submit the operation), or free text reported by CRE Connect. `action_details` is `AceChainActionDetails` for every origin except `external`, and `ExternalChainActionDetails` for `external`. `created_by` and `updated_by` are null for an external change.",
+        "required": [
+          "entity_type",
+          "action_type",
+          "origin",
+          "status",
+          "status_reason",
+          "created_at",
+          "created_by",
+          "updated_by",
+          "finalized_at",
+          "block_number",
+          "log_index",
+          "transaction_hash",
+          "action_details"
+        ],
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "description": "Type of the entity the action targets, such as `identity` or `credential`."
+          },
+          "action_type": {
+            "$ref": "#/components/schemas/ChainActionType"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ChainActionOrigin"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChainActionStatus"
+          },
+          "status_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Reason reported for a failed operation, for example `expired`, `cancelled`, `reverted`, `rejected` or `submission_failed`."
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/CreatedAt"
+          },
+          "created_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "The subject that created the action, in the same format as created_by on other resources; null for an external change"
+          },
+          "updated_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "The subject that last updated the action, in the same format as created_by; null for an external change"
+          },
+          "finalized_at": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "When the action reached its terminal status (block time if mined, otherwise when ACE recorded it); null while staged or in flight"
+          },
+          "block_number": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Block the transaction was mined in"
+          },
+          "log_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Position of the event within its block, as reported by CRE Connect."
+          },
+          "transaction_hash": {
+            "type": "string",
+            "nullable": true,
+            "description": "Hash of the transaction that carried the action. For an ACE action it comes from its chain operation and is null until the operation is broadcast; for an external change it is the transaction that emitted the event."
+          },
+          "action_details": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AceChainActionDetails"
+              },
+              {
+                "$ref": "#/components/schemas/ExternalChainActionDetails"
+              }
+            ]
+          }
+        }
+      },
+      "RetriedChainAction": {
+        "type": "object",
+        "required": ["source_action_id", "action_id"],
+        "properties": {
+          "source_action_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "action_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        }
+      },
+      "RetryChainActionResponse": {
+        "type": "object",
+        "description": "A retry replays the whole onchain operation of the failed action, so it creates one new action per action of that operation. `actions` lists them in operation order; `action_id` is the one that replays the action you retried.",
+        "required": ["action_id", "operation_id", "actions"],
+        "properties": {
+          "action_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The new onchain operation that carries the retried actions."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetriedChainAction"
+            }
+          }
+        }
       },
       "OnchainConfig": {
         "type": "object",
@@ -2026,6 +2232,7 @@
       },
       "OnchainCredential": {
         "type": "object",
+        "description": "`actions` is sorted newest first: the latest 10 on `GET /credentials/{credential_id}`, the latest one elsewhere. It is only returned for credentials your organization owns; for a credential in a registry shared with you, `status` is still returned.",
         "required": ["id", "chain_selector", "status", "created_at", "updated_at", "created_by", "updated_by"],
         "properties": {
           "id": {
@@ -2053,6 +2260,12 @@
           },
           "updated_by": {
             "$ref": "#/components/schemas/UpdatedBy"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChainAction"
+            }
           }
         }
       },
@@ -2189,6 +2402,7 @@
       },
       "OnchainIdentity": {
         "type": "object",
+        "description": "`actions` is sorted newest first: the latest 10 on `GET /identities/{identity_id}`, the latest one elsewhere. It is only returned for identities your organization owns; for an identity in a registry shared with you, `status` is still returned.",
         "required": [
           "id",
           "chain_selector",
@@ -2227,6 +2441,12 @@
           },
           "updated_by": {
             "$ref": "#/components/schemas/UpdatedBy"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChainAction"
+            }
           }
         }
       },
@@ -5642,6 +5862,17 @@
           "default": 10
         }
       },
+      "execution": {
+        "name": "execution",
+        "in": "query",
+        "description": "`immediate` (default) sends the chain actions onchain right away. `stage` only records them as staged actions, to be bundled into a later operation with `bundle_action_ids` on `POST /policies`.",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": ["immediate", "stage"],
+          "default": "immediate"
+        }
+      },
       "contract_group_id": {
         "name": "contract_group_id",
         "in": "path",
@@ -5720,6 +5951,9 @@
     },
     {
       "name": "Credentials"
+    },
+    {
+      "name": "Chain Actions"
     },
     {
       "name": "Policy Engines"
@@ -10431,6 +10665,11 @@
       "post": {
         "tags": ["Data Validators"],
         "summary": "Creates a new data validator instance.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/execution"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -10458,7 +10697,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataValidator"
+                  "$ref": "#/components/schemas/CreateDataValidatorResponse"
                 },
                 "example": {
                   "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -12744,7 +12983,29 @@
                           "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                           "chain_selector": "16015286601757825753",
                           "status": "created",
-                          "expires_at": 1800000000
+                          "expires_at": 1800000000,
+                          "actions": [
+                            {
+                              "entity_type": "credential",
+                              "action_type": "create",
+                              "origin": "user",
+                              "status": "success",
+                              "status_reason": null,
+                              "created_at": 1700000000,
+                              "created_by": "user-123",
+                              "updated_by": "user-123",
+                              "finalized_at": 1700000060,
+                              "block_number": 7123456,
+                              "log_index": 12,
+                              "transaction_hash": "0x9fc76417374aa880d4449a1f7f31ec597f00b1f6f3dd2d66f4c9c6c445836d8b",
+                              "action_details": {
+                                "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                                "origin_action_id": null,
+                                "operation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                                "crec_operation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                              }
+                            }
+                          ]
                         }
                       ],
                       "archived_at": null,
@@ -12887,7 +13148,29 @@
                       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "chain_selector": "16015286601757825753",
                       "status": "created",
-                      "expires_at": 1800000000
+                      "expires_at": 1800000000,
+                      "actions": [
+                        {
+                          "entity_type": "credential",
+                          "action_type": "create",
+                          "origin": "user",
+                          "status": "success",
+                          "status_reason": null,
+                          "created_at": 1700000000,
+                          "created_by": "user-123",
+                          "updated_by": "user-123",
+                          "finalized_at": 1700000060,
+                          "block_number": 7123456,
+                          "log_index": 12,
+                          "transaction_hash": "0x9fc76417374aa880d4449a1f7f31ec597f00b1f6f3dd2d66f4c9c6c445836d8b",
+                          "action_details": {
+                            "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                            "origin_action_id": null,
+                            "operation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                            "crec_operation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                          }
+                        }
+                      ]
                     }
                   ],
                   "archived_at": null,
@@ -13083,6 +13366,88 @@
                 "example": {
                   "error": "Not found",
                   "message": "Resource not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actions/{action_id}/retry": {
+      "post": {
+        "tags": ["Chain Actions"],
+        "summary": "Retries a failed chain action.",
+        "description": "Replays the onchain operation of the failed action as a new operation: every action of the failed operation is copied, with the same type, targets and calls, into a new operation. The new actions have the origin `user_retry` and point back to the actions they replay with `action_details.origin_action_id`. The failed history is not modified.\n\nReturns 409 when the action is still staged, and unless the action's operation failed, the action is still the latest on every entity it changes (including changes made directly onchain), none of those entities is waiting for another action, and their current state still allows the change. Returns 422 when the operation failed with `status_reason` `reverted`, since a replay would revert again. Returns 404 when the action does not exist or belongs to another organization.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "description": "ID of the failed chain action to retry",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The retry was enqueued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryChainActionResponse"
+                },
+                "example": {
+                  "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                  "operation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                  "actions": [
+                    {
+                      "source_action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chain action not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": "Not found",
+                  "message": "Resource not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The action cannot be retried in its current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": "Already exists",
+                  "message": "only a failed chain action can be retried; its operation is pending"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The action failed in a way a retry cannot fix (status_reason `reverted`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": "Unprocessable entity",
+                  "message": "chain action failed with reverted and would fail again"
                 }
               }
             }

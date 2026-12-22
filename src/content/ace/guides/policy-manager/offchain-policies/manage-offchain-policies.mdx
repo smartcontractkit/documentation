@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Configure a managed Chainlink ACE offchain policy that screens wallet addresses with TRM Wallet Screening before protected transactions execute."
   datePublished: "2026-07-17"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -114,6 +114,8 @@ The `addresses_to_check` setting controls which addresses are sent to TRM:
 For an ERC-20 `transfer(address,uint256)` evaluation with permit parameters `[from, to, amount]`, `CALLER` screens `from`, while `PARAMETERS` and `ALL` screen both `from` and `to`.
 
 The workflow accepts at most ten unique addresses per evaluation.
+
+With `PARAMETERS` or `ALL`, each permit parameter after the sender must match one word of the function signature, and addresses inside static tuples are screened too. A signature that contains `bytes`, `string` or an array, or `permit_parameters` whose count does not match the signature, makes the evaluation fail, so that no address goes unscreened. Empty `permit_parameters` screens the caller only.
 
 ### Apply global and category thresholds
 

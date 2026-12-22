@@ -252,12 +252,32 @@ ACE Beta is available on the following networks.
 
 # Release Notes
 Source: https://docs.chain.link/ace/release-notes
-Last Updated: 2026-12-01
+Last Updated: 2026-12-21
 
 > **NOTE: Private Beta**
 >
 > ACE is currently available in **private beta**. To request access or schedule a demo, [contact
 > us](https://chain.link/contact). See [Beta Scope](/ace/beta-scope) for the current feature set and limitations.
+
+## December 3, 2026: Chain action tracking
+
+### What's new
+
+- **Chain action history on identities and credentials.** Each onchain identity and onchain credential now returns `actions`, the onchain changes made to it, newest first: the latest 10 on `GET /identities/{identity_id}` and `GET /credentials/{credential_id}`, the latest one on list endpoints. Each action shows its type (`create`, `update`, `remove`), its origin (`user` for a change made through ACE, `user_retry` for a retry, `external` for a change made directly onchain without ACE), its status, the reason for a failure (for example `expired` or `reverted`), the transaction hash once the operation is broadcast, and the block once it is mined. Actions are only returned for identities and credentials your organization owns.
+- **Status follows the latest action.** The `status` of an onchain identity or credential is now derived from its latest chain action. The status values are unchanged.
+- **Retry a failed action.** `POST /actions/{action_id}/retry` replays the failed chain operation as a new operation. It returns `409 Conflict` when the action cannot be retried in its current state, and `422 Unprocessable Entity` when the operation failed with `reverted`, since a replay would revert again. It requires the `ace:core:chain_action:retry:write` permission.
+- **Bundle data validator creation with a policy.** `POST /data-validators?execution=stage` creates a data validator without sending it onchain and returns `staged_action_ids`. Pass them as `bundle_action_ids` on `POST /policies` to deploy the data validator in the same onchain operation as the policy. Without `execution`, data validators are sent onchain immediately, as before.
+
+See the [Coordinator API reference](/api/ace/coordinator/docs).
+
+### Other improvements
+
+- **Registry sub-registries are matched by chain.** `PUT /registries/{id}` matches existing sub-registries by `chain_selector`, and returns `400 Bad Request` if it gives an existing one a different address. As before, list every existing sub-registry in the request. See [Update a registry](/ace/guides/identity-manager/manage-registries#update-a-registry).
+- **Failed protections are retried on update.** On `PUT /targets/{target_id}/protections/{protection_id}`, a chain whose onchain protection is `creation_failed` is retried when it is in the request, and ignored when it is left out. See [Extend a protection to additional chains](/ace/guides/policy-manager/manage-protections#extend-a-protection-to-additional-chains).
+- **ABI limits for custom policies.** Setter ABIs in a custom policy's `policy_config_schema` are limited in size and nesting depth. See [Custom Policies](/ace/guides/policy-manager/custom-policies#properties--configurable-fields).
+- **`409` while an identity or credential change is pending.** Updating or archiving an identity or credential, or issuing a credential to an identity, while an onchain change to it is still pending returns `409 Conflict` instead of `400 Bad Request`.
+- **Address screening covers every address parameter.** With `addresses_to_check` set to `PARAMETERS` or `ALL`, managed offchain risk policies now read addresses inside static tuples. A function signature that contains `bytes`, `string` or an array, or `permit_parameters` that do not match the signature, now make the evaluation fail instead of leaving addresses unscreened. See [Select addresses to screen](/ace/guides/policy-manager/offchain-policies/manage-offchain-policies#select-addresses-to-screen).
+- **Invalid request bodies return `400`.** A malformed JSON body or an invalid UUID in a request body now returns `400 Bad Request` instead of `500 Internal Server Error`.
 
 ## November 11, 2026: Fail-closed defaults
 
@@ -542,7 +562,7 @@ Both modes use your organization's onboarding, your [CRE Connect Wallet](/ace/co
 
 # Key Terms and Concepts
 Source: https://docs.chain.link/ace/concepts/key-terms
-Last Updated: 2026-12-01
+Last Updated: 2026-12-21
 
 > **NOTE: Private Beta**
 >
@@ -566,6 +586,10 @@ A set of laws, regulations, and procedures designed to prevent criminals from di
 ### CCID (Cross-Chain Identifier)
 
 A 32-byte identifier that uniquely represents an entity across multiple EVM blockchains. A CCID links one or more wallet addresses — potentially on different chains — to a single identity. Credentials like KYC or AML status are attached to the CCID, not to individual addresses, making them portable across chains. Learn more in [Cross-Chain Identity](/ace/concepts/cross-chain-identity).
+
+### Chain action
+
+One onchain change that ACE makes, or detects, on a resource: for example, registering an identity's address or issuing a credential on one chain. Onchain identities and credentials return their chain actions in `actions`, with the status of each and the origin of the change: through ACE, or directly onchain. A failed action can be retried. See [Track onchain changes](/ace/guides/identity-manager/manage-identities#track-onchain-changes).
 
 ### Composability
 
@@ -4486,7 +4510,7 @@ curl -X PATCH https://ace.api.chain.link/v1/targets/<TARGET_ID> \
 
 # Managing Policies
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-policies
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 This guide covers how to browse available policy types, create policy instances, and configure their parameters. For attaching policies to specific functions on your contracts, see [Protecting Target Functions](/ace/guides/policy-manager/manage-protections).
 
@@ -4550,13 +4574,14 @@ A policy instance is created from a policy implementation and deployed on-chain 
 
 Select a policy implementation below to see its configuration fields and get a ready-to-use curl command. Each implementation has a `policy_config_schema` that describes its configurable fields — the tool below extracts the key information you need.
 
-| Field                      | Required | Description                                                               |
-| -------------------------- | -------- | ------------------------------------------------------------------------- |
-| `name`                     | Yes      | Human-readable name for the policy instance                               |
-| `description`              | No       | Description of the instance's purpose                                     |
-| `policy_implementation_id` | Yes      | UUID of the policy implementation to instantiate                          |
-| `policy_engine_id`         | Yes      | UUID of the policy engine to associate with                               |
-| `onchain_policies`         | No       | Array of per-chain deployments with `chain_selector` and `initial_config` |
+| Field                      | Required | Description                                                                                                                                                                                                                                                                                       |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                     | Yes      | Human-readable name for the policy instance                                                                                                                                                                                                                                                       |
+| `description`              | No       | Description of the instance's purpose                                                                                                                                                                                                                                                             |
+| `policy_implementation_id` | Yes      | UUID of the policy implementation to instantiate                                                                                                                                                                                                                                                  |
+| `policy_engine_id`         | Yes      | UUID of the policy engine to associate with                                                                                                                                                                                                                                                       |
+| `onchain_policies`         | No       | Array of per-chain deployments with `chain_selector` and `initial_config`                                                                                                                                                                                                                         |
+| `bundle_action_ids`        | No       | IDs of staged actions to run in the same onchain operation, before the policy creation. Use it to deploy a Data Validator together with the policy that uses it. See [Deploy with the policy that uses it](/ace/guides/policy-manager/manage-data-validators#deploy-with-the-policy-that-uses-it) |
 
 Each on-chain policy starts in `creation_pending` status until deployment completes.
 
@@ -4684,7 +4709,7 @@ curl -X PATCH https://ace.api.chain.link/v1/policies/<POLICY_ID> \
 
 # Protecting Target Functions
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-protections
-Last Updated: 2026-12-01
+Last Updated: 2026-12-21
 
 A **target protection** is the link between a [policy instance](/ace/guides/policy-manager/manage-policies) and a specific function on a [target contract](/ace/guides/policy-manager/manage-targets). When a user calls the protected function, the policy engine evaluates the bound policies in order and decides whether to allow or reject the transaction. Target protections are the final step in setting up on-chain compliance enforcement.
 
@@ -4849,6 +4874,8 @@ curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID>/protections/<PROTE
   }'
 ```
 
+The list you send is the complete set of chains for the protection. A chain already in the protection whose onchain protection is `creation_failed` is retried: it goes back to `creation_pending` and ACE sends the call again. A `creation_failed` chain left out of the list is ignored, since it never reached the chain.
+
 > **NOTE**
 >
 > The function, policy instance, and evaluation order on a protection are immutable. To change those, archive the
@@ -4908,7 +4935,7 @@ ACE enforces an ordered archival flow. You must archive resources from the outsi
 
 # Managing Data Validators
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-data-validators
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 A **Data Validator** is an on-chain contract that inspects the **contents** of a credential — not just whether it exists. Attaching a Data Validator to an identity-validation policy lets you enforce rules on credential data, such as "only allow investors whose credential says they are in the US or Canada" or "reject any account whose credential country is on a sanctions list".
 
@@ -5008,6 +5035,24 @@ curl -X POST https://ace.api.chain.link/v1/data-validators \
 | `onchain_data_validators`          | Yes      | Array of per-chain deployments with `chain_selector` and `initial_config` |
 
 Each on-chain Data Validator starts in `creation_pending` status until deployment completes. The response includes the instance `id` and the on-chain addresses per chain.
+
+### Deploy with the policy that uses it
+
+By default, ACE sends the deployment onchain right away. To deploy the Data Validator in the same onchain operation as the policy that uses it, add `execution=stage` to the request:
+
+```bash
+curl -X POST "https://ace.api.chain.link/v1/data-validators?execution=stage" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Apikey <API_KEY>" \
+  -d '{ ... }'
+```
+
+ACE then records the deployment without sending anything onchain. The response adds `staged_action_ids`: one ID per entry of `onchain_data_validators`, in the same order. Pass these IDs as `bundle_action_ids` when you [create the policy](/ace/guides/policy-manager/manage-policies). On each chain, ACE runs the staged deployments first, in the order given, then the policy creation, in one operation. Each staged action must target one of the chains in the policy's `onchain_policies`.
+
+| `execution` value     | Behavior                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `immediate` (default) | The deployment is sent onchain right away.                                                           |
+| `stage`               | The deployment is recorded but not sent until a policy creation bundles it with `bundle_action_ids`. |
 
 > **NOTE: Config fields**
 >
@@ -5339,7 +5384,7 @@ If `to` appears in the destination Reject policy instance's denylist, destinatio
 
 # Custom Policies
 Source: https://docs.chain.link/ace/guides/policy-manager/custom-policies
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 In addition to the [pre-built Policy Library](/ace/reference/policy-library), you can write and deploy **your own policy contract** and register it with the ACE Platform. Once registered, a custom policy behaves exactly like a library policy — you create instances of it, configure them, and attach them to protected functions.
 
@@ -5526,6 +5571,16 @@ Each property is a configurable field of your policy. Its `metadata.on_chain_ope
 
 Each operation carries the `function_abi` of the setter to call. **Those setters must be authorized by your contract's `authorizeConfigSelector`** — otherwise the PolicyEngine cannot call them and configuration changes will fail.
 
+Each `function_abi` must stay within these limits, or the registration is rejected with `400 Bad Request`:
+
+| Limit                                                                                                 | Maximum        |
+| ----------------------------------------------------------------------------------------------------- | -------------- |
+| Entries in `inputs`, `outputs`, or a tuple's `components`                                             | 32             |
+| Parameters in one function ABI: `inputs` and `outputs` together, tuple fields included                | 256            |
+| Length of a parameter `type`                                                                          | 128 characters |
+| Array dimensions in a parameter `type`                                                                | 8              |
+| Nesting depth, counting `inputs` or `outputs` as level 1 and each `components` list as one more level | 4              |
+
 ### `policy_run_parameters` — what the policy consumes
 
 An ordered array declaring the parameters your `run` function expects, each with a `name`, a Solidity `type`, and a `max`:
@@ -5618,7 +5673,7 @@ See [Offchain Policies](/ace/concepts/off-chain-policies) for the architecture a
 
 # Managing Offchain Policies (MVP)
 Source: https://docs.chain.link/ace/guides/policy-manager/offchain-policies/manage-offchain-policies
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 ACE managed offchain risk policies screen wallet addresses with [TRM Wallet Screening](https://www.trmlabs.com/blockchain-intelligence-platform/wallet-screening) before allowing a protected onchain action. You configure the risk rules and the target functions to protect. Chainlink manages the CRE workflow, deploys the onchain permit validator, calls TRM, and delivers approved permits onchain.
 
@@ -5724,6 +5779,8 @@ The `addresses_to_check` setting controls which addresses are sent to TRM:
 For an ERC-20 `transfer(address,uint256)` evaluation with permit parameters `[from, to, amount]`, `CALLER` screens `from`, while `PARAMETERS` and `ALL` screen both `from` and `to`.
 
 The workflow accepts at most ten unique addresses per evaluation.
+
+With `PARAMETERS` or `ALL`, each permit parameter after the sender must match one word of the function signature, and addresses inside static tuples are screened too. A signature that contains `bytes`, `string` or an array, or `permit_parameters` whose count does not match the signature, makes the evaluation fail, so that no address goes unscreened. Empty `permit_parameters` screens the caller only.
 
 ### Apply global and category thresholds
 
@@ -6337,7 +6394,7 @@ These guides cover the day-to-day operations of an Identity Manager — from set
 
 # Managing Registries
 Source: https://docs.chain.link/ace/guides/identity-manager/manage-registries
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 ## What are registries?
 
@@ -6523,7 +6580,7 @@ Because CCIDs are chain-agnostic identifiers, a credential issued on one chain's
 
 ## Update a registry
 
-You can update a registry's name, description, and add new sub-registries. Updates are **additive** — you can add new identity or credential sub-registries to additional chains, but you cannot remove existing sub-registry pairs.
+You can update a registry's name, description, and add new sub-registries. Updates are **additive**: you can add new identity or credential sub-registries to additional chains, but you cannot remove or change existing sub-registry pairs.
 
 **Platform UI**
 
@@ -6544,15 +6601,21 @@ curl -X PUT https://ace.api.chain.link/v1/registries/a1b2c3d4-e5f6-7890-abcd-ef1
     "name": "Updated Registry Name",
     "description": "Updated description with expanded chain coverage",
     "identity_registries": [
+      { "name": "Identity Registry - Sepolia", "description": "Identity registry on Ethereum Sepolia", "chain_selector": "16015286601757825753" },
+      { "name": "Identity Registry - Arbitrum", "description": "Identity registry on Arbitrum Sepolia", "chain_selector": "3478487238524512106" },
       { "name": "Identity Registry - Base", "description": "Identity registry on Base Sepolia", "chain_selector": "10344971235874465080" }
     ],
     "credential_registries": [
+      { "name": "Credential Registry - Sepolia", "description": "Credential registry on Ethereum Sepolia", "chain_selector": "16015286601757825753" },
+      { "name": "Credential Registry - Arbitrum", "description": "Credential registry on Arbitrum Sepolia", "chain_selector": "3478487238524512106" },
       { "name": "Credential Registry - Base", "description": "Credential registry on Base Sepolia", "chain_selector": "10344971235874465080" }
     ]
   }'
 ```
 
-This example adds sub-registries on Base Sepolia to an existing registry. The existing sub-registries on other chains are unaffected.
+This example adds sub-registries on Base Sepolia to the registry created above, which already has sub-registries on Ethereum Sepolia and Arbitrum Sepolia.
+
+List every existing sub-registry in the request, with the same `chain_selector`, in addition to the new ones, even when you only change the name or description. Existing sub-registries are matched by `chain_selector`. The request is rejected with `400 Bad Request` if it omits an existing sub-registry, or if it gives an existing sub-registry a different `address`.
 
 ## Share across organizations
 
@@ -6603,7 +6666,7 @@ curl -X PATCH https://ace.api.chain.link/v1/registries/a1b2c3d4-e5f6-7890-abcd-e
 
 # Managing Identities
 Source: https://docs.chain.link/ace/guides/identity-manager/manage-identities
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 This guide covers how to register, view, update, and archive cross-chain identities (CCIDs) using the ACE Platform UI or the Coordinator API. Identities are the foundation of ACE's credential system — every credential is issued against an identity.
 
@@ -6785,6 +6848,89 @@ To retrieve a specific identity by ID:
 curl -X GET "https://ace.api.chain.link/v1/identities/98765432-10fe-dcba-9876-543210fedcba" \
   -H "Authorization: Apikey <API_KEY>"
 ```
+
+## Track onchain changes
+
+ACE writes each identity to the identity registry on every chain where it has an address. Each onchain identity in the API response reports where that write stands, with a `status` and the history of its onchain changes in `actions`. This information is available through the API only.
+
+### Onchain identity status
+
+| Status             | Meaning                                                   |
+| ------------------ | --------------------------------------------------------- |
+| `creation_pending` | The address is being registered onchain.                  |
+| `created`          | The address is registered onchain.                        |
+| `creation_failed`  | Registering the address failed. You can retry the change. |
+| `removal_pending`  | The address is being removed from the registry.           |
+| `removed`          | The address is no longer registered onchain.              |
+| `removal_failed`   | Removing the address failed. You can retry the change.    |
+
+The status follows the latest chain action on the onchain identity, so it also reflects changes made directly onchain, outside ACE. While an onchain identity has a change in progress (`creation_pending` or `removal_pending`), a request that would change it again, such as an update, an archive, or a credential issued to the identity, returns `409 Conflict`. Wait for the change to settle, then retry the request.
+
+### Chain actions
+
+Each onchain identity returns `actions`, its onchain changes, newest first. `GET /identities/{identity_id}` returns the latest 10. List endpoints, and the responses to create, update and archive requests, return the latest one. Actions are returned only for identities your organization owns: for a registry [shared with you](/ace/guides/identity-manager/external-registries), `actions` is not returned, but `status` is the same as the owner sees. With `include_onchains=false`, neither onchain identities nor their actions are returned.
+
+| Field              | Description                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action_type`      | `create`, `update`, or `remove`.                                                                                                                                                                                                                                                                                             |
+| `origin`           | `user` for a change made through ACE, `user_retry` for a [retry](#retry-a-failed-change), `external` for a change made directly onchain without ACE.                                                                                                                                                                         |
+| `status`           | `staged`, then the status of the onchain operation that carries it: `pending`, `sending`, `pending_signature`, `executing`, `success`, or `failed`. An `external` change is always `success`.                                                                                                                                |
+| `status_reason`    | Why the operation failed, when a reason is known: `expired`, `cancelled`, `reverted` (the contract reverted the call), `rejected` (CRE Connect refused the submission), `submission_failed` (ACE could not submit the operation), or free text reported by CRE Connect. `null` otherwise. Only `reverted` cannot be retried. |
+| `transaction_hash` | The transaction that carried the change. `null` until the operation is broadcast.                                                                                                                                                                                                                                            |
+| `block_number`     | The block the transaction was mined in. `null` until then.                                                                                                                                                                                                                                                                   |
+| `finalized_at`     | When the action reached its final status. `null` while it is in progress.                                                                                                                                                                                                                                                    |
+| `action_details`   | For an ACE change: the `action_id` (used to [retry](#retry-a-failed-change)), the `operation_id`, and the `crec_operation_id`, the operation's ID in CRE Connect. For an `external` change: the event reported by CRE Connect.                                                                                               |
+
+```json
+"actions": [
+  {
+    "entity_type": "identity",
+    "action_type": "create",
+    "origin": "user",
+    "status": "failed",
+    "status_reason": "expired",
+    "created_at": 1700000000,
+    "created_by": "user-123",
+    "updated_by": "user-123",
+    "finalized_at": 1700003600,
+    "block_number": null,
+    "log_index": null,
+    "transaction_hash": null,
+    "action_details": {
+      "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "origin_action_id": null,
+      "operation_id": "6f9619ff-8b86-4011-b42d-00c04fc964ff",
+      "crec_operation_id": "1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b"
+    }
+  }
+]
+```
+
+> **NOTE**
+>
+> With the self-signing model, an action stays `pending_signature` until you sign and submit its operation. See [Signing
+> & Ownership Model](/ace/concepts/signing-ownership).
+
+### Retry a failed change
+
+**Required role:** ACE Operator or higher. [What each role can do](/chainlink-platform/rbac?parent=ace#ace)
+
+Retrying a failed chain action requires `ace:core:chain_action:retry:write`. Include it in your key for API calls.
+
+When an onchain change fails, retry it with the `action_id` of its latest action:
+
+```bash
+curl -X POST "https://ace.api.chain.link/v1/actions/3fa85f64-5717-4562-b3fc-2c963f66afa6/retry" \
+  -H "Authorization: Apikey <API_KEY>"
+```
+
+ACE replays the whole failed operation as a new operation, with the same calls. It returns `202 Accepted` with the ID of the new operation and the new actions. Each new action has the `origin` `user_retry`, and its `action_details.origin_action_id` points to the action it replays. The failed actions stay in the history.
+
+The retry is refused:
+
+- With `409 Conflict` when the action is still staged, when its operation has not failed, when a newer action exists on one of the entities it changes, including a change made directly onchain, when one of those entities is waiting for another action, or when an entity's current state no longer allows the change.
+- With `422 Unprocessable Entity` when the operation failed with `reverted`: the contract reverted the call, so a replay would revert again.
+- With `404 Not Found` when the action does not exist or belongs to another organization.
 
 ## Update an identity
 
@@ -7100,7 +7246,7 @@ If active credentials still reference the type, the request returns an error. Ar
 
 # Managing Credentials
 Source: https://docs.chain.link/ace/guides/identity-manager/manage-credentials
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 Credentials are attestations that a [cross-chain identity (CCID)](/ace/concepts/cross-chain-identity) holds a specific qualification — for example, KYC verification, accredited investor status, or sanctions clearance. Each credential links a **credential type** to an **identity** and is recorded on-chain across every chain where the credential registry is deployed.
 
@@ -7233,6 +7379,23 @@ curl "https://ace.api.chain.link/v1/credentials/<CREDENTIAL_ID>" \
   -H "Authorization: Apikey <API_KEY>"
 ```
 
+## Track onchain changes
+
+ACE writes each credential to the credential registry on every chain where it is issued. Each entry of `onchain_credentials` reports where that write stands, with a `status` and the history of its onchain changes in `actions`. This information is available through the API only.
+
+| Status             | Meaning                                                          |
+| ------------------ | ---------------------------------------------------------------- |
+| `creation_pending` | The credential is being issued onchain.                          |
+| `created`          | The credential is recorded onchain.                              |
+| `creation_failed`  | Issuing the credential failed. You can retry the change.         |
+| `update_pending`   | An update, such as a new `expires_at`, is being written onchain. |
+| `update_failed`    | The update failed. You can retry the change.                     |
+| `removal_pending`  | The credential is being removed from the registry.               |
+| `removed`          | The credential is no longer recorded onchain.                    |
+| `removal_failed`   | Removing the credential failed. You can retry the change.        |
+
+The status follows the latest chain action on the onchain credential, so it also reflects changes made directly onchain, outside ACE. While an onchain credential has a change in progress, a request that would change it again returns `409 Conflict`. `GET /credentials/{credential_id}` returns the latest 10 actions of each onchain credential. List endpoints, and the responses to issue, update and archive requests, return the latest one. Actions use the same fields as for identities, with `entity_type` set to `credential`. See [Track onchain changes](/ace/guides/identity-manager/manage-identities#track-onchain-changes) for the fields, and [Retry a failed change](/ace/guides/identity-manager/manage-identities#retry-a-failed-change) to replay a failed one.
+
 ## Credential expiration
 
 The `expires_at` field controls whether a credential has a limited validity period.
@@ -7324,7 +7487,7 @@ curl -X PATCH "https://ace.api.chain.link/v1/credentials/<CREDENTIAL_ID>" \
 
 # External Registries
 Source: https://docs.chain.link/ace/guides/identity-manager/external-registries
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 **External registries** let one organization reuse another organization's [registry](/ace/guides/identity-manager/manage-registries) without re-issuing identities or credentials. The registry owner grants a second organization **read access**, and that organization can then reference the registry's identities and credentials — for example, to enforce KYC in its own policies using a KYC provider's registry.
 
@@ -7347,6 +7510,7 @@ An active grant gives the grantee **read access** to the registry:
 - **Can** list and view the registry, and read its [credential types](/ace/guides/identity-manager/manage-credential-types), [identities](/ace/guides/identity-manager/manage-identities), and [credentials](/ace/guides/identity-manager/manage-credentials).
 - **Can** reference the registry's on-chain contracts as a credential source in its own [identity-validation policies](/ace/reference/policy-library/credential-registry-identity-validator-policy).
 - **Cannot** write to the registry — registering identities, issuing credentials, or changing configuration remains exclusive to the grantor.
+- **Cannot** see the [onchain change history](/ace/guides/identity-manager/manage-identities#track-onchain-changes) of the shared identities and credentials: their `actions` are returned to the owner only. The grantee sees the same onchain `status` as the owner.
 
 > **NOTE: Only the owner manages grants**
 >
@@ -8609,7 +8773,7 @@ The [cross-chain-identity docs](https://github.com/smartcontractkit/chainlink-ac
 
 # ACE API Overview
 Source: https://docs.chain.link/ace/reference/apis
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 > **NOTE: Private Beta**
 >
@@ -8665,6 +8829,7 @@ The Coordinator API is the management interface for all ACE resources. Everythin
 - Create and manage identity and credential registries
 - Register cross-chain identities (CCIDs) and map wallet addresses
 - Define credential types (optionally typed with data schemas) and issue credentials
+- Track the onchain changes to identities and credentials, and [retry](/ace/guides/identity-manager/manage-identities#retry-a-failed-change) failed ones
 
 **Active Monitoring operations:**
 
