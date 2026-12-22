@@ -551,7 +551,7 @@ function ChainHero({
                       </div>
                     )}
 
-                    {network.chain === "canton-testnet" && network.tokenAdminRegistry && (
+                    {network.tokenAdminRegistry && (
                       <div className="ccip-chain-hero__details__item">
                         <div className="ccip-chain-hero__details__label">
                           Token admin registry

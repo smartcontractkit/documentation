@@ -6063,7 +6063,7 @@ If your workflow requires higher limits than the defaults, you can request a lim
 
 # Deploying Workflows
 Source: https://docs.chain.link/cre/guides/operations/deploying-workflows
-Last Updated: 2026-05-12
+Last Updated: 2026-12-21
 
 > **NOTE: Deploy access required**
 >
@@ -6135,6 +6135,8 @@ For step-by-step instructions, choose the guide for your target registry:
 
 - **[Deploying to the Private Registry](/cre/guides/operations/deploying-to-private-registry)** — Uses your CRE login session. No wallet, no gas, no Ethereum Mainnet RPC required for registry operations.
 - **[Deploying to the Onchain Registry](/cre/guides/operations/deploying-to-onchain-registry)** — Requires a linked wallet key and ETH on Ethereum Mainnet for registry transaction gas.
+
+Once deployed to the onchain registry, you can [verify the workflow ID and enable third-party verification](/cre/guides/operations/verifying-workflows) or [publish the workflow on the Chainlink Explorer](/cre/guides/operations/publishing-verifiable-workflows) (closed beta).
 
 ---
 
@@ -6845,7 +6847,7 @@ For complete setup instructions, configuration requirements, and step-by-step gu
 
 # Updating Deployed Workflows
 Source: https://docs.chain.link/cre/guides/operations/updating-deployed-workflows
-Last Updated: 2026-01-23
+Last Updated: 2026-12-21
 
 When you update a deployed workflow, you redeploy it with the same workflow name and the same `deployment-registry` target. The new deployment replaces the previous version in that registry. Currently, CRE does not maintain version history—each deployment overwrites the previous one.
 
@@ -6888,6 +6890,13 @@ cre workflow deploy my-workflow --target production-settings
 >
 > CRE does not currently maintain workflow version history. When you redeploy a workflow with the same name, it completely replaces the previous deployment. You cannot roll back to a previous version through the CLI.
 
+> **NOTE: Published workflows**
+>
+> If you publish a workflow on the Chainlink Explorer (closed beta), each update produces a new workflow ID. If you
+> share source code for the workflow, add the repository URL and commit SHA for the new deployment in the CRE UI so the
+> new version can be verified. See [Publishing Verifiable
+> Workflows](/cre/guides/operations/publishing-verifiable-workflows).
+
 ## Best practices for updates
 
 1. **Test locally first**: Always test your changes using `cre workflow simulate` before deploying to production
@@ -6906,6 +6915,7 @@ For complete setup instructions, configuration requirements, and step-by-step gu
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows) — Learn about the initial deployment process
 - [Activating & Pausing Workflows](/cre/guides/operations/activating-pausing-workflows) — Control workflow execution state
 - [Deleting Workflows](/cre/guides/operations/deleting-workflows) — Remove workflows from the registry
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Keep a published workflow's source metadata current (closed beta)
 
 ---
 
@@ -7023,7 +7033,7 @@ For complete setup instructions, configuration requirements, and step-by-step gu
 
 # Using Multi-sig Wallets
 Source: https://docs.chain.link/cre/guides/operations/using-multisig-wallets
-Last Updated: 2025-11-04
+Last Updated: 2026-12-21
 
 This guide explains how to use multi-sig wallets with CRE CLI commands for deploying, activating, pausing, updating, and deleting workflows.
 
@@ -7192,6 +7202,7 @@ Remember, this key is only used for blockchain client initialization, not for si
 - [Activating & Pausing Workflows](/cre/guides/operations/activating-pausing-workflows) — Control workflow execution state
 - [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows) — Update workflow code and configuration
 - [Deleting Workflows](/cre/guides/operations/deleting-workflows) — Remove workflows from the registry
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Publish a Safe-owned workflow on the Chainlink Explorer (closed beta)
 
 ---
 
@@ -7418,7 +7429,7 @@ time=2025-10-26T13:19:57.055Z level=INFO msg="Waiting for write report response"
 
 # Custom WASM Builds
 Source: https://docs.chain.link/cre/guides/operations/custom-build
-Last Updated: 2026-10-30
+Last Updated: 2026-12-21
 
 By default, `cre workflow deploy` and `cre workflow simulate` compile your Go or TypeScript source to a WASM binary automatically — no build configuration required. This works for most workflows.
 
@@ -7604,6 +7615,7 @@ build: typecheck
 - [`cre workflow custom-build` reference](/cre/reference/cli/workflow#cre-workflow-custom-build): Command flags and usage
 - [Simulating Workflows](/cre/guides/operations/simulating-workflows): Testing your workflow locally
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows): Deploying to the Workflow Registry
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows): Make your workflow build reproducible for independent verification (closed beta)
 
 ---
 
@@ -8873,7 +8885,7 @@ See the [repository README](https://github.com/smartcontractkit/cre-gcp-predicti
 
 # CLI Reference
 Source: https://docs.chain.link/cre/reference/cli
-Last Updated: 2026-12-11
+Last Updated: 2026-12-21
 
 > **NOTE: Required CLI Version: v1.43.0**
 >
@@ -8890,8 +8902,8 @@ These flags can be used with any `cre` command.
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-h, --help`             | Displays help information for any command                                                                                                                                                                               |
 | `-e, --env`              | Specifies the path to your `.env` file (default: `".env"`)                                                                                                                                                              |
-| `-E, --public-env`       | Specifies the path to your `.env.public` file, which contains shared, non-sensitive build configuration                                                                                                                 |
-| `-T, --target`           | Sets the target environment from your configuration files                                                                                                                                                               |
+| `-E, --public-env`       | Specifies the path to your `.env.public` file, which contains shared, non-sensitive build configuration. If omitted, the CLI auto-discovers `.env.public` from the project root.                                        |
+| `-T, --target`           | Sets the target environment from your configuration files. If omitted, the CLI uses `CRE_TARGET` from `.env.public` or your environment when set.                                                                       |
 | `-R, --project-root`     | Specifies the path to the project root directory. By default, the CLI automatically finds the project root by searching for `project.yaml` in the current directory and parent directories                              |
 | `-v, --verbose`          | Enables verbose logging to print `DEBUG` level logs                                                                                                                                                                     |
 | `--non-interactive`      | Fails instead of prompting; provide all required inputs with flags or environment variables. Use this for CI/CD, scripts, and other headless environments                                                               |
@@ -9433,7 +9445,7 @@ When you run this command, the CLI will:
 
 # Workflow Commands
 Source: https://docs.chain.link/cre/reference/cli/workflow
-Last Updated: 2026-12-11
+Last Updated: 2026-12-21
 
 The `cre workflow` commands manage workflows throughout their entire lifecycle, from local testing to deployment and ongoing management.
 
@@ -10081,6 +10093,10 @@ cre workflow hash <workflow-folder-path> [flags]
 > **NOTE: Owner address required**
 >
 > The workflow hash incorporates the owner address. The command auto-derives this based on your registry: **on-chain** uses `workflow-owner-address` from settings or `CRE_ETH_PRIVATE_KEY`; **off-chain** uses the owner from your `cre login` session or `CRE_API_KEY`. Use `--public_key` to override the auto-derived address.
+
+> **NOTE: Target resolution**
+>
+> The hash depends on the target (config profile) used at deployment. The command resolves the target from `--target` if provided, then from `CRE_TARGET` in `.env.public` (auto-discovered from the project root), `.env`, or your environment. If no target is set and multiple targets exist, the CLI prompts. See [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
 
 **Examples:**
 
@@ -16118,7 +16134,7 @@ You've now mastered the complete CRE development workflow!
 
 # Deploying to the Onchain Registry
 Source: https://docs.chain.link/cre/guides/operations/deploying-to-onchain-registry-ts
-Last Updated: 2026-10-26
+Last Updated: 2026-12-21
 
 > **NOTE: TypeScript**
 >
@@ -16369,6 +16385,8 @@ For complete setup instructions, configuration requirements, and step-by-step gu
 - [Activating & Pausing Workflows](/cre/guides/operations/activating-pausing-workflows) — Control workflow execution state
 - [Monitoring Workflows](/cre/guides/operations/monitoring-workflows) — Track your workflow's execution and performance
 - [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows) — Deploy new versions of your workflow
+- [Verifying Workflows](/cre/guides/operations/verifying-workflows) — Verify workflow IDs and enable third-party verification
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Publish your workflow on the Chainlink Explorer (closed beta)
 - [Using Multi-sig Wallets](/cre/guides/operations/using-multisig-wallets) — Multi-sig wallet setup and transaction signing
 
 ---
@@ -16679,9 +16697,216 @@ jobs:
 
 ---
 
+# Publishing Verifiable Workflows
+Source: https://docs.chain.link/cre/guides/operations/publishing-verifiable-workflows-ts
+Last Updated: 2026-12-21
+
+> **NOTE: TypeScript**
+>
+> This page covers publishing TypeScript workflows. For Go workflows, see [Publishing Verifiable Workflows
+> (Go)](/cre/guides/operations/publishing-verifiable-workflows-go).
+
+> **CAUTION: Closed beta**
+>
+> Publishing on the Chainlink Explorer is available in closed beta. Contact your Chainlink representative to request
+> access for your organization.
+
+The Chainlink Explorer is a public block explorer for CRE workflows, designed to help you build trust with your users and stakeholders through transparency and independent verification.
+
+When you publish a workflow, anyone can view its ownership information, workflow ID, and deployment history. By sharing the source code and configuration associated with a deployment, you also enable anyone to independently verify that the deployed workflow matches its source code.
+
+Publishing is opt-in per workflow, can be done at any time, and requires no redeployment. Your workflows remain private unless you explicitly publish them.
+
+> **NOTE: Onchain registry deployments only**
+>
+> Publishing is supported only for workflows deployed to the public Workflow Registry contract on Ethereum Mainnet. The
+> workflow ID registered onchain is the trust anchor that verifiers compare against, so workflows deployed to the
+> private registry cannot be published. See [Deploying Workflows](/cre/guides/operations/deploying-workflows) for the
+> difference between the two registry models.
+
+## Why publish your workflow?
+
+Workflows often manage real assets: risk parameters, NAV feeds, proof of reserves, market resolution. Stakeholders such as auditors, risk curators, and integrators need to know what code is running and whether it can change without their knowledge. Today, that usually means taking the author's word for it.
+
+Publishing on the Chainlink Explorer gives your stakeholders a way to verify your workflow independently:
+
+- **Verifiability**: Anyone can confirm that the deployed binary matches the published source code by recomputing the workflow hash and comparing it against the onchain workflow ID.
+- **Ownership transparency**: Verifiers can see who owns the workflow and how changes are approved, including whether a single key could silently update it.
+- **A public trust signal**: Your published workflow page is a link you can share from your own product or documentation to demonstrate transparency to your users.
+
+## How verification works
+
+1. When you deploy a workflow, a **workflow ID** is computed from several inputs (the workflow owner address, the workflow name, the compiled binary, the config file contents, and a secrets hash placeholder) and registered onchain in the Workflow Registry. The workflow ID uniquely identifies a specific deployment: any change to the code or config produces a different workflow ID.
+2. Verification depends on **reproducible builds**: rebuilding the published source must produce the same binary hash on any machine. This is not automatic. TypeScript workflows require the Docker-based build setup described in [Step 1](#step-1-make-your-workflow-reproducible-recommended).
+3. Anyone can clone your source at the published commit, rebuild the binary, and recompute the workflow ID with the CRE CLI. If it matches the workflow ID registered onchain for that deployment, the deployed workflow matches the published source.
+
+For the full workflow ID breakdown, see [Verifying Workflows](/cre/guides/operations/verifying-workflows).
+
+## Step 1: Make your workflow reproducible (recommended)
+
+While reproducible builds are not required to publish a workflow, they are necessary to enable independent code verification. A reproducible build ensures that the same source code, dependencies, and build environment produce the same compiled binary.
+
+For TypeScript workflows, use the Docker-based reproducible build process described below.
+
+> **TIP: Use the CRE agent skill**
+>
+> The [Chainlink CRE skill](/resources/chainlink-developer-agent-skills#cre-skill) can do this setup for you in a
+> compatible AI assistant. After installing the skill, prompt:
+>
+> ```text
+> Using /chainlink-cre-skill, make my CRE workflow verifiable. Set up the Docker-based reproducible build from the verifiable-build-ts template (Dockerfile, Dockerfile.lock, Makefile) and generate and commit bun.lock with make lock. Set CRE_TARGET in a committed .env.public to my production target, and show me how to compute the workflow ID with cre workflow hash before I deploy.
+> ```
+
+1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the basis for your workflow. It includes the `Dockerfile`, `Dockerfile.lock`, and `Makefile` required to produce reproducible builds. Generate `bun.lock` with `make lock` and commit it, as described below.
+
+2. **Regenerate the lockfile** whenever you change dependencies in `package.json`:
+
+   ```bash
+   cd workflow
+   make lock
+   ```
+
+   This generates `bun.lock` inside a Docker container to ensure cross-platform consistency.
+
+3. **Commit `bun.lock`** so verifiers can reproduce your build exactly.
+
+4. **Set the default target in `.env.public`.** Create a `.env.public` file at the project root and set `CRE_TARGET` to your production target (for example, `CRE_TARGET=production-settings`). Commit the file so deployment and verification resolve the same target without a `--target` flag. See [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
+
+For the full walkthrough, see [Third-party verification](/cre/guides/operations/verifying-workflows#third-party-verification) in Verifying Workflows.
+
+> **TIP: Test reproducibility before publishing**
+>
+> Clone the repository into a fresh directory and, from the project root, run
+> `cre workflow hash <WORKFLOW_FOLDER> --public_key <OWNER_ADDRESS>`. If the computed workflow hash matches the one shown
+> when you deployed, verifiers will be able to reproduce your build too.
+
+## Step 2: Secure the workflow owner with a multisig (recommended)
+
+The workflow owner address controls the workflow's lifecycle, including deploying, updating, pausing, and deleting it.
+
+When the owner is an externally owned account (EOA), a single private key controls these operations. If that key is compromised, an attacker could modify or replace the workflow.
+
+Code verification allows stakeholders to confirm what code is running. Securing workflow ownership adds a second layer of trust by reducing the risk of unauthorized or unilateral changes.
+
+We recommend using a [Safe](https://safe.global/) multisig with multiple independently controlled signers and a signing threshold of at least 2-of-N (for example, 2-of-3).
+
+The Chainlink Explorer publicly displays the workflow's owner address and ownership type, so stakeholders can assess how the workflow is controlled.
+
+> **CAUTION: Safe ownership details are public**
+>
+> If the workflow owner is a Safe, publishing makes its ownership and governance details publicly visible, including
+> signer addresses, any forward-confirmed ENS names, and approval details related to the workflow and its deployments.
+> Inform affected signers before publishing.
+
+To deploy and manage workflows with a multisig, see [Using Multi-sig Wallets](/cre/guides/operations/using-multisig-wallets).
+
+## Step 3: Enable publishing for your organization
+
+Before publishing individual workflows, you must enable publishing for your organization.
+
+Enabling this setting allows workflows within your organization to be published. It does not automatically publish any existing or future workflows.
+
+> **NOTE: Permission required**
+>
+> You must have permission to manage organization settings to enable publishing and set the organization slug. See
+> [RBAC](/chainlink-platform/rbac?parent=cre#cre) for role details.
+
+1. In the CRE UI, open **Organization settings**.
+2. Select **Enable publishing workflows on Chainlink Explorer**.
+3. Set your organization's **name** and **description**. These appear on your organization's public Explorer page.
+4. Choose your organization's **slug**. This is the unique identifier used in your organization's public Explorer URL.
+
+> **CAUTION: Choose the organization slug carefully**
+>
+> The organization slug is part of your organization's public Explorer URL. You can set it once; to change it later,
+> contact your Chainlink representative.
+
+## Step 4: Publish the workflow
+
+You can publish a workflow at any time, including after deployment. No redeployment is necessary.
+
+1. In the CRE UI, open the workflow you want to publish and select **Publish on Chainlink Explorer**.
+
+2. Add a description (up to 200 characters). Describe what your workflow does and its purpose so that stakeholders can understand it without reading the source code.
+
+   The description applies to all deployments of this workflow.
+
+3. (Optional, recommended) Provide the source code associated with the current deployment:
+
+   - **Source code:** A link to the source code repository.
+   - **Commit SHA:** The full 40-character commit SHA from which the workflow was built. Branches and tags are not accepted because verification requires an exact version of the code.
+
+4. Select **Publish**.
+
+### Publishing without sharing source code
+
+You can publish a workflow without making its source code public. Stakeholders can still view its ownership information, workflow ID, and deployment history.
+
+If your source code is proprietary, you can share it directly with selected third parties, such as auditors or business partners, so they can [independently verify the deployment](/cre/guides/operations/verifying-workflows) without making the code publicly available.
+
+You can also add a source code link to a deployment at any time.
+
+### Retracting a workflow
+
+You can retract a published workflow at any time. Retracting removes the workflow from public view on the Explorer until you republish it.
+
+Retracting does not affect the workflow's deployment or execution, nor does it remove information already recorded onchain.
+
+## Step 5: Verify and share your workflow
+
+Once published, your workflow has a public page on the Chainlink Explorer. Your organization also has a public page listing its published workflows.
+
+If you have shared your source code, we recommend independently verifying the deployment before sharing the Explorer link with your stakeholders.
+
+1. Clone the repository at the commit SHA associated with the deployment.
+
+2. Make sure Docker is running. The build runs inside a pinned Docker image.
+
+3. Confirm the committed `.env.public` sets `CRE_TARGET` to the target used for the deployment.
+
+4. Compute the workflow hash:
+
+   ```bash
+   cre workflow hash <WORKFLOW_FOLDER> --public_key <OWNER_ADDRESS>
+   ```
+
+   Run from the project root. Replace `<WORKFLOW_FOLDER>` with the path to the workflow source and `<OWNER_ADDRESS>` with the workflow owner's public address. The CLI resolves the target from `.env.public`; if it does not load the file automatically, append `-E .env.public`.
+
+5. Compare the `Workflow hash` in the output against the workflow ID shown on the Explorer. If they match, the published source reproduces the deployed workflow.
+
+> **NOTE: Workflow hash = Workflow ID**
+>
+> The `Workflow hash` printed by `cre workflow hash` is the same value that is registered onchain as the workflow ID.
+
+### Share your published workflow
+
+Share the Explorer link with your stakeholders and link to it from your own product or documentation. Publishing creates the page; sharing it is what builds trust. Anyone with the link can inspect what your workflow does, who controls it, and how it has changed over time.
+
+## Managing published workflows
+
+> **CAUTION: Updates change the workflow ID**
+>
+> If an update changes your workflow's code or config, the new deployment has a different workflow ID. Add the source
+> code and commit SHA for the new deployment promptly. Until you do, anyone visiting your workflow's page cannot verify
+> the version that is running.
+
+- **Update the description**: Edit it from the publish dialog. The new description applies to all deployments of the workflow.
+- **Add or update source code per deployment**: Each deployment has its own source code entry (repository URL and commit SHA). When you deploy a new version of a published workflow, add the source code for that deployment so verifiers always see the code that is running.
+- **Retract and republish**: Retracting hides the workflow on the Explorer. Republish it to show it again.
+
+## Learn more
+
+- [Verifying Workflows](/cre/guides/operations/verifying-workflows)
+- [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows)
+- [Using Multi-sig Wallets](/cre/guides/operations/using-multisig-wallets)
+- [Deploying Workflows](/cre/guides/operations/deploying-workflows)
+- [CRE CLI Workflow Reference](/cre/reference/cli/workflow)
+
+---
+
 # Verifying Workflows
 Source: https://docs.chain.link/cre/guides/operations/verifying-workflows-ts
-Last Updated: 2026-10-01
+Last Updated: 2026-12-21
 
 > **NOTE: TypeScript**
 >
@@ -16694,7 +16919,7 @@ Workflow verification ensures the integrity and authenticity of your workflows a
 
 The workflow ID is a unique hash that serves as the primary identifier for your workflow throughout its lifecycle. It is computed locally during [`cre workflow deploy`](/cre/reference/cli/workflow#cre-workflow-deploy) from the following inputs:
 
-- **workflowOwner**: The deployer's address
+- **workflowOwner**: The workflow owner's address (for multi-sig workflows, the Safe address)
 - **workflowName**: The name specified in your workflow
 - **Compiled workflow binary**: The WASM binary produced from your workflow code
 - **Config file contents**: The contents of your workflow's config file
@@ -16711,6 +16936,40 @@ Because the workflow ID is derived from these inputs, it deterministically repre
 Use [`cre workflow hash`](/cre/reference/cli/workflow#cre-workflow-hash) to inspect the workflow ID before deploying. This lets you preview the ID without submitting an onchain transaction.
 
 For more details on deployment and updates, see [Deploying Workflows](/cre/guides/operations/deploying-workflows) and [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows).
+
+## Set the default target with `.env.public`
+
+Verification rebuilds the workflow hash from source, so it must use the same target (config profile) that was used at deployment. Deploying with one target and verifying with another changes the config file, which changes the workflow hash.
+
+The CLI reads the default target from a committed `.env.public` file at your project root. That file holds shared, non-sensitive build configuration and is safe to publish.
+
+**Set it:**
+
+1. Create or edit `.env.public` at the project root.
+
+2. Add the target you deploy with, for example:
+
+   ```bash
+   CRE_TARGET=production-settings
+   ```
+
+   Replace `production-settings` with your production target's name: a top-level key present in both `project.yaml` and `workflow.yaml`.
+
+3. Commit the file. It is non-sensitive and must be part of the public source code that verifiers clone. Never put secrets or private keys in `.env.public`; keep those in `.env`, which stays out of version control.
+
+**Rule:** Deploy using the target named in `.env.public`. Do not override it with `--target` for a production deployment, or the onchain workflow ID and the verifiable build will diverge.
+
+> **NOTE: Projects with a single target**
+>
+> A project with only one target in `workflow.yaml` and `project.yaml` needs no `CRE_TARGET`; the CLI selects the only
+> available target automatically. Use `--target` only when the target is not set via `CRE_TARGET` and more than one
+> target exists.
+
+The CLI auto-discovers `.env.public` from the project root, so no flag is needed. If you keep the file elsewhere or the CLI does not pick it up automatically, pass its path with `-E`:
+
+```bash
+cre workflow hash <WORKFLOW_FOLDER> --public_key <OWNER_ADDRESS> -E .env.public
+```
 
 ## Verifying workflows onchain
 
@@ -16741,7 +17000,14 @@ Follow these practices to ensure only authorized workflows can interact with you
 
 ## Third-party verification
 
-Third-party verification allows customers or auditors to independently confirm that a deployed workflow matches its source code. The deployer shares the workflow source, and the verifier uses the CRE CLI to compute the workflow hash and compare it against the onchain workflow ID.
+Third-party verification allows customers or auditors to independently confirm that a deployed workflow matches its source code. The workflow owner shares the workflow source, and the verifier uses the CRE CLI to compute the workflow hash and compare it against the onchain workflow ID.
+
+> **TIP: Make verification self-service**
+>
+> Instead of sharing your source code with each verifier individually, you can [publish your workflow on the Chainlink
+> Explorer](/cre/guides/operations/publishing-verifiable-workflows) (closed beta; onchain registry deployments only). If
+> you share source code when publishing, anyone can then view it and verify the workflow hash from a public page.
+> Contact your Chainlink representative to request access.
 
 TypeScript workflows use Docker to produce reproducible builds. The same source always produces the same WASM binary hash because the build runs inside a pinned Docker image with a locked dependency tree.
 
@@ -16753,7 +17019,7 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
 ### Steps for the workflow developer
 
-1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the starting point for your workflow. This template includes the `Dockerfile`, `Makefile`, and `bun.lock` required to produce reproducible builds.
+1. **Use the [`verifiable-build-ts` template](https://github.com/smartcontractkit/cre-templates/tree/main/starter-templates/verifiable-build/verifiable-build-ts)** as the starting point for your workflow. This template includes the `Dockerfile`, `Dockerfile.lock`, and `Makefile` required to produce reproducible builds. Generate and commit `bun.lock` with `make lock` as shown below.
 
 2. **Generate the lockfile** by running `make lock` from inside the `workflow/` directory. Re-run this whenever you change dependencies in `package.json`:
 
@@ -16764,7 +17030,9 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
    This generates `bun.lock` inside a Docker container to ensure cross-platform consistency. Always commit the updated `bun.lock` so that verifiers can reproduce your build.
 
-3. **Share your workflow source** with the verifier. Provide a zip archive or repository link that includes all workflow files and the committed `bun.lock`. Exclude `.env` files that contain private keys or secrets.
+3. **Set the default target in `.env.public`.** Create `.env.public` at the project root and set `CRE_TARGET` to your production target so deployment and verification resolve the same target. Commit the file with your source. See [Set the default target with `.env.public`](#set-the-default-target-with-envpublic).
+
+4. **Share your workflow source** with the verifier. Provide a zip archive or repository link that includes all workflow files, the committed `bun.lock`, and `.env.public`. Exclude `.env` files that contain private keys or secrets.
 
 ### Steps for the verifier
 
@@ -16772,31 +17040,54 @@ TypeScript workflows use Docker to produce reproducible builds. The same source 
 
 2. **Start Docker Desktop.** When `cre workflow hash` runs, it detects that the workflow uses a pre-built WASM path and invokes `make build`. The Makefile then uses Docker to reproduce the WASM binary.
 
-3. **Clone or unzip** the shared workflow repository.
+3. **Clone the shared repository** at the deployed commit SHA (or unzip the shared archive).
 
-4. **Run `cre workflow hash`** from the project root directory to compute the workflow hash:
+4. **Confirm the committed `.env.public` sets `CRE_TARGET`** to the target used for the deployment. The CLI loads `.env.public` automatically from the project root, so no `--target` flag is needed.
+
+5. **Run `cre workflow hash`** from the project root to compute the workflow hash:
 
    ```bash
-   cre workflow hash workflow --public_key <DEPLOYER_ADDRESS> --target production-settings
+   cre workflow hash <WORKFLOW_FOLDER> --public_key <OWNER_ADDRESS>
    ```
 
-   Replace `<DEPLOYER_ADDRESS>` with the deployer's public address (for example, `0xb0f2D38245dD6d397ebBDB5A814b753D56c30715`).
+   Replace `<WORKFLOW_FOLDER>` with the path to the workflow source and `<OWNER_ADDRESS>` with the workflow owner's public address (for example, `0xb0f2D38245dD6d397ebBDB5A814b753D56c30715`). If the CLI does not load `.env.public` automatically, append `-E .env.public`.
 
-5. **Compare the output** with the workflow ID observed onchain. The `Workflow hash` value corresponds to the onchain workflow ID:
+6. **Compare the output** with the workflow ID. For workflows published on the Chainlink Explorer (closed beta), the ID is shown on the workflow row; hover over it to copy the full value. Otherwise, use the workflow ID observed onchain. The `Workflow hash` value in the output corresponds to the onchain workflow ID:
 
    ```
    Compiling workflow...
    ✓ Workflow compiled
-     Binary hash:   03c77e16354e5555f9a74e787f9a6aa0d939e9b8e4ddff06542b7867499c58ea
+     Binary hash:   a852843afdae78bba36f837b2c375473088421cfd6e5d3e9fe2ef8c485cadeb8
      Config hash:   3bdaebcc2f639d77cb248242c1d01c8651f540cdbf423d26fe3128516fd225b6
-     Workflow hash: 001de36f9d689b57f2e4f1eaeda1db5e79f7991402e3611e13a5c930599c2297
+     Workflow hash: 00abf117b636221329384f9ee22a227fd0580e6ef5a18312b23792e7f015f93d
    ```
 
-   If the workflow hash matches the onchain workflow ID, the deployed workflow matches the shared source code.
+   The binary and workflow hashes depend on the exact `bun.lock` dependencies and SDK version resolved by `make lock`. Always compare the `Workflow hash` against the workflow ID for your deployment; this example output is illustrative.
+
+   If the two values match, the deployed workflow matches the shared source code.
 
 > **TIP**
 >
 > Run `cre workflow hash -h` for full usage details and additional flags.
+
+> **TIP: Verify with an AI assistant**
+>
+> The [Chainlink CRE skill](/resources/chainlink-developer-agent-skills#cre-skill) can walk a verifier through this
+> flow in a compatible AI assistant. After installing the skill, prompt:
+>
+> ```text
+> Using /chainlink-cre-skill, help me verify a deployed CRE workflow. I have the workflow source at the deployed commit, with the committed .env.public. Walk me through recomputing the workflow hash with cre workflow hash and comparing it against the onchain workflow ID.
+> ```
+
+### If the hash does not match
+
+A mismatch usually comes from one of these:
+
+- **Missing or different `CRE_TARGET`**: `.env.public` is absent, was not committed, or names a different target than the deployment used.
+- **Different `.env.public`**: The file differs between the deployed commit and the checkout you are verifying.
+- **Different commit**: You cloned a commit other than the one the deployment was built from.
+
+Fix the input that differs and run `cre workflow hash` again.
 
 ### How reproducible builds work
 
@@ -16813,6 +17104,7 @@ Because the build runs inside a pinned Docker image with a locked dependency tre
 
 - [Deploying Workflows](/cre/guides/operations/deploying-workflows)
 - [Updating Deployed Workflows](/cre/guides/operations/updating-deployed-workflows)
+- [Publishing Verifiable Workflows](/cre/guides/operations/publishing-verifiable-workflows) — Publish your workflow and optionally share its source code (closed beta)
 - [Building Consumer Contracts](/cre/guides/workflow/using-evm-client/onchain-write/building-consumer-contracts)
 - [CRE CLI Workflow Reference](/cre/reference/cli/workflow)
 
@@ -25377,7 +25669,7 @@ You can have a working CRE workflow running locally in minutes:
 
 # Project Configuration
 Source: https://docs.chain.link/cre/reference/project-configuration-ts
-Last Updated: 2026-05-08
+Last Updated: 2026-12-21
 
 This page explains how to manage configuration within Chainlink Runtime Environment (CRE) projects. It covers the standard project structure, the roles and usage of the configuration files (`project.yaml` and `workflow.yaml`), and the concept of **targets** for handling environment-specific settings.
 
@@ -25392,7 +25684,7 @@ You will understand:
 
 | Term           | Definition                                                                                                                                                                                         |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Project**    | A folder that groups one or more workflows plus shared files such as `project.yaml`, `.env`, and `.gitignore`.                                                                                     |
+| **Project**    | A folder that groups one or more workflows plus shared files such as `project.yaml`, `.env`, `.env.public`, and `.gitignore`.                                                                      |
 | **Workflow**   | A sub-folder that contains everything needed to run *one* workflow (code, dependencies, build artifacts, and the optional `workflow.yaml`).                                                        |
 | **Config**     | Any YAML file that lets you adjust how a workflow behaves (timeouts, trigger frequency, etc.).                                                                                                     |
 | **Settings**   | Values that describe the runtime environment. Project settings live in `project.yaml`; workflow settings live in `workflow.yaml`. If both define the same key, the workflow value wins.            |
@@ -25407,6 +25699,7 @@ A typical CRE TypeScript project is organized as follows:
 ```text
 myProject/
 ├── .env                    # Secret values (never commit to a Version Control System like Git)
+├── .env.public             # Shared, non-sensitive build configuration (e.g., CRE_TARGET, GOTOOLCHAIN)
 ├── .gitignore
 ├── project.yaml            # Global configuration
 ├── secrets.yaml            # Secret name declarations
@@ -25583,10 +25876,12 @@ The CLI selects the active target using the `--target` flag. Example:
 cre workflow simulate my-workflow --target staging-settings
 ```
 
-Alternatively, the `CRE_TARGET` environment variable can be used to specify the target. The CLI picks the active target in this order:
+Alternatively, set `CRE_TARGET` in a committed `.env.public` file at the project root, or as an environment variable. The CLI auto-discovers `.env.public` from the project root (use `-E` to specify a different path). The CLI picks the active target in this order:
 
 1. `--target <name>` flag
-2. `CRE_TARGET=<name>` environment variable
+2. `CRE_TARGET=<name>` from `.env.public` or your environment
+
+A project with only one target needs no `CRE_TARGET`; the CLI selects the only available target automatically. For reproducible builds and verification, see [Set the default target with `.env.public`](/cre/guides/operations/verifying-workflows#set-the-default-target-with-envpublic).
 
 ### 4.1. Defining Multiple Targets
 
