@@ -4,7 +4,7 @@ date: "Last Modified"
 title: "Data Streams Market Hours"
 metadata:
   title: "Chainlink Data Streams Market Hours | Trading Hours & marketStatus Reference"
-  description: "Trading hours and marketStatus field mappings for all Chainlink Data Streams asset classes: crypto, forex, precious metals, US equities (standard and 24/5), APAC equities, commodities, and futures."
+  description: "Trading hours and marketStatus field mappings for all Chainlink Data Streams asset classes: crypto, forex, precious metals, US equities (standard and 24/5), APAC equities, indices, and commodities futures."
   keywords:
     [
       "Market Hours",
@@ -37,7 +37,9 @@ import { Aside } from "@components"
 <Aside type="caution" title="Use marketStatus, not timestamps">
   Always use the `marketStatus` field in each report to determine whether a market is open. Do **not** use
   `observationsTimestamp`, `lastSeenTimestampNs`, `lastUpdateTimestamp`, or any other timestamp field — timestamps
-  indicate when data was last recorded, not whether the market is currently active.
+  indicate when data was last recorded, not whether the market is currently active. On [Top-of-Book
+  streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for
+  these streams and `marketStatus` should not be used.
 </Aside>
 
 This page covers trading schedules and `marketStatus` value mappings for each Chainlink Data Streams asset class. The correct `marketStatus` values depend on both the **report schema version** and the **feed's trading-hours model**. Find your specific feed type below — each section shows hours and status values together.
@@ -46,25 +48,25 @@ This page covers trading schedules and `marketStatus` value mappings for each Ch
 
 ## Asset class overview
 
-| Asset class                                                                              | Weekly open                                      | Weekly close                                     | Daily breaks          | Bank holidays                                                                                  |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------------------------- |
-| [**Crypto**](#cryptocurrency)                                                            | 24/7/365                                         | —                                                | None                  | None                                                                                           |
-| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                         | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily     | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                       | **20:00 Sun**                                    | **20:00 Fri**                                    | None                  | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                       | 24/7/365                                         | —                                                | None                  | Priced as off-hours (`marketStatus = 5`)                                                       |
-| [**APAC Equities**](#apac-equities)<br/>(indices & single-name stocks)                   | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange    | Consult each exchange's official holiday calendar                                              |
-| [**FX Majors**](#forex-precious-metals-and-commodities)<br/>(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                  | Jan 1, Dec 25                                                                                  |
-| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)<br/>(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu   | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| [**Commodities**](#forex-precious-metals-and-commodities)<br/>(WTI Synthetic Spot)       | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu   | [NYMEX holiday calendar](https://www.cmegroup.com/tools-information/holiday-calendar/)         |
-| [**Futures (v14)**](#futures-v14)<br/>(US Oil, UK Oil, Natural Gas)                      | Per underlying market                            | Per underlying market                            | Scheduled daily break | Underlying market holidays                                                                     |
+| Asset class                                                                              | Weekly open                                      | Weekly close                                     | Daily breaks            | Bank holidays                                                                                 |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------- |
+| [**Crypto**](#cryptocurrency)                                                            | 24/7/365                                         | —                                                | None                    | None                                                                                          |
+| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                         | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily       | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                       | **20:00 Sun**                                    | **20:00 Fri**                                    | None                    | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                       | 24/7/365                                         | —                                                | None                    | Priced as off-hours (`marketStatus = 5`)                                                      |
+| [**APAC Equities**](#apac-equities)<br/>(single-name stocks & ETFs)                      | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                             |
+| [**Indices**](#indices)<br/>(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                               |
+| [**FX Majors**](#forex-precious-metals-and-commodities)<br/>(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                 |
+| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)<br/>(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| [**Commodities Futures (v14)**](#futures-v14)<br/>(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                    |
 
-US Equities, FX Majors, Precious Metals Spot, and Commodities times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Futures schedules follow the underlying market. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot early closures](#precious-metals-early-closures).
+US Equities, FX Majors, Precious Metals Spot, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot holiday hours](#precious-metals-early-closures).
 
 ---
 
 ## Cryptocurrency
 
-Cryptocurrency markets operate continuously. There is no designated market close and no `marketStatus` field on crypto streams.
+Cryptocurrency markets operate continuously. There is no designated market close, and most crypto streams do not include a `marketStatus` field. [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status) use the v11 schema and include `marketStatus`, but market hours are not optimized for these streams and `marketStatus` should not be used.
 
 ---
 
@@ -118,7 +120,7 @@ the [changelog](/changelog) for the latest updates.
 
 ### 24/7 US Equities <span id="24-7-us-equities"></span>
 
-24/7 US Equities streams publish one continuous stream per asset per product. The v11 Perpetual Markets and Lending streams use the same `marketStatus` values as the 24/5 streams, but prices keep updating while `marketStatus` is `5`: the stream switches to an off-hours price derived from perpetual futures markets. TWAP streams publish a single TWAP price. See the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities) for how each product is priced.
+24/7 US Equities streams publish one continuous stream per asset per product. The v11 Perpetual Markets and Lending streams use the same `marketStatus` values as the 24/5 streams, but prices keep updating while `marketStatus` is `5`: the stream switches to an off-hours price derived from perpetual futures markets. TWAP streams publish a single TWAP price and use the v2 schema, which does not include `marketStatus`. See the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities) for how each product is priced.
 
 | Value | Status            | Hours (ET)                                     | Price source                          |
 | ----- | ----------------- | ---------------------------------------------- | ------------------------------------- |
@@ -171,9 +173,27 @@ See the [APAC Equities](/data-streams/rwa-streams/apac-equities) page for covera
 
 ---
 
-## Forex, Precious Metals, and Commodities <span id="forex-precious-metals-and-commodities"></span>
+## Indices <span id="indices"></span>
 
-These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). All times are **ET (Eastern Time)** and follow US daylight saving time.
+Index streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11) with standard-hours mapping. There are no extended or overnight sessions, and each stream follows the holidays and early closes of its market.
+
+| Value | Status      | Description                                                                   |
+| ----- | ----------- | ----------------------------------------------------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined                                            |
+| `2`   | **Open**    | Market is open during a regular trading session                               |
+| `5`   | **Closed**  | Market is closed (outside trading hours, lunch breaks, weekends, or holidays) |
+
+| Stream             | Regular session (Mon–Fri, local time) | Time zone | Holiday calendar     |
+| ------------------ | ------------------------------------- | --------- | -------------------- |
+| US500, US100, US30 | 09:30–16:00                           | ET        | NYSE                 |
+| 225.JP             | 09:00–11:30 and 12:30–15:25           | JST       | Tokyo Stock Exchange |
+| KR200              | 09:00–15:20                           | KST       | Korea Exchange       |
+
+---
+
+## Forex and Precious Metals <span id="forex-precious-metals-and-commodities"></span>
+
+These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). For US Oil, UK Oil, and Natural Gas, see [Commodities Futures (v14)](#futures-v14). All times are **ET (Eastern Time)** and follow US daylight saving time.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -181,25 +201,36 @@ These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/r
 | `1`   | **Closed**  | Market is closed                   |
 | `2`   | **Open**    | Market is open                     |
 
-| Asset class                                    | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                  |
-| ---------------------------------------------- | ----------- | ------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
-| **FX Majors**<br/>(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                  |
-| **Precious Metals Spot**<br/>(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| **Commodities**<br/>(WTI Synthetic Spot)       | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | [NYMEX holiday calendar](https://www.cmegroup.com/tools-information/holiday-calendar/)         |
+| Asset class                                    | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                 |
+| ---------------------------------------------- | ----------- | ------------ | ------------------- | --------------------------------------------------------------------------------------------- |
+| **FX Majors**<br/>(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                 |
+| **Precious Metals Spot**<br/>(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
 
-### Precious Metals Spot early closures <span id="precious-metals-early-closures"></span>
+### Precious Metals Spot holiday hours <span id="precious-metals-early-closures"></span>
 
-On major US holidays, Precious Metals Spot markets may close early instead of at the regular weekly close. Full-day closures apply on Jan 1, Good Friday, and Dec 25. Always use `marketStatus` in each report to determine whether the market is open.
+On major US holidays, Precious Metals Spot markets may close early. Full-day closures apply on Jan 1, Good Friday, and Dec 25. After the 2026 year-end holidays, markets reopen at 18:00 ET on Sun Dec 27 and Sun Jan 3. Always use `marketStatus` in each report to determine whether the market is open.
 
-| Date        | Holiday                        | Early close (ET) |
-| ----------- | ------------------------------ | ---------------- |
-| Jul 3, 2026 | US Independence Day (observed) | 13:00            |
+| Date         | Holiday                        | Close (ET)     |
+| ------------ | ------------------------------ | -------------- |
+| Jul 3, 2026  | US Independence Day (observed) | 13:00          |
+| Dec 24, 2026 | Christmas Eve                  | 13:00          |
+| Dec 25, 2026 | Christmas Day                  | Closed all day |
+| Dec 31, 2026 | New Year's Eve                 | 17:00          |
+| Jan 1, 2027  | New Year's Day                 | Closed all day |
 
 ---
 
-## Futures (v14) <span id="futures-v14"></span>
+## Commodities Futures (v14) <span id="futures-v14"></span>
 
-Futures streams follow the trading hours of the underlying contract, with a scheduled break each trading day. Holidays and early closes follow the underlying market's calendar.
+Futures streams follow the trading hours of the underlying contract, with a scheduled break each trading day. Holidays and early closes follow the underlying market's calendar. For the December 2026 and January 2027 holidays, see the [changelog](/changelog).
+
+All times are **ET (Eastern Time)** and follow US daylight saving time.
+
+| Feed        | Weekly open | Weekly close | Daily break (Mon–Thu) | Holiday calendar   |
+| ----------- | ----------- | ------------ | --------------------- | ------------------ |
+| US Oil      | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           | NYMEX              |
+| Natural Gas | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           | NYMEX              |
+| UK Oil      | 18:00 Sun   | 18:00 Fri    | 18:00–20:00           | ICE Futures Europe |
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -215,9 +246,11 @@ Always use the `marketStatus` field in each report to determine whether the mark
 
 A compact lookup by schema and feed type. Using the wrong mapping for your feed type will cause incorrect integration behavior.
 
+[Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status) use the v11 schema, but market hours are not optimized for these streams. Do not use `marketStatus` on Top-of-Book streams.
+
 ### RWA Standard (v8) <span id="v8-market-status"></span>
 
-Used by Forex, precious metals, and commodity streams.
+Used by Forex and precious metals streams.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -227,7 +260,7 @@ Used by Forex, precious metals, and commodity streams.
 
 ### RWA Advanced (v11) — Standard-hours feeds <span id="v11-market-status"></span>
 
-Used by APAC Equities and US Equities feeds without 24/5 extended hours.
+Used by APAC Equities, Indices, and US Equities feeds without 24/5 extended hours.
 
 | Value | Status      | Used?  | Description                                                                                     |
 | ----- | ----------- | ------ | ----------------------------------------------------------------------------------------------- |

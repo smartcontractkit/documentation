@@ -44,6 +44,8 @@ export function updateUrlClean(updates: Record<string, string | number | boolean
     "showDetails",
     "feedType",
     "testnetFeedType",
+    "cut",
+    "testnetCut",
     "schema",
     "testnetSchema",
     "page",

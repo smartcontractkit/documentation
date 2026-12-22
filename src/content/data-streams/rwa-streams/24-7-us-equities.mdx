@@ -30,17 +30,12 @@ import { Aside } from "@components"
 import { Tabs } from "@components/Tabs"
 import { FeedList } from "@features/feeds"
 
-<Aside type="note" title="Early access">
-  24/7 US Equities streams are available to a limited set of integrators. To request access, contact
-  [chainlink_data_feeds@smartcontract.com](mailto:chainlink_data_feeds@smartcontract.com).
-</Aside>
-
 Chainlink 24/7 US Equities Streams keep pricing US equities around the clock, including weekends and US market holidays. The family has two Data Streams products, with one stream per asset per product:
 
-- **[24/7 TWAP](#24-7-twap)** publishes a single [TWAP](/data-streams/concepts/twap-streams) price.
+- **[24/7 TWAP](#24-7-twap)** publishes a single [TWAP](/data-streams/concepts/twap-streams) price over a 60-second window.
 - **[24/7 for Perpetual Markets](#24-7-for-perpetual-markets)** publishes a fast price for perpetual futures protocols.
 
-For lending, use the [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7), which publish the slow price onchain.
+For lending, use the [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7), which publish the slow price onchain. If you already consume Data Streams, the v11 report exposes the same slow price as `lastTradedPrice`.
 
 During the trading week, pricing is built from the same regular, extended, and overnight session data as the [24/5 US Equities streams](/data-streams/rwa-streams/24-5-us-equities-user-guide). When the equity market is closed, the stream switches to an off-hours price derived from perpetual futures markets, then hands back to equity pricing when the market reopens.
 
@@ -66,22 +61,22 @@ These streams do not carry corporate action fields such as the multiplier and ac
 
 ### v2: 24/7 TWAP
 
-TWAP streams publish one continuous TWAP price per asset. They use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap), which carries a single price field rather than the multi-field [v11 layout](/data-streams/reference/report-schema-v11). See [Available Streams](#available-streams) for the TWAP streams.
+TWAP streams publish one continuous TWAP price per asset over a 60-second rolling window. They use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap), which carries a single price field rather than the multi-field [v11 layout](/data-streams/reference/report-schema-v11). See [Available Streams](#available-streams) for the TWAP streams.
 
 ## Available Streams
 
 The family has two Data Streams products. Choose the one that matches your use case.
 
-| Product                                                   | Use case                         | Fields                                                                                           |
-| :-------------------------------------------------------- | :------------------------------- | :----------------------------------------------------------------------------------------------- |
-| [24/7 TWAP](#24-7-twap)                                   | Continuous TWAP                  | One TWAP price ([v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap)) |
-| [24/7 for Perpetual Markets](#24-7-for-perpetual-markets) | Perpetual futures mark and index | `mid`, `bid`, `ask` ([v11](/data-streams/reference/report-schema-v11))                           |
+| Product                                                   | Use case                         | Fields                                                                                                    |
+| :-------------------------------------------------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| [24/7 TWAP](#24-7-twap)                                   | 60-second continuous TWAP        | One TWAP price ([v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap))          |
+| [24/7 for Perpetual Markets](#24-7-for-perpetual-markets) | Perpetual futures mark and index | Fast: `mid`, `bid`, `ask`<br />Slow: `lastTradedPrice` ([v11](/data-streams/reference/report-schema-v11)) |
 
 For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7).
 
 ### 24/7 TWAP <span id="24-7-twap"></span>
 
-One continuous TWAP price per asset. TWAP streams use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap) and do not carry the [v11 price fields](/data-streams/reference/report-schema-v11) described below. See [TWAP Streams](/data-streams/concepts/twap-streams) for how the window is calculated.
+One continuous TWAP price per asset over a 60-second rolling window. TWAP streams use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap) and do not carry the [v11 price fields](/data-streams/reference/report-schema-v11) described below. See [TWAP Streams](/data-streams/concepts/twap-streams) for how the window is calculated.
 
 <FeedList
   client:idle
@@ -111,15 +106,15 @@ These streams use the [v11 schema](/data-streams/reference/report-schema-v11) an
 
 ## Consuming the stream
 
-Each asset has one stream per product. Use the tables above to find the stream for your use case, then fetch or stream reports with the Data Streams SDK. Perpetual Markets streams use the [v11 layout](/data-streams/reference/report-schema-v11); TWAP streams use [v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap). For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7). You do not switch streams by session or by `marketStatus`.
+Each asset has one stream per product. Use the tables above to find the stream for your use case, then fetch or stream reports with the Data Streams SDK. Perpetual Markets streams use the [v11 layout](/data-streams/reference/report-schema-v11); TWAP streams use [v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap). For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7). You do not switch streams by session or by `marketStatus`; use `marketStatus` to identify the active session and apply any session-specific safeguards.
 
 - [Sign up for Data Streams](/data-streams/sign-up) to get API credentials
 - [Look up stream IDs programmatically](/data-streams/reference/data-streams-api/discovery-endpoint), including hidden streams your key is entitled to
 - [Fetch and decode reports](/data-streams/tutorials/ts-sdk-fetch) with the TypeScript, Go, or Rust SDK
 - [Stream reports](/data-streams/tutorials/ts-sdk-stream) for a continuous connection
-- [Verify reports onchain](/data-streams/tutorials/evm-onchain-report-verification) using the verifier addresses in the streams table
+- [Verify reports onchain](/data-streams/tutorials/evm-onchain-report-verification) using the verifier addresses on the [Supported Networks](/data-streams/supported-networks) page
 
-Two timestamps matter, and they answer different questions:
+For v11 Perpetual Markets streams, two timestamps matter, and they answer different questions:
 
 - `observationsTimestamp`: when was the report generated?
 - `lastSeenTimestampNs`: when did the `mid` price last change?
@@ -129,6 +124,8 @@ Two timestamps matter, and they answer different questions:
 They can differ: a fresh report can carry an older `mid`. Use `observationsTimestamp` to judge report freshness and `lastSeenTimestampNs` to judge `mid` freshness.
 
 Use `marketStatus` to determine the session; do not infer it from either timestamp. If `marketStatus = 0` (Unknown), treat the price as unavailable.
+
+TWAP v2 reports do not carry `lastSeenTimestampNs` or `marketStatus`; validate report freshness with `observationsTimestamp`.
 
 For field scope and non-monotonic behavior, see [Last Seen Timestamp](/data-streams/reference/report-schema-v11#last-seen-timestamp).
 
@@ -150,7 +147,7 @@ The example below reads the slow price (`lastTradedPrice`) for collateral and li
     }
 
     async function getPrice(feedId: string) {
-      const client = createClient({ apiKey, userSecret, endpoint })
+      const client = createClient({ apiKey, userSecret, endpoint, wsEndpoint })
       const report = await client.getLatestReport(feedId)
       const decoded = decodeReport(report.fullReport, report.feedID)
 

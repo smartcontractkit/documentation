@@ -821,6 +821,14 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
           ],
         },
         {
+          title: "Publishing Verifiable Workflows",
+          url: "cre/guides/operations/publishing-verifiable-workflows",
+          highlightAsCurrent: [
+            "cre/guides/operations/publishing-verifiable-workflows-ts",
+            "cre/guides/operations/publishing-verifiable-workflows-go",
+          ],
+        },
+        {
           title: "Deleting Workflows",
           url: "cre/guides/operations/deleting-workflows",
         },
@@ -1724,7 +1732,7 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
               url: "data-streams/concepts/dex-state-price-streams",
             },
             {
-              title: "Crypto Top-of-Book Streams",
+              title: "Top-of-Book Streams",
               url: "data-streams/concepts/crypto-top-of-book-and-mark-price",
             },
           ],

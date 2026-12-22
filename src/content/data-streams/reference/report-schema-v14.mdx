@@ -31,11 +31,6 @@ import { Aside } from "@components"
 
 Chainlink Data Streams that use the Futures (v14) schema adhere to the structure outlined below.
 
-<Aside type="note" title="Beta">
-  Futures streams are in beta. To request access, contact
-  [chainlink_data_feeds@smartcontract.com](mailto:chainlink_data_feeds@smartcontract.com).
-</Aside>
-
 ## Schema Fields
 
 <SchemaFieldsTable schema="v14" />
@@ -49,6 +44,20 @@ Chainlink Data Streams that use the Futures (v14) schema adhere to the structure
 </Aside>
 
 Each feed's `marketStatus` field reflects the current market status for that instrument. Futures streams follow the trading hours of the underlying market, with a scheduled break each trading day. Use `marketStatus` in each report rather than an expected session schedule.
+
+| Value | Status      | Description                        |
+| ----- | ----------- | ---------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined |
+| `1`   | **Closed**  | Market is closed                   |
+| `2`   | **Open**    | Market is open                     |
+
+Regular session hours, in **ET (Eastern Time)**:
+
+| Feed        | Weekly open | Weekly close | Daily break (Mon–Thu) |
+| ----------- | ----------- | ------------ | --------------------- |
+| US Oil      | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           |
+| Natural Gas | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           |
+| UK Oil      | 18:00 Sun   | 18:00 Fri    | 18:00–20:00           |
 
 For full trading schedules and `marketStatus` mappings, see [Market Hours](/data-streams/market-hours) and the [Futures](/data-streams/rwa-streams/futures) reference.
 

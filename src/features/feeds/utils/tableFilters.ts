@@ -8,6 +8,7 @@ import type {
 } from "../types.ts"
 import { getFeedTypeFlags } from "../types.ts"
 import { matches247StreamFilter } from "./twentyFourSeven.ts"
+import { matchesFuturesCutFilter, type FuturesCutFilterValue } from "./futuresCut.ts"
 import {
   enrichFeedWithCategory,
   matches24x5StreamFilter,
@@ -48,6 +49,7 @@ export interface FeedTableFilterParams {
   tradingHoursFilter?: TradingHoursFilterValue
   streamCategoryFilter?: StreamsRwaFeedTypeValue
   rwaSchemaFilter?: SchemaFilterValue
+  futuresCutFilter?: FuturesCutFilterValue
 }
 
 /** Shared mainnet/testnet row pipeline: enrich → visibility → UI filters → search. */
@@ -72,6 +74,7 @@ export function filterFeedTableRows({
   showIndexStreams,
   indexRegion,
   tradingHoursFilter,
+  futuresCutFilter,
 }: FeedTableFilterParams) {
   const { isSmartData } = getFeedTypeFlags(dataFeedType, searchVariant)
 
@@ -96,6 +99,7 @@ export function filterFeedTableRows({
       )
       .filter((metadata) => matchesApacEquitiesStreamFilter(metadata, showApacEquitiesFeeds))
       .filter((metadata) => matchesFuturesStreamFilter(metadata, showFuturesFeeds))
+      .filter((metadata) => matchesFuturesCutFilter(metadata, futuresCutFilter))
       .filter((metadata) => matchesIndexStreamFilter(metadata, showIndexStreams, indexRegion))
       .filter((metadata) => matchesSelectedFeedCategories(metadata, selectedFeedCategories, isSmartData))
       .filter((metadata) => matchesFeedSearch(metadata, searchValue, searchVariant))

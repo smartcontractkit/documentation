@@ -44,13 +44,13 @@ This documentation provides a detailed reference for the Data Streams SDK for Go
 
 ## Requirements
 
-- Go 1.22.4 or later
+- Go 1.24 or later
 - Valid Chainlink Data Streams credentials
 
 ## Installation
 
 ```go
-go get github.com/smartcontractkit/data-streams-sdk/go
+go get github.com/smartcontractkit/data-streams-sdk/go/v2
 ```
 
 ## streams
@@ -58,7 +58,7 @@ go get github.com/smartcontractkit/data-streams-sdk/go
 ### Import
 
 ```go
-import streams "github.com/smartcontractkit/data-streams-sdk/go"
+import streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
 ```
 
 ### Types
@@ -302,7 +302,7 @@ var ErrStreamClosed = fmt.Errorf("client: use of closed Stream")
 ### Import
 
 ```go
-import feed "github.com/smartcontractkit/data-streams-sdk/go/feed"
+import feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
 ```
 
 ### Types
@@ -339,6 +339,11 @@ type FeedVersion uint16
 - `FeedVersion8`: Version 8 schema
 - `FeedVersion9`: Version 9 schema
 - `FeedVersion10`: Version 10 schema
+- `FeedVersion11`: Version 11 schema
+- `FeedVersion12`: Version 12 schema
+- `FeedVersion13`: Version 13 schema
+
+`Version()` derives the schema from the first two bytes of the feed ID. Futures feeds report version 14 and decode with the `report/v14` package; the SDK does not define a separate `FeedVersion14` constant.
 
 #### `ID` [32]byte
 
@@ -385,7 +390,7 @@ type ID [32]byte
 ### Import
 
 ```go
-import report "github.com/smartcontractkit/data-streams-sdk/go/report"
+import report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
 ```
 
 ### Types
@@ -396,7 +401,8 @@ import report "github.com/smartcontractkit/data-streams-sdk/go/report"
 
 ```go
 type Data interface {
-    v1.Data | v2.Data | v3.Data | v4.Data | v5.Data | v6.Data | v7.Data | v8.Data | v9.Data | v10.Data
+    v1.Data | v2.Data | v3.Data | v4.Data | v5.Data | v6.Data | v7.Data | v8.Data | v9.Data | v10.Data |
+    v11.Data | v12.Data | v13.Data | v14.Data
     Schema() abi.Arguments
 }
 ```
@@ -456,7 +462,7 @@ streams.LogPrintf(
 
 ### Schema Versions
 
-The SDK supports multiple report schema versions (v1-v10), each optimized for different use cases:
+The SDK supports multiple report schema versions (v1–v13, plus v14 for Futures), each optimized for different use cases:
 
 - **v2**: Feed IDs starting with `0x0002`
 - **v3**: Feed IDs starting with `0x0003` (Crypto Streams)
@@ -467,6 +473,10 @@ The SDK supports multiple report schema versions (v1-v10), each optimized for di
 - **v8**: Feed IDs starting with `0x0008` (Non-OTC RWA)
 - **v9**: Feed IDs starting with `0x0009` (NAV Fund Data)
 - **v10**: Feed IDs starting with `0x000a` (Tokenized Equity)
+- **v11**: Feed IDs starting with `0x000b` (RWA Advanced)
+- **v12**: Feed IDs starting with `0x000c`
+- **v13**: Feed IDs starting with `0x000d`
+- **v14**: Feed IDs starting with `0x000e` (Futures)
 
 ### Common Fields
 
@@ -484,7 +494,7 @@ All report versions include standard metadata:
 Each version follows the same decoding pattern:
 
 ```go
-import v3 "github.com/smartcontractkit/data-streams-sdk/go/report/v3"
+import v3 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v3"
 
 report, err := report.Decode[v3.Data](fullReport)
 ```

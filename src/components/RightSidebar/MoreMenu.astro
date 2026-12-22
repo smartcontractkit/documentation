@@ -1,6 +1,7 @@
 ---
 import * as CONFIG from "../../config"
 import { SUPPORTED_LLM_SECTIONS, LLM_SECTIONS_CONFIG } from "../../config/llms"
+import { SUNSET_DOC_ROOTS } from "../../config/sunset"
 import { LlmsLink } from "./LlmsLink"
 import type { Solution } from "../../config/solutions/index.ts"
 
@@ -20,7 +21,9 @@ const filenameLang = filename.match(/-(go|ts)(?:\/|$)/) ? filename.match(/-(go|t
 const currentPageLang = sdkLang || filenameLang
 
 // Check if section supports LLMs
-const llmsExists = !!solution || (SUPPORTED_LLM_SECTIONS as readonly string[]).includes(section)
+// Sunset products' bundles hold only a deprecation notice, so don't advertise them as complete docs.
+const isSunsetProduct = (SUNSET_DOC_ROOTS as readonly string[]).includes(section)
+const llmsExists = !!solution || (!isSunsetProduct && (SUPPORTED_LLM_SECTIONS as readonly string[]).includes(section))
 const cfg = LLM_SECTIONS_CONFIG[section as keyof typeof LLM_SECTIONS_CONFIG]
 const supportedLanguages = solution ? [] : cfg?.languages || []
 const showMoreSection = llmsExists || CONFIG.COMMUNITY_INVITE_URL || editHref

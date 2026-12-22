@@ -10,7 +10,6 @@ whatsnext:
     "Find the list of available Stream IDs": "/data-streams/crypto-streams",
     "Find the schema of data to expect from Data Streams reports: Crypto": "/data-streams/reference/report-schema-v3",
     "Find the schema of data to expect from Data Streams reports: RWA": "/data-streams/reference/report-schema-v8",
-    "Learn the basics about how to retrieve Data Streams reports using the Streams Trade implementation": "/data-streams/tutorials/streams-trade/getting-started",
     "Learn how to fetch and decode Data Streams reports using the Data Streams API": "/data-streams/tutorials/go-sdk-fetch",
   }
 ---
@@ -50,7 +49,7 @@ Among other assets, Data Streams supports foreign exchange (FX) spot markets for
 
 The market status provided on Streams serves as an indication of the open and close hours for traditional market assets based on historical practice; it is provided for referential purposes only. Developers are responsible for independently assessing the risks associated with trading at these times, particularly at opening and closing price levels. Developers are solely responsible for determining the actual status of markets for any streams they utilize. Protocol developers are advised to proceed with caution and make trading decisions at their own risk.
 
-Developers should not use the report's last-seen or observation timestamp (e.g., `observationsTimestamp`) to infer whether a stream is active or to select among multiple streams. The **market status flag** included in price reports is the authoritative signal for determining whether a given market is open. Relying on timestamps for stream selection may produce incorrect behavior during periods of low activity, market closures, or delayed openings.
+Developers should not use the report's last-seen or observation timestamp (e.g., `observationsTimestamp`) to infer whether a stream is active or to select among multiple streams. The **market status flag** included in price reports is the authoritative signal for determining whether a given market is open, except on [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized for these streams and `marketStatus` should not be used. Relying on timestamps for stream selection may produce incorrect behavior during periods of low activity, market closures, or delayed openings.
 
 Under the shared responsibility model, developers must thoroughly understand the methodologies, trading behaviors, and market liquidity patterns related to traditional asset classes and instruments, particularly during and around market opening and closing hours. Developers should be aware of unique risks such as price volatility, sudden liquidity shifts, and trading halts that can affect data reliability and availability. A comprehensive understanding of these factors will help developers better anticipate and address potential issues, resulting in more resilient and trustworthy integrations for end users.
 
@@ -64,7 +63,7 @@ Some Data Streams reflect assets that trade only during specific market windows 
 - Forex (foreign exchange) assets trade only during defined market hours for the pair and, for some currencies, primarily during local banking hours. Do not use Forex streams outside the market hours relevant to the currency pair.
 - UK ETF price streams may be published with a 15-minute delay from their original source. These assets are traded only during standard market hours — do not use UK ETF streams outside their specified trading windows or assume real-time prices.
 - Other assets may have specific market hours defined by their respective exchanges or liquidity providers.
-- **Determining stream applicability:** Do not rely on the last-seen timestamp (e.g., `observationsTimestamp` or similar report-level timestamps) to determine which price stream to use or whether a stream is currently valid. Timestamps indicate when an observation was last recorded, not whether the market is currently open or the stream is actively priced. Use the **market status flag** included in price reports to programmatically determine market availability and decide which stream to consume.
+- **Determining stream applicability:** Do not rely on the last-seen timestamp (e.g., `observationsTimestamp` or similar report-level timestamps) to determine which price stream to use or whether a stream is currently valid. Timestamps indicate when an observation was last recorded, not whether the market is currently open or the stream is actively priced. Use the **market status flag** included in price reports to programmatically determine market availability and decide which stream to consume. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 For more information, see the [Market Hours](/data-streams/market-hours) page; developers remain solely responsible for how they use this guidance and for any risks or liabilities resulting from their integrations.
 
