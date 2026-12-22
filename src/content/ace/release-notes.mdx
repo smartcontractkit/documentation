@@ -5,12 +5,32 @@ date: Last Modified
 metadata:
   description: "Chainlink ACE release notes: Beta scope, known constraints, changelog, and what is supported in each release."
   datePublished: "2026-03-31"
-  lastModified: "2026-12-01"
+  lastModified: "2026-12-21"
 ---
 
 import AceCallout from "@features/ace/callouts/AceCallout.astro"
 
 <AceCallout callout="privateBeta" />
+
+## December 3, 2026: Chain action tracking
+
+### What's new
+
+- **Chain action history on identities and credentials.** Each onchain identity and onchain credential now returns `actions`, the onchain changes made to it, newest first: the latest 10 on `GET /identities/{identity_id}` and `GET /credentials/{credential_id}`, the latest one on list endpoints. Each action shows its type (`create`, `update`, `remove`), its origin (`user` for a change made through ACE, `user_retry` for a retry, `external` for a change made directly onchain without ACE), its status, the reason for a failure (for example `expired` or `reverted`), the transaction hash once the operation is broadcast, and the block once it is mined. Actions are only returned for identities and credentials your organization owns.
+- **Status follows the latest action.** The `status` of an onchain identity or credential is now derived from its latest chain action. The status values are unchanged.
+- **Retry a failed action.** `POST /actions/{action_id}/retry` replays the failed chain operation as a new operation. It returns `409 Conflict` when the action cannot be retried in its current state, and `422 Unprocessable Entity` when the operation failed with `reverted`, since a replay would revert again. It requires the `ace:core:chain_action:retry:write` permission.
+- **Bundle data validator creation with a policy.** `POST /data-validators?execution=stage` creates a data validator without sending it onchain and returns `staged_action_ids`. Pass them as `bundle_action_ids` on `POST /policies` to deploy the data validator in the same onchain operation as the policy. Without `execution`, data validators are sent onchain immediately, as before.
+
+See the [Coordinator API reference](/api/ace/coordinator/docs).
+
+### Other improvements
+
+- **Registry sub-registries are matched by chain.** `PUT /registries/{id}` matches existing sub-registries by `chain_selector`, and returns `400 Bad Request` if it gives an existing one a different address. As before, list every existing sub-registry in the request. See [Update a registry](/ace/guides/identity-manager/manage-registries#update-a-registry).
+- **Failed protections are retried on update.** On `PUT /targets/{target_id}/protections/{protection_id}`, a chain whose onchain protection is `creation_failed` is retried when it is in the request, and ignored when it is left out. See [Extend a protection to additional chains](/ace/guides/policy-manager/manage-protections#extend-a-protection-to-additional-chains).
+- **ABI limits for custom policies.** Setter ABIs in a custom policy's `policy_config_schema` are limited in size and nesting depth. See [Custom Policies](/ace/guides/policy-manager/custom-policies#properties--configurable-fields).
+- **`409` while an identity or credential change is pending.** Updating or archiving an identity or credential, or issuing a credential to an identity, while an onchain change to it is still pending returns `409 Conflict` instead of `400 Bad Request`.
+- **Address screening covers every address parameter.** With `addresses_to_check` set to `PARAMETERS` or `ALL`, managed offchain risk policies now read addresses inside static tuples. A function signature that contains `bytes`, `string` or an array, or `permit_parameters` that do not match the signature, now make the evaluation fail instead of leaving addresses unscreened. See [Select addresses to screen](/ace/guides/policy-manager/offchain-policies/manage-offchain-policies#select-addresses-to-screen).
+- **Invalid request bodies return `400`.** A malformed JSON body or an invalid UUID in a request body now returns `400 Bad Request` instead of `500 Internal Server Error`.
 
 ## November 11, 2026: Fail-closed defaults
 
