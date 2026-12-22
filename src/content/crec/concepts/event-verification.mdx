@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Step-by-step description of how Chainlink CRE Connect verifies event authenticity. Covers OCR report layout, signature recovery, signer set lookup, threshold checks, and the end-to-end algorithm implemented in the Go SDK."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -120,7 +120,7 @@ for _, ev := range polled {
     ok, err := client.Events.Verify(&ev)
     switch {
     case errors.Is(err, events.ErrNoOCRProofs):
-        // The event arrived before its OCR proof: re-poll later.
+        // No OCR proof attached: do not treat the event as verified.
         continue
     case err != nil:
         log.Printf("verification error: %v", err)
@@ -133,7 +133,7 @@ for _, ev := range polled {
 }
 ```
 
-`Verify` and `VerifyOperationStatus` are purely local: they do no network I/O. `Poll` makes a single HTTP call to the events endpoint and surfaces transport errors to the caller without retry, so wrap it in your own retry logic if you need automatic retries. When verification returns `ErrNoOCRProofs` for an event, skip that event with `errors.Is(err, events.ErrNoOCRProofs)` and re-poll on the next cycle.
+`Verify` and `VerifyOperationStatus` are purely local: they do no network I/O. `Poll` makes a single HTTP call to the events endpoint and surfaces transport errors to the caller without retry, so wrap it in your own retry logic if you need automatic retries. When verification returns `ErrNoOCRProofs`, the event has no proof, so do not treat it as verified. Some `operation.status` events never carry one, such as `cancelled` and `expired`: read the status with `GetOperation` instead of waiting. See [Verify Event Signatures](/crec/guides/events/verify-signatures#sentinel-errors).
 
 ## Lower-level entry point
 

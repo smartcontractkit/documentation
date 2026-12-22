@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Smart Accounts in Chainlink CRE Connect are tenant-owned, signature-verifying contracts deployed per chain. They authorize Operations using EIP-712 signatures and execute the underlying transactions atomically."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -30,17 +30,19 @@ This keeps the on-chain footprint small (one factory + one Account contract per 
 
 ## Signer model
 
-A Wallet's authorization rules are fixed at creation time. You declare them through one of two `WalletType` values:
+A Wallet's authorization rules are fixed at creation time. You choose a `WalletType` and list the authorized signers in the Wallet's `Configuration`, under the `allowed_signers` key:
 
-| <div style="width: 120px;">`WalletType`</div> | Allowed signer field                                              | Signer payload                                                                                  |
-| --------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `ecdsa`                                       | `AllowedEcdsaSigners`: `[]string` of EVM addresses                | The recovered EIP-712 signer address must be in this list.                                      |
-| `rsa`                                         | `AllowedRsaSigners`: list of `{ E, N }` RSA public-key components | Used by Smart Accounts that verify RSA-signed payloads (selected workflows / KMS integrations). |
+| <div style="width: 120px;">`WalletType`</div> | Entries in `allowed_signers`                  | How it authorizes                                                                               |
+| --------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ecdsa`                                       | EVM addresses, as strings                     | The recovered EIP-712 signer address must be in this list.                                      |
+| `rsa`                                         | RSA public keys, as `{ e, n }` hex components | Used by Smart Accounts that verify RSA-signed payloads (selected workflows / KMS integrations). |
 
-A Wallet is **either ECDSA or RSA**, never both. The SDK enforces this at create time:
+A Wallet is **either ECDSA or RSA**, never both. The server validates `allowed_signers` against the wallet type when you create the Wallet and rejects an invalid list with a `400` error.
 
-- For `ecdsa`, `AllowedRsaSigners` must be `nil` and `AllowedEcdsaSigners` must contain at least one valid hex address.
-- For `rsa`, `AllowedEcdsaSigners` must be `nil` and every entry in `AllowedRsaSigners` must have non-empty `E` and `N`.
+<Aside type="note" title="Deprecated signer fields">
+  Earlier versions declared signers in the top-level `allowed_ecdsa_signers` and `allowed_rsa_signers` fields. The API
+  still accepts them, but they are deprecated. In the current Go SDK, `wallets.CreateInput` only has `Configuration`.
+</Aside>
 
 The signer set is fixed once the Wallet is created. There is currently no SDK method to add or remove signers after the fact. To rotate keys, create a new Wallet and migrate.
 
@@ -60,14 +62,16 @@ A Wallet is provisioned asynchronously: the SDK returns immediately and the on-c
 
 Lifecycle transitions are emitted as `wallet.status` events into the channel that owns the Wallet. Subscribe to them to drive your provisioning state machine; see [Create and Manage Wallets](/crec/guides/wallets/create-and-manage).
 
+A Wallet accepts Operations only once it is `deployed`. If you submit one while the Wallet is still `pending` or `deploying`, the API returns `409` with the code `WALLET_NOT_READY`, which the Go SDK exposes as `apierror.ErrWalletNotReady`. Wait for the `deployed` event, then submit the Operation again. A `failed` Wallet returns the same error: stop waiting and create a new Wallet.
+
 ## Constraints and limits
 
-| Setting                                           | Value                                     | Source                                                                                                                     |
-| ------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Wallet name maximum length                        | 255 characters                            | `wallets.MaxWalletNameLength`.                                                                                             |
-| Maximum allowed signers per list (ECDSA _or_ RSA) | 10                                        | `maxItems: 10` on `ECDSASignersList` / `RSASignersList` in the OpenAPI spec.                                               |
-| Wallet types per Wallet                           | One (`ecdsa` _xor_ `rsa`)                 | SDK validation.                                                                                                            |
-| Status update channel                             | Optional `StatusChannelId` at create time | The channel that receives `wallet.status` events. The SDK rejects a zero-UUID value with `wallets.ErrStatusChannelIDZero`. |
+| Setting                    | Value                                     | Source                                                                                                                     |
+| -------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Wallet name maximum length | 255 characters                            | `wallets.MaxWalletNameLength`.                                                                                             |
+| Maximum allowed signers    | 10                                        | See [Service Limits](/crec/reference/service-limits).                                                                      |
+| Wallet types per Wallet    | One (`ecdsa` _xor_ `rsa`)                 | `WalletType` is a single value.                                                                                            |
+| Status update channel      | Optional `StatusChannelId` at create time | The channel that receives `wallet.status` events. The SDK rejects a zero-UUID value with `wallets.ErrStatusChannelIDZero`. |
 
 For a comprehensive list of service-side limits, see [Service Limits](/crec/reference/service-limits).
 

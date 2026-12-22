@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Watchers are CRE Connect's on-chain event monitors. Each watcher targets a specific contract on a specific chain and emits OCR-signed verifiable events back to its channel as matching logs are observed."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -73,6 +73,8 @@ Watchers are stateful resources. The `WatcherStatus` enum has these values:
 
 <ClickToZoom src="/images/crec/architecture/architecture-watcher-lifecycle.png" />
 
+The API reports the `archive_failed` state in this diagram as `failed`.
+
 | <div style="width: 100px;">Status</div> | Meaning                                                                 | What you can do                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `pending`                               | The watcher request was accepted; CRE is provisioning the workflow.     | Use `WaitForActive(ctx, channelID, watcherID, timeout)` to block until ready.         |
@@ -81,7 +83,7 @@ Watchers are stateful resources. The `WatcherStatus` enum has these values:
 | `archived`                              | The watcher is fully torn down.                                         | The watcher is read-only; its historical events remain accessible.                    |
 | `failed`                                | An unrecoverable error occurred during create or archive.               | Inspect the latest `watcher.status` event for the error reason; archive and recreate. |
 
-A separate `WatcherEventStatus` enum is carried inside `watcher.status` events. It includes everything in `WatcherStatus` plus an explicit `archive_failed` value, so subscribers can distinguish a failed deployment from a failed teardown.
+`watcher.status` events carry the same `WatcherStatus` values. `failed` covers both a failed deployment and a failed teardown; read `status_reason` to tell them apart.
 
 ## DON family (`don_family`)
 
@@ -94,12 +96,12 @@ fmt.Println("watcher", w.WatcherId, "is signed by DON family", w.DonFamily)
 
 ## Defaults and limits (SDK)
 
-| Setting                     | Default                                        | Configurable via                                                                         |
-| --------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Watcher name minimum length | 4 runes (after trimming whitespace)            | n/a: enforced client-side                                                                |
-| Polling interval (events)   | 2 seconds                                      | `crec.WithWatcherPolling(...)`                                                           |
-| Eventual-consistency window | 2 seconds                                      | `crec.WithWatcherPolling(...)`                                                           |
-| Confidence level            | Per-network default returned by `ListNetworks` | Currently set by the platform; see [Confidence Levels](/crec/concepts/confidence-levels) |
+| Setting                     | Default                             | Configurable via                                                                         |
+| --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| Watcher name minimum length | 4 runes (after trimming whitespace) | n/a: enforced client-side                                                                |
+| Polling interval (events)   | 2 seconds                           | `crec.WithWatcherPolling(...)`                                                           |
+| Eventual-consistency window | 2 seconds                           | `crec.WithWatcherPolling(...)`                                                           |
+| Confidence level            | Per-network default                 | Currently set by the platform; see [Confidence Levels](/crec/concepts/confidence-levels) |
 
 ## Updating a watcher
 
