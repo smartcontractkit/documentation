@@ -593,14 +593,25 @@ Temporary differences between the calculated stream and other data sources are e
 
 ---
 
-# Crypto Top-of-Book Streams
+# Top-of-Book Streams
 Source: https://docs.chain.link/data-streams/concepts/crypto-top-of-book-and-mark-price
 
-In addition to Chainlink's standard liquidity-weighted crypto price streams, Data Streams offers **Top-of-Book** streams for perpetual futures markets. These are sourced directly from a single centralized exchange's public order book, rather than aggregated across venues.
+In addition to Chainlink's standard liquidity-weighted price streams, Data Streams offers **Top-of-Book** streams for spot and perpetual futures markets. These are sourced directly from a single exchange's public order book, rather than aggregated across venues.
 
 ## Top-of-Book
 
-Top-of-Book streams report the best bid and best ask currently resting on a specific exchange's order book for a given instrument. These streams are useful for protocols that need to reflect a specific venue's live order book conditions, such as perpetual futures for tokenized equities and commodities (RWA perps) traded on Binance and Hyperliquid.
+Top-of-Book streams report the best bid and best ask currently resting on a specific exchange's order book for a given instrument. These streams are useful for protocols that need to reflect a specific venue's live order book conditions, such as spot and perpetual futures markets traded on Binance and Hyperliquid.
+
+### Types of Top-of-Book streams
+
+Top-of-Book streams are available for the following markets:
+
+- **Crypto spot**: BTC, ETH, and BNB on Binance.
+- **RWA perpetuals** (perpetual futures for real-world assets):
+  - **Equities and ETFs**: SPY and QQQ on Binance, and single-name equities, ETFs, and equity indices on Hyperliquid.
+  - **Commodities and precious metals**: gold, silver, platinum, palladium, WTI, Brent, natural gas, and copper on Binance.
+
+See [Crypto Streams](/data-streams/crypto-streams) and the [Streams & Schemas](/data-streams/reference/report-schema-overview) reference for the available Stream IDs.
 
 > **NOTE: Single-source data**
 >
@@ -620,25 +631,36 @@ Additional exchanges may be added over time as new streams are onboarded.
 
 Top-of-Book streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11):
 
-| Schema field   | Populated from                                                                                                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bid`          | Exchange's best bid price                                                                                                                                                                                                   |
-| `bidVolume`    | Size at the best bid, when provided by the exchange                                                                                                                                                                         |
-| `ask`          | Exchange's best ask price                                                                                                                                                                                                   |
-| `askVolume`    | Size at the best ask, when provided by the exchange                                                                                                                                                                         |
-| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                                                                                                                                          |
-| `marketStatus` | Reflects the venue's availability. Crypto perpetual markets generally trade continuously; see [Market Status Values](/data-streams/reference/report-schema-v11#market-status-values) for how this maps for a specific feed. |
+| Schema field   | Populated from                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `bid`          | Exchange's best bid price                                                                                    |
+| `bidVolume`    | Size at the best bid, when provided by the exchange                                                          |
+| `ask`          | Exchange's best ask price                                                                                    |
+| `askVolume`    | Size at the best ask, when provided by the exchange                                                          |
+| `mid`          | Calculated by the Chainlink DON — **not** provided by the exchange                                           |
+| `marketStatus` | **Do not use.** Market hours are not optimized for Top-of-Book streams. See [Market status](#market-status). |
 
 > **CAUTION: Mid price is calculated, not sourced**
 >
 > `mid` is calculated by the Chainlink DON from the reported bid and ask. It is not a field provided directly by the
 > underlying exchange.
 
+### Market status
+
+[Market hours](/data-streams/market-hours) are not optimized for Top-of-Book streams. Do not use the `marketStatus` field on Top-of-Book streams to determine the underlying market's status or to drive trading or risk logic.
+
 ## Data freshness and update frequency
 
 Top-of-Book streams are **event-driven**: a new observation is only published when the underlying exchange emits a new datapoint on its public channel. There is no fixed polling interval.
 
 End-to-end latency from the underlying exchange to node operators is sub-second under normal conditions. Actual latency can vary based on network conditions and exchange-side publishing behavior.
+
+> **CAUTION: Values will not exactly match the exchange API**
+>
+> Data Streams publishes reports at a fixed, limited update rate, while exchanges can update their order books much more
+> frequently. A Top-of-Book report is therefore a snapshot of the best bid and ask at the time of observation, and it
+> will not track every tick of the exchange's own API or order book. Expect differences between a Top-of-Book stream and
+> the exchange's live data, particularly during fast-moving markets.
 
 ## Behavior when source data is delayed or unavailable
 
@@ -840,10 +862,10 @@ Many Data Streams aggregate prices from multiple independent providers. The page
 
 | Method                                                                                    | Type                    | How the price is built                                                         | Where it applies                     |
 | :---------------------------------------------------------------------------------------- | :---------------------- | :----------------------------------------------------------------------------- | :----------------------------------- |
-| [TWAP Streams](/data-streams/concepts/twap-streams)                                       | Time-weighted average   | Average price over a rolling window, updated with each report                  | 24/7 TWAP streams                    |
+| [TWAP Streams](/data-streams/concepts/twap-streams)                                       | Time-weighted average   | Average price over a rolling window, updated with each report                  | Crypto, FX, and 24/7 TWAP streams    |
 | [Liquidity-Weighted Bid and Ask prices](/data-streams/concepts/liquidity-weighted-prices) | Standard crypto pricing | Bid, ask, and mid weighted by order-book depth                                 | Crypto streams                       |
 | [DEX State Price Streams](/data-streams/concepts/dex-state-price-streams)                 | Specialized             | Aggregated from DEX pool state for assets whose liquidity is primarily onchain | DEX-dominant or DEX-exclusive assets |
-| [Crypto Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price)    | Specialized             | Best bid and ask from a single exchange's order book                           | Perpetual futures markets            |
+| [Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price)           | Specialized             | Best bid and ask from a single exchange's order book                           | Spot and perpetual futures markets   |
 | [Calculated Streams](/data-streams/concepts/calculated-streams)                           | Derived                 | Values computed from multiple inputs using predefined formulas                 | Streams whose values are derived     |
 
 For default data sourcing by asset class, see [Data Sources](/data-streams/data-sources). For the streams available in each category, see [Streams & Schemas](/data-streams/reference/report-schema-overview).
@@ -867,8 +889,9 @@ For example, a 60-second TWAP requested "at `12:05:01`" covers `12:04:01` → `1
 TWAP = (sum of price × duration for each report in the window) / window length in seconds
 ```
 
-- 30-second TWAP → divide by 30
 - 60-second TWAP → divide by 60
+
+Current TWAP streams use a 60-second window.
 
 ## Gaps
 
@@ -881,7 +904,7 @@ For how report windows and timestamps work, see [How Report Timestamps Work](/da
 # Cryptocurrency Data Streams
 Source: https://docs.chain.link/data-streams/crypto-streams
 
-Some crypto streams below are sourced from a single exchange's order book rather than a liquidity-weighted composite. See [Crypto Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price) for details on this stream type, its data sources, and schema.
+Some crypto streams below are sourced from a single exchange's order book rather than a liquidity-weighted composite. See [Top-of-Book Streams](/data-streams/concepts/crypto-top-of-book-and-mark-price) for details on this stream type, its data sources, and schema.
 
 Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
 
@@ -960,7 +983,7 @@ Among other assets, Data Streams supports foreign exchange (FX) spot markets for
 
 The market status provided on Streams serves as an indication of the open and close hours for traditional market assets based on historical practice; it is provided for referential purposes only. Developers are responsible for independently assessing the risks associated with trading at these times, particularly at opening and closing price levels. Developers are solely responsible for determining the actual status of markets for any streams they utilize. Protocol developers are advised to proceed with caution and make trading decisions at their own risk.
 
-Developers should not use the report's last-seen or observation timestamp (e.g., `observationsTimestamp`) to infer whether a stream is active or to select among multiple streams. The **market status flag** included in price reports is the authoritative signal for determining whether a given market is open. Relying on timestamps for stream selection may produce incorrect behavior during periods of low activity, market closures, or delayed openings.
+Developers should not use the report's last-seen or observation timestamp (e.g., `observationsTimestamp`) to infer whether a stream is active or to select among multiple streams. The **market status flag** included in price reports is the authoritative signal for determining whether a given market is open, except on [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized for these streams and `marketStatus` should not be used. Relying on timestamps for stream selection may produce incorrect behavior during periods of low activity, market closures, or delayed openings.
 
 Under the shared responsibility model, developers must thoroughly understand the methodologies, trading behaviors, and market liquidity patterns related to traditional asset classes and instruments, particularly during and around market opening and closing hours. Developers should be aware of unique risks such as price volatility, sudden liquidity shifts, and trading halts that can affect data reliability and availability. A comprehensive understanding of these factors will help developers better anticipate and address potential issues, resulting in more resilient and trustworthy integrations for end users.
 
@@ -974,7 +997,7 @@ Some Data Streams reflect assets that trade only during specific market windows 
 - Forex (foreign exchange) assets trade only during defined market hours for the pair and, for some currencies, primarily during local banking hours. Do not use Forex streams outside the market hours relevant to the currency pair.
 - UK ETF price streams may be published with a 15-minute delay from their original source. These assets are traded only during standard market hours — do not use UK ETF streams outside their specified trading windows or assume real-time prices.
 - Other assets may have specific market hours defined by their respective exchanges or liquidity providers.
-- **Determining stream applicability:** Do not rely on the last-seen timestamp (e.g., `observationsTimestamp` or similar report-level timestamps) to determine which price stream to use or whether a stream is currently valid. Timestamps indicate when an observation was last recorded, not whether the market is currently open or the stream is actively priced. Use the **market status flag** included in price reports to programmatically determine market availability and decide which stream to consume.
+- **Determining stream applicability:** Do not rely on the last-seen timestamp (e.g., `observationsTimestamp` or similar report-level timestamps) to determine which price stream to use or whether a stream is currently valid. Timestamps indicate when an observation was last recorded, not whether the market is currently open or the stream is actively priced. Use the **market status flag** included in price reports to programmatically determine market availability and decide which stream to consume. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 For more information, see the [Market Hours](/data-streams/market-hours) page; developers remain solely responsible for how they use this guidance and for any risks or liabilities resulting from their integrations.
 
@@ -1099,7 +1122,7 @@ Because windows can vary in width, **do not assume every report covers the same 
 
 ## TWAP streams
 
-TWAP streams aggregate the reports in a rolling window rather than publishing a single observed price. See [TWAP Streams](/data-streams/concepts/twap-streams) for the window mechanics and formula.
+TWAP streams aggregate the reports in a rolling window rather than publishing a single observed price. Current TWAP streams use a 60-second window. See [TWAP Streams](/data-streams/concepts/twap-streams) for the window mechanics and formula.
 
 ---
 
@@ -1142,7 +1165,9 @@ Source: https://docs.chain.link/data-streams/market-hours
 >
 > Always use the `marketStatus` field in each report to determine whether a market is open. Do **not** use
 > `observationsTimestamp`, `lastSeenTimestampNs`, `lastUpdateTimestamp`, or any other timestamp field — timestamps
-> indicate when data was last recorded, not whether the market is currently active.
+> indicate when data was last recorded, not whether the market is currently active. On [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for
+> these streams and `marketStatus` should not be used.
 
 This page covers trading schedules and `marketStatus` value mappings for each Chainlink Data Streams asset class. The correct `marketStatus` values depend on both the **report schema version** and the **feed's trading-hours model**. Find your specific feed type below — each section shows hours and status values together.
 
@@ -1150,25 +1175,25 @@ This page covers trading schedules and `marketStatus` value mappings for each Ch
 
 ## Asset class overview
 
-| Asset class                                                                         | Weekly open                                      | Weekly close                                     | Daily breaks          | Bank holidays                                                                                  |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------------------------- |
-| [**Crypto**](#cryptocurrency)                                                       | 24/7/365                                         | —                                                | None                  | None                                                                                           |
-| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                    | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily     | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                  | **20:00 Sun**                                    | **20:00 Fri**                                    | None                  | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                  | 24/7/365                                         | —                                                | None                  | Priced as off-hours (`marketStatus = 5`)                                                       |
-| [**APAC Equities**](#apac-equities)(indices & single-name stocks)                   | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange    | Consult each exchange's official holiday calendar                                              |
-| [**FX Majors**](#forex-precious-metals-and-commodities)(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                  | Jan 1, Dec 25                                                                                  |
-| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu   | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| [**Commodities**](#forex-precious-metals-and-commodities)(WTI Synthetic Spot)       | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu   | [NYMEX holiday calendar](https://www.cmegroup.com/tools-information/holiday-calendar/)         |
-| [**Futures (v14)**](#futures-v14)(US Oil, UK Oil, Natural Gas)                      | Per underlying market                            | Per underlying market                            | Scheduled daily break | Underlying market holidays                                                                     |
+| Asset class                                                                         | Weekly open                                      | Weekly close                                     | Daily breaks            | Bank holidays                                                                                 |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------- |
+| [**Crypto**](#cryptocurrency)                                                       | 24/7/365                                         | —                                                | None                    | None                                                                                          |
+| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                    | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily       | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                  | **20:00 Sun**                                    | **20:00 Fri**                                    | None                    | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                  | 24/7/365                                         | —                                                | None                    | Priced as off-hours (`marketStatus = 5`)                                                      |
+| [**APAC Equities**](#apac-equities)(single-name stocks & ETFs)                      | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                             |
+| [**Indices**](#indices)(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                               |
+| [**FX Majors**](#forex-precious-metals-and-commodities)(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                 |
+| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| [**Commodities Futures (v14)**](#futures-v14)(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                    |
 
-US Equities, FX Majors, Precious Metals Spot, and Commodities times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Futures schedules follow the underlying market. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot early closures](#precious-metals-early-closures).
+US Equities, FX Majors, Precious Metals Spot, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot holiday hours](#precious-metals-early-closures).
 
 ***
 
 ## Cryptocurrency
 
-Cryptocurrency markets operate continuously. There is no designated market close and no `marketStatus` field on crypto streams.
+Cryptocurrency markets operate continuously. There is no designated market close, and most crypto streams do not include a `marketStatus` field. [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status) use the v11 schema and include `marketStatus`, but market hours are not optimized for these streams and `marketStatus` should not be used.
 
 ***
 
@@ -1221,7 +1246,7 @@ Standard US Equities streams cover regular NYSE/NASDAQ trading sessions only (9:
 
 ### 24/7 US Equities&#x20;
 
-24/7 US Equities streams publish one continuous stream per asset per product. The v11 Perpetual Markets and Lending streams use the same `marketStatus` values as the 24/5 streams, but prices keep updating while `marketStatus` is `5`: the stream switches to an off-hours price derived from perpetual futures markets. TWAP streams publish a single TWAP price. See the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities) for how each product is priced.
+24/7 US Equities streams publish one continuous stream per asset per product. The v11 Perpetual Markets and Lending streams use the same `marketStatus` values as the 24/5 streams, but prices keep updating while `marketStatus` is `5`: the stream switches to an off-hours price derived from perpetual futures markets. TWAP streams publish a single TWAP price and use the v2 schema, which does not include `marketStatus`. See the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities) for how each product is priced.
 
 | Value | Status            | Hours (ET)                                     | Price source                          |
 | ----- | ----------------- | ---------------------------------------------- | ------------------------------------- |
@@ -1274,9 +1299,27 @@ See the [APAC Equities](/data-streams/rwa-streams/apac-equities) page for covera
 
 ***
 
-## Forex, Precious Metals, and Commodities&#x20;
+## Indices&#x20;
 
-These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). All times are **ET (Eastern Time)** and follow US daylight saving time.
+Index streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11) with standard-hours mapping. There are no extended or overnight sessions, and each stream follows the holidays and early closes of its market.
+
+| Value | Status      | Description                                                                   |
+| ----- | ----------- | ----------------------------------------------------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined                                            |
+| `2`   | **Open**    | Market is open during a regular trading session                               |
+| `5`   | **Closed**  | Market is closed (outside trading hours, lunch breaks, weekends, or holidays) |
+
+| Stream             | Regular session (Mon–Fri, local time) | Time zone | Holiday calendar     |
+| ------------------ | ------------------------------------- | --------- | -------------------- |
+| US500, US100, US30 | 09:30–16:00                           | ET        | NYSE                 |
+| 225.JP             | 09:00–11:30 and 12:30–15:25           | JST       | Tokyo Stock Exchange |
+| KR200              | 09:00–15:20                           | KST       | Korea Exchange       |
+
+***
+
+## Forex and Precious Metals&#x20;
+
+These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). For US Oil, UK Oil, and Natural Gas, see [Commodities Futures (v14)](#futures-v14). All times are **ET (Eastern Time)** and follow US daylight saving time.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1284,25 +1327,36 @@ These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/r
 | `1`   | **Closed**  | Market is closed                   |
 | `2`   | **Open**    | Market is open                     |
 
-| Asset class                               | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                  |
-| ----------------------------------------- | ----------- | ------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
-| **FX Majors**(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                  |
-| **Precious Metals Spot**(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| **Commodities**(WTI Synthetic Spot)       | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | [NYMEX holiday calendar](https://www.cmegroup.com/tools-information/holiday-calendar/)         |
+| Asset class                               | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                 |
+| ----------------------------------------- | ----------- | ------------ | ------------------- | --------------------------------------------------------------------------------------------- |
+| **FX Majors**(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                 |
+| **Precious Metals Spot**(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
 
-### Precious Metals Spot early closures&#x20;
+### Precious Metals Spot holiday hours&#x20;
 
-On major US holidays, Precious Metals Spot markets may close early instead of at the regular weekly close. Full-day closures apply on Jan 1, Good Friday, and Dec 25. Always use `marketStatus` in each report to determine whether the market is open.
+On major US holidays, Precious Metals Spot markets may close early. Full-day closures apply on Jan 1, Good Friday, and Dec 25. After the 2026 year-end holidays, markets reopen at 18:00 ET on Sun Dec 27 and Sun Jan 3. Always use `marketStatus` in each report to determine whether the market is open.
 
-| Date        | Holiday                        | Early close (ET) |
-| ----------- | ------------------------------ | ---------------- |
-| Jul 3, 2026 | US Independence Day (observed) | 13:00            |
+| Date         | Holiday                        | Close (ET)     |
+| ------------ | ------------------------------ | -------------- |
+| Jul 3, 2026  | US Independence Day (observed) | 13:00          |
+| Dec 24, 2026 | Christmas Eve                  | 13:00          |
+| Dec 25, 2026 | Christmas Day                  | Closed all day |
+| Dec 31, 2026 | New Year's Eve                 | 17:00          |
+| Jan 1, 2027  | New Year's Day                 | Closed all day |
 
 ***
 
-## Futures (v14)&#x20;
+## Commodities Futures (v14)&#x20;
 
-Futures streams follow the trading hours of the underlying contract, with a scheduled break each trading day. Holidays and early closes follow the underlying market's calendar.
+Futures streams follow the trading hours of the underlying contract, with a scheduled break each trading day. Holidays and early closes follow the underlying market's calendar. For the December 2026 and January 2027 holidays, see the [changelog](/changelog).
+
+All times are **ET (Eastern Time)** and follow US daylight saving time.
+
+| Feed        | Weekly open | Weekly close | Daily break (Mon–Thu) | Holiday calendar   |
+| ----------- | ----------- | ------------ | --------------------- | ------------------ |
+| US Oil      | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           | NYMEX              |
+| Natural Gas | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           | NYMEX              |
+| UK Oil      | 18:00 Sun   | 18:00 Fri    | 18:00–20:00           | ICE Futures Europe |
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1318,9 +1372,11 @@ Always use the `marketStatus` field in each report to determine whether the mark
 
 A compact lookup by schema and feed type. Using the wrong mapping for your feed type will cause incorrect integration behavior.
 
+[Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status) use the v11 schema, but market hours are not optimized for these streams. Do not use `marketStatus` on Top-of-Book streams.
+
 ### RWA Standard (v8)&#x20;
 
-Used by Forex, precious metals, and commodity streams.
+Used by Forex and precious metals streams.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1330,7 +1386,7 @@ Used by Forex, precious metals, and commodity streams.
 
 ### RWA Advanced (v11) — Standard-hours feeds&#x20;
 
-Used by APAC Equities and US Equities feeds without 24/5 extended hours.
+Used by APAC Equities, Indices, and US Equities feeds without 24/5 extended hours.
 
 | Value | Status      | Used?  | Description                                                                                     |
 | ----- | ----------- | ------ | ----------------------------------------------------------------------------------------------- |
@@ -4307,19 +4363,19 @@ The string filters accept the values the catalog currently uses. The lists below
 
 `attribute_type` is the kind of data reported. The catalog currently uses:
 
-| Value                       | Description                                                                                                                 |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `CexPrice`                  | Centralized exchange price.                                                                                                 |
-| `DexPrice`                  | Decentralized exchange price.                                                                                               |
-| `EquityPrice`               | Equity price.                                                                                                               |
-| `ExchangeRate`              | Redemption rate of a staked asset. See [Exchange Rate streams](/data-streams/exchange-rate-streams).                        |
-| `ExtendedHoursEquityPrice`  | Equity price during extended trading hours.                                                                                 |
-| `ForexPrice`                | Foreign exchange price.                                                                                                     |
-| `NAV`                       | Net Asset Value. See [SmartData streams](/data-streams/smartdata-streams).                                                  |
-| `OvernightHoursEquityPrice` | Equity price during overnight trading hours.                                                                                |
-| `RegularHoursEquityPrice`   | Equity price during regular trading hours.                                                                                  |
-| `SmartData`                 | SmartData, including NAV and Proof of Reserve. See [SmartData streams](/data-streams/smartdata-streams).                    |
-| `TopOfBook`                 | Top-of-book bid and ask prices. See [Crypto Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price). |
+| Value                       | Description                                                                                                          |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `CexPrice`                  | Centralized exchange price.                                                                                          |
+| `DexPrice`                  | Decentralized exchange price.                                                                                        |
+| `EquityPrice`               | Equity price.                                                                                                        |
+| `ExchangeRate`              | Redemption rate of a staked asset. See [Exchange Rate streams](/data-streams/exchange-rate-streams).                 |
+| `ExtendedHoursEquityPrice`  | Equity price during extended trading hours.                                                                          |
+| `ForexPrice`                | Foreign exchange price.                                                                                              |
+| `NAV`                       | Net Asset Value. See [SmartData streams](/data-streams/smartdata-streams).                                           |
+| `OvernightHoursEquityPrice` | Equity price during overnight trading hours.                                                                         |
+| `RegularHoursEquityPrice`   | Equity price during regular trading hours.                                                                           |
+| `SmartData`                 | SmartData, including NAV and Proof of Reserve. See [SmartData streams](/data-streams/smartdata-streams).             |
+| `TopOfBook`                 | Top-of-book bid and ask prices. See [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price). |
 
 > **NOTE: Values can change**
 >
@@ -6751,7 +6807,7 @@ While the Data Streams architecture is designed to deliver updates at least once
 [Chainlink RWA streams](/data-streams/rwa-streams) deliver real-world asset pricing through three report schemas:
 
 - **[RWA Standard (v8)](/data-streams/reference/report-schema-v8)** — standard RWA format with consolidated mid price, market status, and freshness indicators. Used by the majority of RWA streams.
-- **[RWA Advanced (v11)](/data-streams/reference/report-schema-v11)** — adds bid/ask prices, informational volume depth, last traded price where supported, nanosecond-precision timestamps, and expanded market status values. Supports extended trading sessions where applicable.
+- **[RWA Advanced (v11)](/data-streams/reference/report-schema-v11)** — adds bid/ask prices, informational volume depth, last traded price where supported, nanosecond-precision timestamps, and expanded market status values. Supports extended trading sessions where applicable. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 - **[Futures (v14)](/data-streams/reference/report-schema-v14)** — futures price data with contract expiration, market status, and Goldman Roll price fields. Used by [Futures streams](/data-streams/rwa-streams/futures).
 
 ### RWA Standard (v8)
@@ -6764,7 +6820,7 @@ For US Equities specifically, [RWA Advanced (v11)](/data-streams/reference/repor
 
 ### RWA Advanced (v11)
 
-The [RWA Advanced (v11)](/data-streams/reference/report-schema-v11) report schema offers enhanced market data capabilities with additional fields: liquidity-weighted mid (`mid`), consensus bid and ask prices (`bid`, `ask`), resting book depth (`bidVolume`, `askVolume`; informational only and may be `0`), `lastTradedPrice` where supported, nanosecond precision freshness (`lastSeenTimestampNs`), and expanded market status (`marketStatus`) that distinguishes between pre-market, regular hours, post-market, overnight, and weekend periods. Field availability and production support vary by stream.
+The [RWA Advanced (v11)](/data-streams/reference/report-schema-v11) report schema offers enhanced market data capabilities with additional fields: liquidity-weighted mid (`mid`), consensus bid and ask prices (`bid`, `ask`), resting book depth (`bidVolume`, `askVolume`; informational only and may be `0`), `lastTradedPrice` where supported, nanosecond precision freshness (`lastSeenTimestampNs`), and expanded market status (`marketStatus`) that distinguishes between pre-market, regular hours, post-market, overnight, and weekend periods. Field availability and production support vary by stream. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 These advanced fields enable protocols to implement more sophisticated risk management and settlement logic. Where applicable, streams using this schema can provide coverage across extended trading sessions including pre-market, post-market, and overnight hours — though extended hours availability varies by stream. See individual [RWA stream details](/data-streams/rwa-streams?schema=v11) for specific coverage and the [RWA Advanced (v11) reference](/data-streams/reference/report-schema-v11) for complete field specifications.
 
@@ -6873,8 +6929,15 @@ Chainlink Data Streams that use the RWA Advanced (v11) schema adhere to the stru
 
 > **CAUTION: Use marketStatus, not timestamps**
 >
-> Always use `marketStatus` to determine whether a market is open. Do **not** use `observationsTimestamp`, `lastSeenTimestampNs`, or other timestamp fields — timestamps indicate
+> Use `marketStatus` to determine whether a market is open. Do **not** use `observationsTimestamp`, `lastSeenTimestampNs`, or other timestamp fields — timestamps indicate
 > when data was last recorded, not whether the market is currently active.
+
+> **CAUTION: Top-of-Book streams**
+>
+> Market hours are not optimized for [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status); do not use
+> `marketStatus` on these streams to determine the underlying market's status or to drive trading or risk
+> logic.
 
 The v11 schema defines six numeric values (`0`–`5`), but **the values that appear on a given feed depend on its trading-hours model**. Check which mapping applies to your stream before implementing logic. For full trading schedules, see [Market Hours](/data-streams/market-hours).
 
@@ -6951,11 +7014,11 @@ Implement appropriate safeguards based on market status — such as pausing trad
 
 - `lastSeenTimestampNs` helps applications detect stale data for the mid price, especially important during market transitions and holidays.
 - **IMPORTANT**: The `lastSeenTimestampNs` field reflects the timestamp of the last update for the `mid` price only. Do not assume this timestamp applies to `bid`, `ask`, `bidVolume`, `askVolume`, or `lastTradedPrice`. Different fields may have been updated at different times.
-- **Do not use `lastSeenTimestampNs` (or any other timestamp field) to determine which stream to select or to infer whether the market is open.** Timestamps indicate when data was last recorded, not whether the market is currently active. Use the `marketStatus` field as the authoritative signal for market availability and stream selection.
+- **Do not use `lastSeenTimestampNs` (or any other timestamp field) to determine which stream to select or to infer whether the market is open.** Timestamps indicate when data was last recorded, not whether the market is currently active. Use the `marketStatus` field as the authoritative signal for market availability and stream selection. On [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), market hours are not optimized for these streams and `marketStatus` should not be used.
 
 #### `lastSeenTimestampNs` is not guaranteed to be monotonic
 
-Do not assume `lastSeenTimestampNs` strictly increases from one report to the next. Use `marketStatus` to determine whether a market is open.
+Do not assume `lastSeenTimestampNs` strictly increases from one report to the next. Use `marketStatus` to determine whether a market is open, except on [Top-of-Book streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized for these streams and `marketStatus` should not be used.
 
 `lastSeenTimestampNs` is not guaranteed to be monotonic (that is, it does not always increase from one report to the next); the value can vary between reports. Reasons for this include:
 
@@ -6996,25 +7059,25 @@ Chainlink Data Streams that use the Futures (v14) schema adhere to the structure
 
 ## Schema Fields
 
-| Field                          | Type      | Description                                                                                                                               |
-| ------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `feedId`                       | `bytes32` | Unique identifier for the Data Streams feed                                                                                               |
-| `validFromTimestamp`           | `uint32`  | Earliest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)             |
-| `observationsTimestamp`        | `uint32`  | Latest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)               |
-| `nativeFee`                    | `uint192` | Legacy onchain verification fee field                                                                                                     |
-| `linkFee`                      | `uint192` | Legacy onchain verification fee field; not used for subscription billing                                                                  |
-| `expiresAt`                    | `uint32`  | Expiration date of the report (seconds)                                                                                                   |
-| `midPrice`                     | `int192`  | DON consensus mid price                                                                                                                   |
-| `bidPrice`                     | `int192`  | DON consensus bid price                                                                                                                   |
-| `askPrice`                     | `int192`  | DON consensus ask price                                                                                                                   |
-| `expiryTime`                   | `uint64`  | Contract expiration time (Unix seconds)                                                                                                   |
-| `firstDayOfNotice`             | `uint64`  | First day of notice for the tracked contract (Unix seconds)                                                                               |
-| `lastSeenTimestampNs`          | `uint64`  | Timestamp of the last update received from the data provider (nanoseconds)                                                                |
-| `marketStatus`                 | `uint32`  | Market status. Mapping varies by feed; see schema docs. — [Status values](/data-streams/reference/report-schema-v14#market-status-values) |
-| `contractMonth`                | `uint32`  | Contract month, from 1 (Jan) to 12 (Dec)                                                                                                  |
-| `goldmanRollPrice`             | `int192`  | Goldman Roll price (GSCI methodology; 20% shifted per business day over days 5–9)                                                         |
-| `currentBusinessDay`           | `uint32`  | Current business day of the month, used to determine the Goldman Roll window                                                              |
-| `interpolatedGoldmanRollPrice` | `int192`  | Interpolated Goldman Roll price: the 20% daily shift to the next contract, smoothed over each business day in the 5–9 window              |
+| Field                          | Type      | Description                                                                                                                        |
+| ------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `feedId`                       | `bytes32` | Unique identifier for the Data Streams feed                                                                                        |
+| `validFromTimestamp`           | `uint32`  | Earliest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)      |
+| `observationsTimestamp`        | `uint32`  | Latest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)        |
+| `nativeFee`                    | `uint192` | Legacy onchain verification fee field                                                                                              |
+| `linkFee`                      | `uint192` | Legacy onchain verification fee field; not used for subscription billing                                                           |
+| `expiresAt`                    | `uint32`  | Expiration date of the report (seconds)                                                                                            |
+| `midPrice`                     | `int192`  | DON consensus mid price                                                                                                            |
+| `bidPrice`                     | `int192`  | DON consensus bid price                                                                                                            |
+| `askPrice`                     | `int192`  | DON consensus ask price                                                                                                            |
+| `expiryTime`                   | `uint64`  | Contract expiration time (Unix seconds)                                                                                            |
+| `firstDayOfNotice`             | `uint64`  | First day of notice for the tracked contract (Unix seconds)                                                                        |
+| `lastSeenTimestampNs`          | `uint64`  | Timestamp of the last update received from the data provider (nanoseconds)                                                         |
+| `marketStatus`                 | `uint32`  | Market status: 0 (Unknown), 1 (Closed), 2 (Open) — [Status values](/data-streams/reference/report-schema-v14#market-status-values) |
+| `contractMonth`                | `uint32`  | Contract month, from 1 (Jan) to 12 (Dec)                                                                                           |
+| `goldmanRollPrice`             | `int192`  | Goldman Roll price (GSCI methodology; 20% shifted per business day over days 5–9)                                                  |
+| `currentBusinessDay`           | `uint32`  | Current business day of the month, used to determine the Goldman Roll window                                                       |
+| `interpolatedGoldmanRollPrice` | `int192`  | Interpolated Goldman Roll price: the 20% daily shift to the next contract, smoothed over each business day in the 5–9 window       |
 
 ### Market Status Values
 
@@ -7025,6 +7088,20 @@ Chainlink Data Streams that use the Futures (v14) schema adhere to the structure
 > when data was last recorded, not whether the market is currently active.
 
 Each feed's `marketStatus` field reflects the current market status for that instrument. Futures streams follow the trading hours of the underlying market, with a scheduled break each trading day. Use `marketStatus` in each report rather than an expected session schedule.
+
+| Value | Status      | Description                        |
+| ----- | ----------- | ---------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined |
+| `1`   | **Closed**  | Market is closed                   |
+| `2`   | **Open**    | Market is open                     |
+
+Regular session hours, in **ET (Eastern Time)**:
+
+| Feed        | Weekly open | Weekly close | Daily break (Mon–Thu) |
+| ----------- | ----------- | ------------ | --------------------- |
+| US Oil      | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           |
+| Natural Gas | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           |
+| UK Oil      | 18:00 Sun   | 18:00 Fri    | 18:00–20:00           |
 
 For full trading schedules and `marketStatus` mappings, see [Market Hours](/data-streams/market-hours) and the [Futures](/data-streams/rwa-streams/futures) reference.
 
@@ -7065,7 +7142,7 @@ Cryptocurrency streams adhere to the report schema outlined below.
 
 ## Time-Weighted Average Price (TWAP)
 
-The v2 schema is used by TWAP streams. The `price` field carries the time-weighted average price for the stream's configured window, not a spot or median price. Each TWAP stream is scoped to one asset and one window length (for example, 30 seconds or 60 seconds). The window length is part of the stream's name and metadata. See [TWAP Streams](/data-streams/concepts/twap-streams) for the window mechanics and formula, and [How Report Timestamps Work](/data-streams/how-report-timestamps-work) for the underlying report timestamps.
+The v2 schema is used by TWAP streams. The `price` field carries the time-weighted average price for the stream's configured window, not a spot or median price. Each TWAP stream is scoped to one asset and one window length. Current TWAP streams use a 60-second window (crypto stream names include it, for example `TWAP-60s`). See [TWAP Streams](/data-streams/concepts/twap-streams) for the window mechanics and formula, and [How Report Timestamps Work](/data-streams/how-report-timestamps-work) for the underlying report timestamps.
 
 ## Schema Fields
 
@@ -7587,28 +7664,40 @@ Please note that these code snippets are illustrative and may require adaptation
 ```typescript
 import { createClient, decodeReport } from "@chainlink/data-streams-sdk"
 
-const client = createClient({ apiKey, userSecret, endpoint })
+const client = createClient({ apiKey, userSecret, endpoint, wsEndpoint })
+const STALE_AFTER_MS = 5 * 60 * 1000
+
+async function getV11Report(feedId: string) {
+  const report = await client.getLatestReport(feedId)
+  const decoded = decodeReport(report.fullReport, report.feedID)
+  if (decoded.version !== "V11") throw new Error(`Expected a v11 report, got ${decoded.version}`)
+  return decoded
+}
+
+async function getTokenizedPrice(feedId: string) {
+  const report = await client.getLatestReport(feedId)
+  const decoded = decodeReport(report.fullReport, report.feedID)
+  if (decoded.version !== "V10") throw new Error(`Expected a v10 report, got ${decoded.version}`)
+  return decoded.tokenizedPrice
+}
 
 async function getPrice() {
-  const regularReport = await client.getLatestReport(REGULAR_HOURS)
-  const decoded = decodeReport(regularReport.fullReport, regularReport.feedID)
+  const decoded = await getV11Report(REGULAR_HOURS)
 
   // Check staleness (5 minute threshold)
-  const isStale = (Date.now() - decoded.lastSeenTimestampNs / 1000000) > 300000
+  const midAgeMs = Number((BigInt(Date.now()) * 1_000_000n - decoded.lastSeenTimestampNs) / 1_000_000n)
+  const isStale = midAgeMs > STALE_AFTER_MS
 
   // Determine which stream to use
   if (isStale || decoded.marketStatus === 0 || decoded.marketStatus === 5) {
     // Stale, Unknown, or Closed -> use tokenized asset
-    const tokenReport = await client.getLatestReport(TOKENIZED_TSLA)
-    return decodeReport(tokenReport.fullReport, tokenReport.feedID).mid
+    return await getTokenizedPrice(TOKENIZED_TSLA)
   } else if (decoded.marketStatus === 1 || decoded.marketStatus === 3) {
-    const report = await client.getLatestReport(EXTENDED_HOURS)
-    return decodeReport(report.fullReport, report.feedID).mid
+    return (await getV11Report(EXTENDED_HOURS)).mid
   } else if (decoded.marketStatus === 2) {
     return decoded.mid
   } else if (decoded.marketStatus === 4) {
-    const report = await client.getLatestReport(OVERNIGHT_HOURS)
-    return decodeReport(report.fullReport, report.feedID).mid
+    return (await getV11Report(OVERNIGHT_HOURS)).mid
   }
 }
 ```
@@ -7616,71 +7705,122 @@ async function getPrice() {
 ##### Go
 
 ```go
-import "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+import (
+    "context"
+    "math/big"
+    "time"
 
-func getPrice() (*big.Int, error) {
-    report, err := client.GetLatestReport(REGULAR_HOURS)
+    streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
+    feed "github.com/smartcontractkit/data-streams-sdk/go/v2/feed"
+    report "github.com/smartcontractkit/data-streams-sdk/go/v2/report"
+    v10 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v10"
+    v11 "github.com/smartcontractkit/data-streams-sdk/go/v2/report/v11"
+)
+
+func getLatestV11(ctx context.Context, client streams.Client, feedID feed.ID) (v11.Data, error) {
+    response, err := client.GetLatestReport(ctx, feedID)
     if err != nil {
-        return nil, err
+        return v11.Data{}, err
     }
 
-    decoded, err := feed.Decode(report.FullReport)
+    decoded, err := report.Decode[v11.Data](response.FullReport)
+    if err != nil {
+        return v11.Data{}, err
+    }
+
+    return decoded.Data, nil
+}
+
+func getLatestV10(ctx context.Context, client streams.Client, feedID feed.ID) (v10.Data, error) {
+    response, err := client.GetLatestReport(ctx, feedID)
+    if err != nil {
+        return v10.Data{}, err
+    }
+
+    decoded, err := report.Decode[v10.Data](response.FullReport)
+    if err != nil {
+        return v10.Data{}, err
+    }
+
+    return decoded.Data, nil
+}
+
+func getPrice(ctx context.Context, client streams.Client) (*big.Int, error) {
+    decoded, err := getLatestV11(ctx, client, REGULAR_HOURS)
     if err != nil {
         return nil, err
     }
 
     // Check staleness (5 minute threshold)
-    isStale := time.Since(decoded.LastSeenTimestamp) > 5*time.Minute
+    isStale := time.Since(decoded.LastSeenTimestampNs) > 5*time.Minute
 
     // Determine which stream to use
     if isStale || decoded.MarketStatus == 0 || decoded.MarketStatus == 5 {
         // Stale, Unknown, or Closed -> use tokenized asset
-        tokenReport, _ := client.GetLatestReport(TOKENIZED_TSLA)
-        tokenDecoded, _ := feed.Decode(tokenReport.FullReport)
-        return tokenDecoded.Mid, nil
+        tokenDecoded, err := getLatestV10(ctx, client, TOKENIZED_TSLA)
+        if err != nil {
+            return nil, err
+        }
+        return tokenDecoded.TokenizedPrice, nil
     } else if decoded.MarketStatus == 1 || decoded.MarketStatus == 3 {
-        extReport, _ := client.GetLatestReport(EXTENDED_HOURS)
-        extDecoded, _ := feed.Decode(extReport.FullReport)
+        extDecoded, err := getLatestV11(ctx, client, EXTENDED_HOURS)
+        if err != nil {
+            return nil, err
+        }
         return extDecoded.Mid, nil
     } else if decoded.MarketStatus == 2 {
         return decoded.Mid, nil
     } else if decoded.MarketStatus == 4 {
-        ovnReport, _ := client.GetLatestReport(OVERNIGHT_HOURS)
-        ovnDecoded, _ := feed.Decode(ovnReport.FullReport)
+        ovnDecoded, err := getLatestV11(ctx, client, OVERNIGHT_HOURS)
+        if err != nil {
+            return nil, err
+        }
         return ovnDecoded.Mid, nil
     }
+    return nil, nil
 }
 ```
 
 ##### Rust
 
 ```rust
-use data_streams_sdk::{client::Client, feed};
+use chainlink_data_streams_report::feed_id::ID;
+use chainlink_data_streams_report::report::{decode_full_report, v10::ReportDataV10, v11::ReportDataV11};
+use chainlink_data_streams_sdk::client::Client;
+use num_bigint::BigInt;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-async fn get_price() -> Result<i128, Box<dyn std::error::Error>> {
-    let report = client.get_latest_report(REGULAR_HOURS).await?;
-    let decoded = feed::decode(&report.full_report)?;
+async fn get_latest_v11(client: &Client, feed_id: ID) -> Result<ReportDataV11, Box<dyn std::error::Error>> {
+    let response = client.get_latest_report(feed_id).await?;
+    let full_report = hex::decode(&response.report.full_report[2..])?;
+    let (_report_context, report_blob) = decode_full_report(&full_report)?;
+    Ok(ReportDataV11::decode(&report_blob)?)
+}
+
+async fn get_latest_v10(client: &Client, feed_id: ID) -> Result<ReportDataV10, Box<dyn std::error::Error>> {
+    let response = client.get_latest_report(feed_id).await?;
+    let full_report = hex::decode(&response.report.full_report[2..])?;
+    let (_report_context, report_blob) = decode_full_report(&full_report)?;
+    Ok(ReportDataV10::decode(&report_blob)?)
+}
+
+async fn get_price(client: &Client) -> Result<BigInt, Box<dyn std::error::Error>> {
+    let decoded = get_latest_v11(client, REGULAR_HOURS).await?;
 
     // Check staleness (5 minute threshold)
-    let is_stale = (SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
-        - decoded.last_seen_timestamp_ns as u128) > 300_000_000_000;
+    let now_ns = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let is_stale = now_ns.saturating_sub(decoded.last_seen_timestamp_ns as u128) > 300_000_000_000;
 
     // Determine which stream to use
     if is_stale || decoded.market_status == 0 || decoded.market_status == 5 {
         // Stale, Unknown, or Closed -> use tokenized asset
-        let token_report = client.get_latest_report(TOKENIZED_TSLA).await?;
-        let token_decoded = feed::decode(&token_report.full_report)?;
-        Ok(token_decoded.mid)
+        Ok(get_latest_v10(client, TOKENIZED_TSLA).await?.tokenized_price)
     } else if decoded.market_status == 1 || decoded.market_status == 3 {
-        let ext_report = client.get_latest_report(EXTENDED_HOURS).await?;
-        let ext_decoded = feed::decode(&ext_report.full_report)?;
-        Ok(ext_decoded.mid)
+        Ok(get_latest_v11(client, EXTENDED_HOURS).await?.mid)
     } else if decoded.market_status == 2 {
         Ok(decoded.mid)
     } else if decoded.market_status == 4 {
-        let ovn_report = client.get_latest_report(OVERNIGHT_HOURS).await?;
-        let ovn_decoded = feed::decode(&ovn_report.full_report)?;
-        Ok(ovn_decoded.mid)
+        Ok(get_latest_v11(client, OVERNIGHT_HOURS).await?.mid)
     } else {
         Err("Unknown market status".into())
     }
@@ -7777,17 +7917,12 @@ For inquiries related to a data outage, contact Chainlink Labs at [data_support@
 # 24/7 US Equities User Guide
 Source: https://docs.chain.link/data-streams/rwa-streams/24-7-us-equities
 
-> **NOTE: Early access**
->
-> 24/7 US Equities streams are available to a limited set of integrators. To request access, contact
-> [chainlink_data_feeds@smartcontract.com](mailto:chainlink_data_feeds@smartcontract.com).
-
 Chainlink 24/7 US Equities Streams keep pricing US equities around the clock, including weekends and US market holidays. The family has two Data Streams products, with one stream per asset per product:
 
-- **[24/7 TWAP](#24-7-twap)** publishes a single [TWAP](/data-streams/concepts/twap-streams) price.
+- **[24/7 TWAP](#24-7-twap)** publishes a single [TWAP](/data-streams/concepts/twap-streams) price over a 60-second window.
 - **[24/7 for Perpetual Markets](#24-7-for-perpetual-markets)** publishes a fast price for perpetual futures protocols.
 
-For lending, use the [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7), which publish the slow price onchain.
+For lending, use the [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7), which publish the slow price onchain. If you already consume Data Streams, the v11 report exposes the same slow price as `lastTradedPrice`.
 
 During the trading week, pricing is built from the same regular, extended, and overnight session data as the [24/5 US Equities streams](/data-streams/rwa-streams/24-5-us-equities-user-guide). When the equity market is closed, the stream switches to an off-hours price derived from perpetual futures markets, then hands back to equity pricing when the market reopens.
 
@@ -7813,22 +7948,22 @@ These streams do not carry corporate action fields such as the multiplier and ac
 
 ### v2: 24/7 TWAP
 
-TWAP streams publish one continuous TWAP price per asset. They use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap), which carries a single price field rather than the multi-field [v11 layout](/data-streams/reference/report-schema-v11). See [Available Streams](#available-streams) for the TWAP streams.
+TWAP streams publish one continuous TWAP price per asset over a 60-second rolling window. They use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap), which carries a single price field rather than the multi-field [v11 layout](/data-streams/reference/report-schema-v11). See [Available Streams](#available-streams) for the TWAP streams.
 
 ## Available Streams
 
 The family has two Data Streams products. Choose the one that matches your use case.
 
-| Product                                                   | Use case                         | Fields                                                                                           |
-| :-------------------------------------------------------- | :------------------------------- | :----------------------------------------------------------------------------------------------- |
-| [24/7 TWAP](#24-7-twap)                                   | Continuous TWAP                  | One TWAP price ([v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap)) |
-| [24/7 for Perpetual Markets](#24-7-for-perpetual-markets) | Perpetual futures mark and index | `mid`, `bid`, `ask` ([v11](/data-streams/reference/report-schema-v11))                           |
+| Product                                                   | Use case                         | Fields                                                                                              |
+| :-------------------------------------------------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| [24/7 TWAP](#24-7-twap)                                   | 60-second continuous TWAP        | One TWAP price ([v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap))    |
+| [24/7 for Perpetual Markets](#24-7-for-perpetual-markets) | Perpetual futures mark and index | Fast: `mid`, `bid`, `ask`Slow: `lastTradedPrice` ([v11](/data-streams/reference/report-schema-v11)) |
 
 For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7).
 
 ### 24/7 TWAP&#x20;
 
-One continuous TWAP price per asset. TWAP streams use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap) and do not carry the [v11 price fields](/data-streams/reference/report-schema-v11) described below. See [TWAP Streams](/data-streams/concepts/twap-streams) for how the window is calculated.
+One continuous TWAP price per asset over a 60-second rolling window. TWAP streams use the [v2 schema](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap) and do not carry the [v11 price fields](/data-streams/reference/report-schema-v11) described below. See [TWAP Streams](/data-streams/concepts/twap-streams) for how the window is calculated.
 
 ### 24/7 for Perpetual Markets&#x20;
 
@@ -7840,15 +7975,15 @@ These streams use the [v11 schema](/data-streams/reference/report-schema-v11) an
 
 ## Consuming the stream
 
-Each asset has one stream per product. Use the tables above to find the stream for your use case, then fetch or stream reports with the Data Streams SDK. Perpetual Markets streams use the [v11 layout](/data-streams/reference/report-schema-v11); TWAP streams use [v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap). For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7). You do not switch streams by session or by `marketStatus`.
+Each asset has one stream per product. Use the tables above to find the stream for your use case, then fetch or stream reports with the Data Streams SDK. Perpetual Markets streams use the [v11 layout](/data-streams/reference/report-schema-v11); TWAP streams use [v2](/data-streams/reference/report-schema-v2#time-weighted-average-price-twap). For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7). You do not switch streams by session or by `marketStatus`; use `marketStatus` to identify the active session and apply any session-specific safeguards.
 
 - [Sign up for Data Streams](/data-streams/sign-up) to get API credentials
 - [Look up stream IDs programmatically](/data-streams/reference/data-streams-api/discovery-endpoint), including hidden streams your key is entitled to
 - [Fetch and decode reports](/data-streams/tutorials/ts-sdk-fetch) with the TypeScript, Go, or Rust SDK
 - [Stream reports](/data-streams/tutorials/ts-sdk-stream) for a continuous connection
-- [Verify reports onchain](/data-streams/tutorials/evm-onchain-report-verification) using the verifier addresses in the streams table
+- [Verify reports onchain](/data-streams/tutorials/evm-onchain-report-verification) using the verifier addresses on the [Supported Networks](/data-streams/supported-networks) page
 
-Two timestamps matter, and they answer different questions:
+For v11 Perpetual Markets streams, two timestamps matter, and they answer different questions:
 
 - `observationsTimestamp`: when was the report generated?
 - `lastSeenTimestampNs`: when did the `mid` price last change?
@@ -7858,6 +7993,8 @@ Two timestamps matter, and they answer different questions:
 They can differ: a fresh report can carry an older `mid`. Use `observationsTimestamp` to judge report freshness and `lastSeenTimestampNs` to judge `mid` freshness.
 
 Use `marketStatus` to determine the session; do not infer it from either timestamp. If `marketStatus = 0` (Unknown), treat the price as unavailable.
+
+TWAP v2 reports do not carry `lastSeenTimestampNs` or `marketStatus`; validate report freshness with `observationsTimestamp`.
 
 For field scope and non-monotonic behavior, see [Last Seen Timestamp](/data-streams/reference/report-schema-v11#last-seen-timestamp).
 
@@ -7875,7 +8012,7 @@ function isPriceUsable(marketStatus: number, midAgeMs: number): boolean {
 }
 
 async function getPrice(feedId: string) {
-  const client = createClient({ apiKey, userSecret, endpoint })
+  const client = createClient({ apiKey, userSecret, endpoint, wsEndpoint })
   const report = await client.getLatestReport(feedId)
   const decoded = decodeReport(report.fullReport, report.feedID)
 
@@ -8833,7 +8970,10 @@ Source: https://docs.chain.link/data-streams/rwa-streams/handling-market-events-
 >
 > The `marketStatus` field values vary depending on the stream's supported hours. Refer to the [RWA Advanced (v11)
 > schema documentation](/data-streams/reference/report-schema-v11#market-status-values) to understand which values apply
-> to your specific stream. This guide uses generic "Open" and "Closed" terminology that applies across all v11 streams.
+> to your specific stream. This guide uses generic "Open" and "Closed" terminology that applies across all RWA v11
+> streams. It does not apply to [Top-of-Book
+> streams](/data-streams/concepts/crypto-top-of-book-and-mark-price#market-status), where market hours are not optimized
+> for these streams and `marketStatus` should not be used.
 
 Apply these best practices when integrating or operating markets that use tokenized real-world assets during standard market hours. Developers and operators are responsible for assessing market integrity, implementing mitigations, and managing application-level risks — see the [Developer Responsibilities](/data-streams/developer-responsibilities) guidance for details.
 
@@ -9213,12 +9353,12 @@ Data Streams also offers [index streams](#indices) that track major US equity in
 
 The table below compares the two families on the details that apply across both: stream count, session handling, weekends and holidays, and the price fields they publish.
 
-|                       | [24/5 US Equities](/data-streams/rwa-streams/24-5-us-equities-user-guide) | [24/7 US Equities](/data-streams/rwa-streams/24-7-us-equities) |
-| :-------------------- | :------------------------------------------------------------------------ | :------------------------------------------------------------- |
-| Streams per asset     | Three (Regular, Extended, Overnight)                                      | One per product                                                |
-| Session switching     | Integrator chooses the session stream using `marketStatus`                | No session switching; the stream publishes continuously        |
-| Weekends and holidays | Market closed; prices resume at the next open                             | Continues publishing through weekends and holidays             |
-| Price fields          | `mid`, `bid`, `ask` per session                                           | TWAP: single `price`Perpetual Markets: `mid`, `bid`, `ask`     |
+|                       | [24/5 US Equities](/data-streams/rwa-streams/24-5-us-equities-user-guide) | [24/7 US Equities](/data-streams/rwa-streams/24-7-us-equities)                                                    |
+| :-------------------- | :------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------- |
+| Streams per asset     | Three (Regular, Extended, Overnight)                                      | One per product                                                                                                   |
+| Session switching     | Integrator chooses the session stream using `marketStatus`                | No session switching; the stream publishes continuously                                                           |
+| Weekends and holidays | Market closed; prices resume at the next open                             | Continues publishing through weekends and holidays                                                                |
+| Price fields          | `mid`, `bid`, `ask` per session                                           | TWAP: single `price` (60-second window)Perpetual Markets: `mid`, `bid`, `ask` (fast) and `lastTradedPrice` (slow) |
 
 For field-level behavior by product, see the [24/7 US Equities User Guide](/data-streams/rwa-streams/24-7-us-equities).
 
@@ -9230,9 +9370,9 @@ For field-level behavior by product, see the [24/7 US Equities User Guide](/data
 > Both stream families are unaffected: 24/5 stream hours, names, stream IDs, and schemas are unchanged, and 24/7 streams keep
 > publishing continuously with unchanged off-hours pricing. Chainlink’s 24/5 and 24/7 US equity streams already provide
 > pricing beyond regular exchange hours, and the December 6 launch will not change their names, IDs, schemas, or Chainlink
-> session definitions. Data Streams users should continue using `marketStatus` to select the appropriate regular, extended,
-> or overnight stream. Chainlink’s overnight designation will continue to begin at 8:00 p.m. ET, including during the new
-> 8:00–9:00 p.m. pause.
+> session definitions. For 24/5 streams, continue using `marketStatus` to select the appropriate regular, extended, or overnight
+> stream; 24/7 streams remain a single stream per product. Chainlink’s overnight designation will continue to begin at
+> 8:00 p.m. ET, including during the new 8:00–9:00 p.m. pause.
 >
 > After launch, Chainlink will assess data from the newly participating exchanges and incorporate it into US equity
 > streams once it passes QA. Chainlink will give at least 10 days’ notice before changing its market hours definitions.
@@ -9243,7 +9383,7 @@ For field-level behavior by product, see the [24/7 US Equities User Guide](/data
 
 - **[24/5](/data-streams/rwa-streams/24-5-us-equities-user-guide#available-streams)** if you want session-level control and full control over how regular, extended, and overnight prices are combined.
 - **[24/7 for Perpetual Markets](/data-streams/rwa-streams/24-7-us-equities#24-7-for-perpetual-markets)** if you need a continuous fast price (`mid`, `bid`, `ask`) through weekends and holidays.
-- **[24/7 TWAP](/data-streams/rwa-streams/24-7-us-equities#24-7-twap)** if you need a single continuous TWAP price per asset.
+- **[24/7 TWAP](/data-streams/rwa-streams/24-7-us-equities#24-7-twap)** if you need a single continuous 60-second TWAP price per asset.
 - **[Indices](#indices)** if you need the level of a major US equity index during regular trading hours.
 
 For lending, use [24/7 Smoothed Tokenized Equity Feeds](/data-feeds/tokenized-equity-feeds/24-7), which publish the slow price onchain.

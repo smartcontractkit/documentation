@@ -2,24 +2,32 @@ import type { TwentyFourSevenCategory, TwentyFourSevenFilterValue } from "../typ
 
 /** RDD metadata fields used to classify the 24/7 stream family. */
 interface TwentyFourSevenMetadata {
+  contractType?: string
   docs?: { attributeType?: string; feedType?: string }
   feedType?: string
 }
 
 /**
- * Map a 24/7 stream to its product line using the RDD `docs.attributeType`.
+ * Map a 24/7 entry to its product line using RDD metadata.
  * The attribute types are the stable identifier; names and sub asset classes vary.
  *
  * - `247` / `247-TWAP` → 24/7 TWAP (Polymarket-style continuous TWAP)
- * - `247Perps`        → 24/7 for Perpetual Markets
- * - `247CustomPrice` / `247Smoothed` → 24/7 Smoothed
+ * - `247Perps` → 24/7 for Perpetual Markets
+ * - `247CustomPrice` on verifier streams → 24/7 for Perpetual Markets
+ * - `247CustomPrice` / `247Smoothed` on non-verifier feeds → 24/7 Smoothed Data Feeds
+ *
+ * `247CustomPrice` is shared by both products, so the contract type
+ * distinguishes Data Streams from the onchain Data Feeds product.
  */
 export function get247Category(metadata: TwentyFourSevenMetadata): TwentyFourSevenCategory | undefined {
   const attributeType = metadata.docs?.attributeType
   if (typeof attributeType !== "string") return undefined
 
-  if (/^247(customprice|smoothed)/i.test(attributeType)) return "smoothed"
   if (/^247perps/i.test(attributeType)) return "perps"
+  if (/^247customprice/i.test(attributeType)) {
+    return metadata.contractType === "verifier" ? "perps" : "smoothed"
+  }
+  if (/^247smoothed/i.test(attributeType)) return "smoothed"
   if (/^247/i.test(attributeType)) return "twap"
 
   return undefined
@@ -31,9 +39,9 @@ export function get247Category(metadata: TwentyFourSevenMetadata): TwentyFourSev
  * RDD `docs.attributeType` (`247`, `247Perps`, ...) or the `247Price` feed type
  * rather than a schema version.
  *
- * 24/7 Smoothed (`247CustomPrice` / `247Smoothed`) is a Data Feeds product, so it
- * is deliberately excluded from the streams family and does not appear on the RWA
- * streams page.
+ * 24/7 Smoothed (`247CustomPrice` / `247Smoothed` on non-verifier Data Feeds) is a
+ * Data Feeds product, so it is deliberately excluded from the streams family and
+ * does not appear on the RWA streams page.
  */
 export function is247Stream(metadata: TwentyFourSevenMetadata): boolean {
   const category = get247Category(metadata)

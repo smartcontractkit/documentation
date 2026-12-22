@@ -12,6 +12,7 @@ import type { AstroIntegration, RehypePlugins } from "astro"
 import { unified } from "@astrojs/markdown-remark"
 import yaml from "@rollup/plugin-yaml"
 import { fileURLToPath } from "node:url"
+import path from "node:path"
 import { siteRedirects } from "./src/config/redirects/redirects"
 import trailingSlashMiddleware from "./src/integrations/trailing-slash-middleware"
 import tailwindcss from "tailwindcss"
@@ -35,8 +36,20 @@ const redirectSources = new Set(Object.keys(siteRedirects))
 // Only the actual content pages (-go, -ts) are indexed
 const canonicalUrlsWithLanguageVariants = extractCanonicalUrlsWithLanguageVariants()
 
+const repoRoot = fileURLToPath(new URL(".", import.meta.url))
+
 // Preact files (`@jsxImportSource preact` pragma) and the barrels that only re-export them; everything else is React
-const preactModules = preactModulesMatcher(fileURLToPath(new URL(".", import.meta.url)))
+const preactModules = preactModulesMatcher(repoRoot)
+
+// Caches live in `.cache` (gitignored) instead of `node_modules` so checkouts that
+// share `node_modules` (git worktrees symlinked to the primary checkout) do not share
+// or clobber each other's optimized dependencies and build caches.
+const CACHE_DIR = "./.cache"
+
+// Generated directories and worktrees nested in this checkout. Vite matches these patterns
+// against absolute paths, so they are anchored to this checkout's root; `**/.worktrees/**`
+// would also ignore every file of a checkout that itself lives in `.worktrees/`.
+const watchIgnored = [".cache", ".astro", "dist", ".worktrees"].map((dir) => `${path.join(repoRoot, dir)}/**`)
 
 /** Dev-only gallery: injected only under `astro dev`, so builds never see it. */
 const devOnlyComponentGallery: AstroIntegration = {
@@ -53,6 +66,8 @@ const devOnlyComponentGallery: AstroIntegration = {
 // https://astro.build/config
 export default defineConfig({
   site: "https://docs.chain.link",
+  // Keep Astro's build cache next to Vite's, outside node_modules (see CACHE_DIR).
+  cacheDir: `${CACHE_DIR}/astro`,
   trailingSlash: "never",
   // Prefetch internal links so client-side navigations (ClientRouter) feel instant.
   // "hover" (not "viewport") avoids prefetching the hundreds of links in the docs sidebar at once.
@@ -95,7 +110,7 @@ export default defineConfig({
         const pathname = new URL(page).pathname
         const cleanPath = pathname.endsWith("/") && pathname !== "/" ? pathname.slice(0, -1) : pathname
 
-        // Sunset pages send noindex and have no Markdown variant, so they are not listed.
+        // Sunset pages send noindex, so they are not listed. Their Markdown variant is only a deprecation notice.
         if (!SUNSET_PAGES_STAY_IN_SITEMAP && isSunsetDocsPath(cleanPath)) {
           return false
         }
@@ -165,6 +180,12 @@ export default defineConfig({
   adapter: vercel(),
   vite: {
     plugins: [yaml()],
+    cacheDir: `${CACHE_DIR}/vite`,
+    server: {
+      watch: {
+        ignored: watchIgnored,
+      },
+    },
     define: {
       // Markdown can change when shared build inputs change, including snippets and network data.
       "import.meta.env.MARKDOWN_BUILD_DATE": JSON.stringify(new Date().toUTCString()),

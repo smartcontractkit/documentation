@@ -21,6 +21,22 @@ PRs are welcome! We try to keep a clean commit history, so we'll follow a standa
 - Make sure images are optimized and compressed
 - Keep images < 20kb whenever possible to keep the site fast and the repo small (try [trimage](https://trimage.org/))
 
+## Working in a git worktree
+
+Create worktrees anywhere you like, for example `../documentation-my-branch`:
+
+```shell
+git worktree add ../documentation-my-branch -b my-branch
+cd ../documentation-my-branch
+npm run dev
+```
+
+No extra setup step is needed. The `.husky/post-checkout` hook runs automatically after `git worktree add` and links the primary checkout's `node_modules` and `.env`/`.env.local` into the new worktree, so dependencies, environment files, and git hooks behave the same as in the primary checkout.
+
+- Run `npm install` in the primary checkout when dependencies change. If a worktree's branch changes them, run `npm install` in that worktree; npm replaces the linked `node_modules` with a separate install.
+- Each worktree keeps its own Vite/Astro caches in `.cache`. If port 4321 is taken, Astro chooses the next free port and prints the URL; pass `--port` (for example `npm run dev -- --port 4400`) to pin one.
+- Run `npm run worktree:list` to see every worktree and the dev server URL running in each.
+
 ## How to rebase a PR
 
 ```shell
