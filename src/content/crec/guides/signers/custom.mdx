@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Implement signer.Signer (and optionally signer.TypedDataSigner) to bridge Chainlink CRE Connect to any custody system: multisig service, in-house HSM, off-chain MPC, etc."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -30,7 +30,7 @@ type TypedDataSigner interface {
 
 Source: [`signer.go`](https://github.com/smartcontractkit/crec-sdk/blob/main/transact/signer/signer.go).
 
-`Sign` receives a 32-byte digest (the EIP-712 hash of the `Operation`) and must return a signature that recovers to the address you registered in `AllowedEcdsaSigners`.
+`Sign` receives a 32-byte digest (the EIP-712 hash of the `Operation`) and must return a signature that recovers to an address you registered in the wallet's `allowed_signers`.
 
 ## What "signature" means here
 
@@ -39,9 +39,9 @@ The CRE Connect Smart Account uses on-chain `ecrecover` to verify ECDSA signatur
 - **Length** must be exactly **65 bytes**: `r` (32) ∥ `s` (32) ∥ `v` (1).
 - `s` must be in the **lower half** of the secp256k1 curve order (BIP-62 / EIP-2). go-ethereum's `crypto.Sign` already enforces this.
 - `v` must be **27 or 28**, not `0`/`1`. If your custody system returns `0`/`1`, add 27 before returning.
-- The recovered address must be present in the wallet's `AllowedEcdsaSigners` list.
+- The recovered address must be present in the wallet's `allowed_signers` list.
 
-For RSA-backed wallets the Smart Account uses RSA verification instead: the signature shape differs (PKCS#1 v1.5 over the digest); see [HashiCorp Vault Signer](/crec/guides/signers/hashicorp-vault).
+For RSA-backed wallets the Smart Account uses RSA verification instead: hash the 32-byte input with SHA-256, then sign the result with PKCS#1 v1.5. The [local RSA signer](/crec/guides/signers/local#use-an-rsa-key) and the [HashiCorp Vault signer](/crec/guides/signers/hashicorp-vault) both produce this format.
 
 ## Minimal example: Multisig approval service
 
@@ -152,14 +152,17 @@ The CRE Connect SDK's `Transact.SignOperation` always calls `Sign(ctx, hash)` to
   determine which signatures it accepts; Platform roles do not replace that signer authorization.
 </RequiredRole>
 
-Whatever address your custody system signs as must appear in the wallet's `AllowedEcdsaSigners` (or `AllowedRsaSigners` for RSA). When you provision the wallet, derive the address up front:
+Whatever address your custody system signs as must appear in the wallet's `allowed_signers`. For an RSA wallet, register the public key instead. When you provision the wallet, derive the address up front:
 
 ```go
 addr := common.HexToAddress(myCustodySystem.GetSignerAddress())
 ecdsa := []string{addr.Hex()}
 client.Wallets.Create(ctx, wallets.CreateInput{
     // ...
-    AllowedEcdsaSigners: &ecdsa,
+    WalletType: apiClient.WalletTypeECDSA,
+    Configuration: apiClient.WalletConfiguration{
+        "allowed_signers": ecdsa,
+    },
 })
 ```
 
