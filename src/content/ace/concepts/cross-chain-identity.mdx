@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Learn about ACE Cross-Chain Identity: how the CCID system links wallet addresses across all EVM chains to a single identity, enabling universal credential verification."
   datePublished: "2026-03-31"
-  lastModified: "2026-07-17"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -27,7 +27,10 @@ Cross-Chain Identity solves this with a single framework: a universal identifier
 
 A **CCID** is a `bytes32` value that represents a single identity across all EVM blockchains. Each chain maintains a local mapping between wallet addresses and CCIDs through an IdentityRegistry. One CCID can be linked to multiple addresses, even across different chains.
 
-<ClickToZoom src="/images/ace/ccid-overview.png" />
+<ClickToZoom
+  src="/images/ace/ccid-overview.png"
+  alt="Diagram of one CCID across three chains. Two wallets on Ethereum, one wallet on Arbitrum, and one wallet on Base each have an entry in the IdentityRegistry of their chain. All three registries map these wallets to the same CCID, so they share one identity."
+/>
 
 This means a credential attached to a CCID (for example, a KYC verification) is valid for all of that user's addresses on all chains — without re-issuance.
 
@@ -110,7 +113,10 @@ There are two ways to use multiple sources, and they can be combined:
 
 A protocol might trust KYC credentials from Provider A and AML credentials from Provider B, each with their own registries. Each credential type points to the source that handles it.
 
-<ClickToZoom src="/images/ace/ccid-credential-sources.png" />
+<ClickToZoom
+  src="/images/ace/ccid-credential-sources.png"
+  alt="Diagram of an identity validator policy with two requirements that must both pass. The common.kyc requirement is checked in the Provider A source, and the common.aml requirement is checked in the Provider B source. Each source has its own IdentityRegistry and CredentialRegistry."
+/>
 
 ### Multiple sources for the same credential type
 
@@ -118,7 +124,12 @@ Applications can also register several sources for the **same** credential type 
 
 If only one successful validation is needed, any single trusted provider is sufficient. If two or more are required, the user must hold valid credentials from multiple independent providers. This is useful for higher-assurance scenarios where corroboration from several IDV providers is desired.
 
-<ClickToZoom src="/images/ace/ccid-multiple-sources-same-credential.png" />
+In this example, the requirement needs two valid credentials (`minValidations: 2`) from three trusted providers:
+
+<ClickToZoom
+  src="/images/ace/ccid-multiple-sources-same-credential.png"
+  alt="Diagram of a common.kyc requirement with minValidations set to 2 and three trusted providers, each with its own registries. The credentials from Provider A and Provider C are valid, and the one from Provider B is not. The requirement passes because two providers have a valid credential."
+/>
 
 For the full configuration details — including how to set the number of required validations per requirement — see the [CredentialRegistryIdentityValidatorPolicy reference](/ace/reference/policy-library/credential-registry-identity-validator-policy).
 
@@ -181,6 +192,11 @@ The Credential Issuer registers the user's identity onchain by calling `register
 
 The Credential Issuer registers the credential onchain by calling `registerCredential()` on the CredentialRegistry, linking the credential type, expiration, and optional data to the user's CCID.
 
+<ClickToZoom
+  src="/images/ace/ccid-credential-issuance.png"
+  alt="Sequence diagram of credential issuance. The end user requests verification from the Credential Issuer, which verifies the user offchain and keeps the documents offchain. The issuer creates the identity through the ACE Platform, which calls registerIdentity on the IdentityRegistry. The issuer then issues the credential through the ACE Platform, which calls registerCredential on the CredentialRegistry."
+/>
+
 ### 5. Runtime validation
 
 When the user calls a protected function on an application contract, the PolicyEngine executes the `CredentialRegistryIdentityValidatorPolicy`. This policy:
@@ -188,9 +204,12 @@ When the user calls a protected function on an application contract, the PolicyE
 1. Resolves the caller's address to a CCID via the IdentityRegistry.
 1. Checks whether the CCID holds the required credentials from trusted sources via the CredentialRegistry.
 1. Optionally validates credential data through a Credential Data Validator.
-1. Returns the result to the PolicyEngine, which allows or rejects the transaction.
+1. Returns Continue to the PolicyEngine if every requirement passes, or rejects the transaction.
 
-<ClickToZoom src="/images/ace/ccid-runtime-validation.png" />
+<ClickToZoom
+  src="/images/ace/ccid-runtime-validation.png"
+  alt="Sequence diagram of credential validation at runtime. Your contract asks the PolicyEngine to check the call, and the engine runs the identity validator policy with the account address. The policy gets the CCID from the IdentityRegistry, validates the credential in the CredentialRegistry, and optionally checks the credential data with a data validator. It then returns Continue or reverts, and the call proceeds or reverts."
+/>
 
 After initial issuance, the Credential Issuer is no longer involved in day-to-day validation. The onchain registries and policy handle everything at runtime.
 

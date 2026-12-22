@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Chainlink ACE (Automated Compliance Engine) provides programmable, cross-chain compliance for smart contracts and deployed tokens. Learn how ACE enables modular policy management, cross-chain identity verification, and continuous monitoring."
   datePublished: "2026-03-31"
-  lastModified: "2026-10-05"
+  lastModified: "2026-12-22"
 ---
 
 import { ClickToZoom } from "@components"
@@ -73,7 +73,7 @@ Preventive enforcement acts immediately but needs a contract that integrates wit
 - **Cross-chain identity** — Verify a user's identity once; the credential is valid across every EVM chain. No re-verification needed when users operate on a new network. Share registries across organizations through [access grants](/ace/concepts/key-terms#access-grant).
 - **Credential data validation** — Go beyond attestation-only checks. Attach Data Validators to inspect credential contents (for example, jurisdiction codes) and enforce granular, data-level rules.
 - **Privacy-preserving** — Sensitive user data stays offchain. Only verification results (credentials) are recorded onchain, typically as hashes or minimal references.
-- **Auditable and transparent** — Every policy evaluation is recorded onchain and queryable through the Reporting API, giving compliance teams a complete audit trail.
+- **Auditable and transparent** — The policy evaluations of every successful transaction are recorded onchain and queryable through the Reporting API, giving compliance teams an audit trail.
 - **Ready-to-use policy library** — Pre-built modules for common scenarios: allowlists, blocklists, volume limits, time restrictions, role-based access, Proof of Reserves minting caps, identity checks, and [grouped identity validation](/ace/reference/policy-library/grouped-identity-validator-policy).
 - **Offchain risk screening** — Screen transaction participants with TRM Wallet Screening through a managed CRE workflow, with permits delivered onchain. See [Off-Chain Policy Execution](/ace/concepts/off-chain-policies).
 - **Continuous monitoring** — Screen the addresses you choose with TRM on a schedule, and react to risk changes on deployed tokens by recording, flagging for review, or enforcing an onchain action. See [Active Monitoring](/ace/active-monitoring/overview).
@@ -85,6 +85,7 @@ Here's how ACE components work together. Imagine **Emma** (an institutional inve
 
 <ClickToZoom
   src="/images/ace/overview-example.png"
+  alt="Sequence diagram of a bond purchase. Emma sends an order for $50,000 of bonds to the DEX, which asks the PolicyEngine to check the transaction. The credential check confirms that Emma has KYC and accredited investor credentials, and the volume limit confirms that the trade is within the daily limit. No policy is left, so the PolicyEngine applies the default result, which is set to allow, and the DEX executes the trade and gives Emma the tokenized bonds."
   caption="Emma buys tokenized bonds: the PolicyEngine checks her credentials and volume limits before approving the trade."
 />
 
@@ -93,7 +94,7 @@ Here's how ACE components work together. Imagine **Emma** (an institutional inve
 1. **Transaction initiated** — Emma submits her buy order on the DEX. Before executing, the DEX's smart contract calls the **PolicyEngine** to validate the transaction.
 1. **Credential check executes** — The PolicyEngine runs the credential check, which uses the **Cross-Chain Identity** component to verify Emma has the required credentials (KYC verified, accredited investor). The same identity and credentials would be valid even if Emma were using a different wallet address on a different EVM chain.
 1. **Volume limit executes** — The engine runs the volume limit policy, which tracks Emma's trading volume over time and confirms the $50,000 trade is within her daily limit.
-1. **Transaction approved** — With all policies passing, the PolicyEngine allows the transaction to proceed. The DEX executes the trade and Emma receives her tokenized bonds.
+1. **Transaction approved** — Both policies pass, and the DEX set the [default result](/ace/concepts/policy-ordering#the-default-result) of its contract to allow, so the PolicyEngine allows the transaction to proceed. The DEX executes the trade and Emma receives her tokenized bonds.
 
 The power of this model is that if regulations change tomorrow, the DEX's owners could add a new policy (for example, a time-of-day restriction) without redeploying or altering the main DEX contract. If any policy check had failed, the PolicyEngine would have reverted the transaction, preventing a non-compliant trade.
 
