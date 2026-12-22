@@ -16,17 +16,18 @@ CRE Connect resources move through well-defined state machines. This page lists 
 
 `WatcherStatus`:
 
-| State       | Reachable via                                                                 | Notes                                               |
-| ----------- | ----------------------------------------------------------------------------- | --------------------------------------------------- |
-| `pending`   | `POST /channels/{id}/watchers` returns this immediately.                      | Backend is provisioning the watcher.                |
-| `active`    | Backend transition once provisioning completes.                               | Watcher is observing the chain.                     |
-| `failed`    | Backend transition.                                                           | Provisioning, runtime, or archive teardown failure. |
-| `archiving` | `PATCH /channels/{id}/watchers/{id}` with `status: archived` (returns `202`). | Async tear-down.                                    |
-| `archived`  | Backend transition once tear-down completes.                                  | Terminal.                                           |
+| State       | Reachable via                                                                 | Notes                                     |
+| ----------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| `pending`   | `POST /channels/{id}/watchers` returns this immediately.                      | Backend is provisioning the watcher.      |
+| `active`    | Backend transition once provisioning completes.                               | Watcher is observing the chain.           |
+| `failed`    | Backend transition.                                                           | Provisioning or archive teardown failure. |
+| `archiving` | `PATCH /channels/{id}/watchers/{id}` with `status: archived` (returns `202`). | Async tear-down.                          |
+| `archived`  | Backend transition once tear-down completes.                                  | Terminal.                                 |
 
-<ClickToZoom src="/images/crec/ref-watcher-lifecycle.png" />
-
-The API reports the `archive_failed` state in this diagram as `failed`.
+<ClickToZoom
+  src="/images/crec/ref-watcher-lifecycle.png"
+  alt="Watcher lifecycle. A new watcher is pending, then becomes active or failed. Archiving an active or failed watcher moves it to archiving, then to archived, or to failed if teardown fails. Only archived is terminal."
+/>
 
 Subscribe to `watcher.status` events to receive a transition payload (`WatcherStatusPayload`) for every move.
 
@@ -42,7 +43,10 @@ Subscribe to `watcher.status` events to receive a transition payload (`WatcherSt
 | `failed`    | Backend transition.                            | Deploy failure.                            |
 | `archived`  | `PATCH /wallets/{id}` with `status: archived`. | Wallet is hidden from default listings.    |
 
-<ClickToZoom src="/images/crec/ref-wallet-lifecycle.png" />
+<ClickToZoom
+  src="/images/crec/ref-wallet-lifecycle.png"
+  alt="Wallet lifecycle. A new wallet is pending, then deploying, then deployed. If the deployment fails, the wallet becomes failed. A deployed or failed wallet can be archived. Only archived is terminal."
+/>
 
 Subscribe to `wallet.status` events for a stream of wallet transitions (`WalletStatusPayload`).
 
@@ -71,9 +75,12 @@ Subscribe to `wallet.status` events for a stream of wallet transitions (`WalletS
 | `cancelled`         | `PATCH /channels/{id}/operations/{id}` (cancel).                       | Draft was cancelled before signing. Terminal.                                                                                                  |
 | `expired`           | Background scanner or inline during finalize.                          | Deadline elapsed before the operation was finalized or confirmed. Terminal.                                                                    |
 
-<ClickToZoom src="/images/crec/ref-operation-lifecycle.png" />
+<ClickToZoom
+  src="/images/crec/ref-operation-lifecycle.png"
+  alt="Operation lifecycle. A draft starts in pending_signature and can be finalized, cancelled, or expire. A signed operation moves through accepted, sending, sent, and broadcasting, then confirmed_latest, confirmed_safe, and confirmed. It can also end as reverted, failed, or expired."
+/>
 
-The diagram does not show `reverted`. Like `failed`, it is a terminal state that an operation can reach once CRE Connect starts to relay it.
+The diagram shows the full sequence. An operation can skip intermediate states, so do not wait for each one in turn.
 
 Subscribe to `operation.status` events to track every operation through to a terminal state (`OperationStatusPayload`). Terminal states are: `confirmed`, `reverted`, `failed`, `cancelled`, `expired`.
 
@@ -99,7 +106,10 @@ Subscribe to `operation.status` events to track every operation through to a ter
 | `failed`    | Backend transition.                         | DON returned an error, or dispatch failed permanently. Terminal. |
 | `expired`   | Backend transition.                         | TTL elapsed before a terminal callback arrived. Terminal.        |
 
-<ClickToZoom src="/images/crec/ref-query-lifecycle.png" />
+<ClickToZoom
+  src="/images/crec/ref-query-lifecycle.png"
+  alt="Query lifecycle. A query moves through accepted, sending, and sent, then ends as completed when the DON returns a result. It ends as failed when dispatch fails or the DON returns an error, and as expired when the time limit is reached."
+/>
 
 Subscribe to `query.status` events to track queries through to a terminal state. Terminal `completed` and `failed` events carry OCR proofs and can be verified with `events.Client.VerifyQueryStatus`. See [Chain Queries](/crec/concepts/queries).
 
