@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Step-by-step guide to executing DON-backed verifiable chain queries in CRE Connect: one-call helpers, manual lifecycle, block selection, idempotency, and result verification."
   datePublished: "2026-08-26"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -220,10 +220,12 @@ for i := range channelEvents {
 
 | Error                       | When                                                                |
 | --------------------------- | ------------------------------------------------------------------- |
-| `ErrChannelNotFound`        | The channel does not exist or was archived (404).                   |
+| `ErrChannelNotFound`        | The channel does not exist (404).                                   |
+| `ErrChannelArchived`        | The channel is archived, so it rejects new queries (400).           |
 | `ErrQueryNotFound`          | The query ID does not exist (404).                                  |
 | `ErrIdempotencyConflict`    | Same idempotency key with different parameters (409).               |
 | `ErrRateLimitExceeded`      | Query create quota or workflow admission rate limit exceeded (429). |
+| `apierror.ErrValidation`    | The API rejected the query as invalid (400).                        |
 | `ErrWaitQueryTimeout`       | `Wait` exceeded `maxWaitTime` before terminal status.               |
 | `ErrUnsupportedQueryKind`   | Query kind is not `evm_call`.                                       |
 | `ErrDecodeVerifiableResult` | Verifiable result could not be decoded.                             |
