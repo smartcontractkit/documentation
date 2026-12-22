@@ -5,12 +5,53 @@ date: Last Modified
 metadata:
   description: "Release notes and version history for Chainlink CRE Connect: SDK, REST API, and extensions."
   datePublished: "2026-05-01"
-  lastModified: "2026-09-01"
+  lastModified: "2026-12-22"
 ---
 
 import CrecCommon from "@features/crec/common/CrecCommon.astro"
 
 <CrecCommon callout="beta" />
+
+## 2026-11-19 — SDK v0.9.2 — Go 1.27.3 Requirement
+
+**Versions**
+
+- Go SDK: `github.com/smartcontractkit/crec-sdk` **v0.9.2**
+- REST API: **0.9.2** (`https://cre-connect.api.chain.link/v1`)
+
+**What's new**
+
+- **Go 1.27.3 or higher is required**: update the `go` directive in your `go.mod` before you upgrade. See [Prerequisites](/crec/getting-started/prerequisites#4-go-toolchain).
+- **Updated dependencies**: this release has no new endpoints, fields, or error codes compared with v0.9.0.
+
+## 2026-10-23 — SDK v0.9.0 — Reverted Operations, Permission Errors, Audit Fields
+
+**Versions**
+
+- Go SDK: `github.com/smartcontractkit/crec-sdk` **v0.9.0**
+- REST API: **0.9.0** (`https://cre-connect.api.chain.link/v1`)
+
+**What's new**
+
+- **`reverted` operation status**: a transaction that was executed on chain and reverted now ends in `reverted` instead of `failed`. `failed` covers every other permanent failure. If your code stops polling on `failed`, add `reverted`. See [Lifecycles](/crec/reference/lifecycles#operation-lifecycle).
+- **Transaction hash**: operations and `operation.status` events now include a `transaction_hash` field, so you can find the transaction in a block explorer. It is `null` until the transaction is broadcast. See [Event Payloads](/crec/reference/event-payloads#operationstatuspayload-operationstatus).
+- **Permission errors**: a call made with an API key that lacks the required permission returns `403` with the type `PERMISSION_DENIED`, exposed as `apierror.ErrPermissionDenied`. The OpenAPI specification lists the permissions each endpoint needs. See [Missing permissions](/crec/reference/error-handling#missing-permissions).
+- **Archived channel errors**: requests that an archived channel rejects return `400` with the code `CHANNEL_ARCHIVED`, exposed as `ErrChannelArchived`. See [Channels](/crec/concepts/channels#channel-lifecycle).
+- **Validation errors (behavior change)**: a `400` returned when you create an operation, query, or watcher, or finalize a draft, now matches `apierror.ErrValidation`. It no longer matches `ErrUnexpectedStatusCode`, unless the response has no readable error body. Update any code that checks for the previous error. See [Error Handling](/crec/reference/error-handling#apierror-shared-sentinels).
+- **Audit fields**: wallets, channels, watchers, operations, and queries now include `created_by` and `updated_by`. Wallets, channels, and watchers also include `updated_at`. See [Audit fields](/crec/reference/rest-api#audit-fields).
+
+## 2026-09-10 — SDK v0.8.1 — RSA Signing Fixes, Wallet Readiness Error
+
+**Versions**
+
+- Go SDK: `github.com/smartcontractkit/crec-sdk` **v0.8.1**
+
+**What's new**
+
+- **RSA signing with HashiCorp Vault**: for RSA keys, the Vault signer now produces PKCS#1 v1.5 signatures over a SHA-256 hash by default, the format that CRE Connect RSA wallets require. Use `vault.WithRSASignatureAlgorithm` and `vault.WithRSAPrehashed` if you sign for another verifier. The signature format for ECDSA keys does not change. See [HashiCorp Vault Signer](/crec/guides/signers/hashicorp-vault#rsa-signature-options).
+- **Vault policy**: for every key, RSA or ECDSA, the Vault signer now reads the key type before it signs, so your Vault token needs `read` on `transit/keys/<key>` in addition to `update` on `transit/sign/<key>`. See [Vault policy](/crec/guides/signers/hashicorp-vault#vault-policy).
+- **Local RSA signer**: `local.RSASigner` now hashes its input with SHA-256 before it signs, so its signatures are interchangeable with those of the Vault signer. See [Local Signer](/crec/guides/signers/local#use-an-rsa-key).
+- **Wallet readiness error**: an operation submitted before its wallet is deployed returns `409` with the code `WALLET_NOT_READY`, exposed as `apierror.ErrWalletNotReady`. See [Create and Manage Wallets](/crec/guides/wallets/create-and-manage#wait-until-the-wallet-is-deployed).
 
 ## 2026-09-01 — SDK v0.8.0 — DON Configuration, Structured Conflict Errors
 
