@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Understand how policy execution order works in Chainlink ACE: sequential evaluation, Allow vs Continue vs Reject results, reordering policies, and best practices for secure composition."
   datePublished: "2026-03-31"
-  lastModified: "2026-12-01"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -30,19 +30,28 @@ Consider three policies attached to a token's `transfer` function: a [Credential
 
 **Ordering A — BypassPolicy first:**
 
-<ClickToZoom src="/images/ace/policy-ordering-example1.png" />
+<ClickToZoom
+  src="/images/ace/policy-ordering-example1.png"
+  alt="Flowchart of ordering A. A transfer call first reaches the BypassPolicy, which allows an admin immediately and skips every other check. For any other address, the identity validator policy checks the KYC credential, then the MaxPolicy checks the amount, and either one can reject the transaction. If every policy returns Continue, the default result applies."
+/>
 
 **Ordering B — Restrictive checks first:**
 
-<ClickToZoom src="/images/ace/policy-ordering-example2.png" />
+<ClickToZoom
+  src="/images/ace/policy-ordering-example2.png"
+  alt="Flowchart of ordering B. A transfer call first reaches the identity validator policy, then the MaxPolicy, and either one can reject the transaction. The BypassPolicy runs last, so an admin is allowed only after both checks pass. For any other address, the default result applies."
+/>
 
 In **Ordering A**, an admin skips both the credential check and the transfer cap. In **Ordering B**, every address — including admins — must pass the credential and transfer-limit checks first. The BypassPolicy only applies after the critical checks have passed, so admins are still subject to the same compliance and risk controls as everyone else.
 
 ### How the engine evaluates a chain
 
-This sequence diagram shows the full evaluation flow when the PolicyEngine processes a chain of policies:
+This flowchart shows how the PolicyEngine evaluates a chain of policies:
 
-<ClickToZoom src="/images/ace/policy-ordering-policy-engine.png" />
+<ClickToZoom
+  src="/images/ace/policy-management-policy-chains.png"
+  alt="Flowchart of a policy chain. When a protected function is called, the PolicyEngine runs the next policy. If the policy rejects, the transaction reverts; if it returns Allowed, the transaction proceeds and the remaining policies are skipped. If it returns Continue, the engine runs the next policy, and when no policy is left, it applies the default result, which allows or rejects the transaction."
+/>
 
 ## The default result
 
