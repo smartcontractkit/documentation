@@ -1175,19 +1175,19 @@ This page covers trading schedules and `marketStatus` value mappings for each Ch
 
 ## Asset class overview
 
-| Asset class                                                                         | Weekly open                                      | Weekly close                                     | Daily breaks          | Bank holidays                                                                                  |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------------------------- |
-| [**Crypto**](#cryptocurrency)                                                       | 24/7/365                                         | —                                                | None                  | None                                                                                           |
-| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                    | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily     | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                  | **20:00 Sun**                                    | **20:00 Fri**                                    | None                  | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                          |
-| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                  | 24/7/365                                         | —                                                | None                  | Priced as off-hours (`marketStatus = 5`)                                                       |
-| [**APAC Equities**](#apac-equities)(indices & single-name stocks)                   | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange    | Consult each exchange's official holiday calendar                                              |
-| [**FX Majors**](#forex-precious-metals-and-commodities)(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                  | Jan 1, Dec 25                                                                                  |
-| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu   | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| [**Commodities**](#forex-precious-metals-and-commodities)(WTI Synthetic Spot)       | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu   | [NYMEX holiday calendar](https://www.cmegroup.com/tools-information/holiday-calendar/)         |
-| [**Futures (v14)**](#futures-v14)(US Oil, UK Oil, Natural Gas)                      | Per underlying market                            | Per underlying market                            | Scheduled daily break | Underlying market holidays                                                                     |
+| Asset class                                                                         | Weekly open                                      | Weekly close                                     | Daily breaks            | Bank holidays                                                                                 |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------- |
+| [**Crypto**](#cryptocurrency)                                                       | 24/7/365                                         | —                                                | None                    | None                                                                                          |
+| [**US Equities and ETFs**](#v11-standard-hours-feeds) (Standard)                    | **09:30 Mon**                                    | **16:00 Fri**                                    | 16:00–09:30 daily       | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/5 US Equities and ETFs**](#24-5-us-equities)                                  | **20:00 Sun**                                    | **20:00 Fri**                                    | None                    | [NYSE holiday calendar](https://www.nyse.com/markets/hours-calendars)                         |
+| [**24/7 US Equities and ETFs**](#24-7-us-equities)                                  | 24/7/365                                         | —                                                | None                    | Priced as off-hours (`marketStatus = 5`)                                                      |
+| [**APAC Equities**](#apac-equities)(single-name stocks & ETFs)                      | Varies by exchange ([see below](#apac-equities)) | Varies by exchange ([see below](#apac-equities)) | Varies by exchange      | Consult each exchange's official holiday calendar                                             |
+| [**Indices**](#indices)(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                               |
+| [**FX Majors**](#forex-precious-metals-and-commodities)(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                 |
+| [**Precious Metals Spot**](#forex-precious-metals-and-commodities)(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| [**Commodities Futures (v14)**](#futures-v14)(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                    |
 
-US Equities, FX Majors, Precious Metals Spot, and Commodities times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Futures schedules follow the underlying market. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot early closures](#precious-metals-early-closures).
+US Equities, FX Majors, Precious Metals Spot, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot holiday hours](#precious-metals-early-closures).
 
 ***
 
@@ -1299,9 +1299,27 @@ See the [APAC Equities](/data-streams/rwa-streams/apac-equities) page for covera
 
 ***
 
-## Forex, Precious Metals, and Commodities&#x20;
+## Indices&#x20;
 
-These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). All times are **ET (Eastern Time)** and follow US daylight saving time.
+Index streams use the [RWA Advanced (v11) schema](/data-streams/reference/report-schema-v11) with standard-hours mapping. There are no extended or overnight sessions, and each stream follows the holidays and early closes of its market.
+
+| Value | Status      | Description                                                                   |
+| ----- | ----------- | ----------------------------------------------------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined                                            |
+| `2`   | **Open**    | Market is open during a regular trading session                               |
+| `5`   | **Closed**  | Market is closed (outside trading hours, lunch breaks, weekends, or holidays) |
+
+| Stream             | Regular session (Mon–Fri, local time) | Time zone | Holiday calendar     |
+| ------------------ | ------------------------------------- | --------- | -------------------- |
+| US500, US100, US30 | 09:30–16:00                           | ET        | NYSE                 |
+| 225.JP             | 09:00–11:30 and 12:30–15:25           | JST       | Tokyo Stock Exchange |
+| KR200              | 09:00–15:20                           | KST       | Korea Exchange       |
+
+***
+
+## Forex and Precious Metals&#x20;
+
+These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). For US Oil, UK Oil, and Natural Gas, see [Commodities Futures (v14)](#futures-v14). All times are **ET (Eastern Time)** and follow US daylight saving time.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1309,25 +1327,36 @@ These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/r
 | `1`   | **Closed**  | Market is closed                   |
 | `2`   | **Open**    | Market is open                     |
 
-| Asset class                               | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                  |
-| ----------------------------------------- | ----------- | ------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
-| **FX Majors**(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                  |
-| **Precious Metals Spot**(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([early closures](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
-| **Commodities**(WTI Synthetic Spot)       | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | [NYMEX holiday calendar](https://www.cmegroup.com/tools-information/holiday-calendar/)         |
+| Asset class                               | Weekly open | Weekly close | Daily breaks        | Bank holidays                                                                                 |
+| ----------------------------------------- | ----------- | ------------ | ------------------- | --------------------------------------------------------------------------------------------- |
+| **FX Majors**(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                 |
+| **Precious Metals Spot**(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
 
-### Precious Metals Spot early closures&#x20;
+### Precious Metals Spot holiday hours&#x20;
 
-On major US holidays, Precious Metals Spot markets may close early instead of at the regular weekly close. Full-day closures apply on Jan 1, Good Friday, and Dec 25. Always use `marketStatus` in each report to determine whether the market is open.
+On major US holidays, Precious Metals Spot markets may close early. Full-day closures apply on Jan 1, Good Friday, and Dec 25. After the 2026 year-end holidays, markets reopen at 18:00 ET on Sun Dec 27 and Sun Jan 3. Always use `marketStatus` in each report to determine whether the market is open.
 
-| Date        | Holiday                        | Early close (ET) |
-| ----------- | ------------------------------ | ---------------- |
-| Jul 3, 2026 | US Independence Day (observed) | 13:00            |
+| Date         | Holiday                        | Close (ET)     |
+| ------------ | ------------------------------ | -------------- |
+| Jul 3, 2026  | US Independence Day (observed) | 13:00          |
+| Dec 24, 2026 | Christmas Eve                  | 13:00          |
+| Dec 25, 2026 | Christmas Day                  | Closed all day |
+| Dec 31, 2026 | New Year's Eve                 | 17:00          |
+| Jan 1, 2027  | New Year's Day                 | Closed all day |
 
 ***
 
-## Futures (v14)&#x20;
+## Commodities Futures (v14)&#x20;
 
-Futures streams follow the trading hours of the underlying contract, with a scheduled break each trading day. Holidays and early closes follow the underlying market's calendar.
+Futures streams follow the trading hours of the underlying contract, with a scheduled break each trading day. Holidays and early closes follow the underlying market's calendar. For the December 2026 and January 2027 holidays, see the [changelog](/changelog).
+
+All times are **ET (Eastern Time)** and follow US daylight saving time.
+
+| Feed        | Weekly open | Weekly close | Daily break (Mon–Thu) | Holiday calendar   |
+| ----------- | ----------- | ------------ | --------------------- | ------------------ |
+| US Oil      | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           | NYMEX              |
+| Natural Gas | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           | NYMEX              |
+| UK Oil      | 18:00 Sun   | 18:00 Fri    | 18:00–20:00           | ICE Futures Europe |
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1347,7 +1376,7 @@ A compact lookup by schema and feed type. Using the wrong mapping for your feed 
 
 ### RWA Standard (v8)&#x20;
 
-Used by Forex, precious metals, and commodity streams.
+Used by Forex and precious metals streams.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1357,7 +1386,7 @@ Used by Forex, precious metals, and commodity streams.
 
 ### RWA Advanced (v11) — Standard-hours feeds&#x20;
 
-Used by APAC Equities and US Equities feeds without 24/5 extended hours.
+Used by APAC Equities, Indices, and US Equities feeds without 24/5 extended hours.
 
 | Value | Status      | Used?  | Description                                                                                     |
 | ----- | ----------- | ------ | ----------------------------------------------------------------------------------------------- |
@@ -7030,25 +7059,25 @@ Chainlink Data Streams that use the Futures (v14) schema adhere to the structure
 
 ## Schema Fields
 
-| Field                          | Type      | Description                                                                                                                               |
-| ------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `feedId`                       | `bytes32` | Unique identifier for the Data Streams feed                                                                                               |
-| `validFromTimestamp`           | `uint32`  | Earliest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)             |
-| `observationsTimestamp`        | `uint32`  | Latest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)               |
-| `nativeFee`                    | `uint192` | Legacy onchain verification fee field                                                                                                     |
-| `linkFee`                      | `uint192` | Legacy onchain verification fee field; not used for subscription billing                                                                  |
-| `expiresAt`                    | `uint32`  | Expiration date of the report (seconds)                                                                                                   |
-| `midPrice`                     | `int192`  | DON consensus mid price                                                                                                                   |
-| `bidPrice`                     | `int192`  | DON consensus bid price                                                                                                                   |
-| `askPrice`                     | `int192`  | DON consensus ask price                                                                                                                   |
-| `expiryTime`                   | `uint64`  | Contract expiration time (Unix seconds)                                                                                                   |
-| `firstDayOfNotice`             | `uint64`  | First day of notice for the tracked contract (Unix seconds)                                                                               |
-| `lastSeenTimestampNs`          | `uint64`  | Timestamp of the last update received from the data provider (nanoseconds)                                                                |
-| `marketStatus`                 | `uint32`  | Market status. Mapping varies by feed; see schema docs. — [Status values](/data-streams/reference/report-schema-v14#market-status-values) |
-| `contractMonth`                | `uint32`  | Contract month, from 1 (Jan) to 12 (Dec)                                                                                                  |
-| `goldmanRollPrice`             | `int192`  | Goldman Roll price (GSCI methodology; 20% shifted per business day over days 5–9)                                                         |
-| `currentBusinessDay`           | `uint32`  | Current business day of the month, used to determine the Goldman Roll window                                                              |
-| `interpolatedGoldmanRollPrice` | `int192`  | Interpolated Goldman Roll price: the 20% daily shift to the next contract, smoothed over each business day in the 5–9 window              |
+| Field                          | Type      | Description                                                                                                                        |
+| ------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `feedId`                       | `bytes32` | Unique identifier for the Data Streams feed                                                                                        |
+| `validFromTimestamp`           | `uint32`  | Earliest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)      |
+| `observationsTimestamp`        | `uint32`  | Latest timestamp when the price is valid (seconds) — [How report timestamps work](/data-streams/how-report-timestamps-work)        |
+| `nativeFee`                    | `uint192` | Legacy onchain verification fee field                                                                                              |
+| `linkFee`                      | `uint192` | Legacy onchain verification fee field; not used for subscription billing                                                           |
+| `expiresAt`                    | `uint32`  | Expiration date of the report (seconds)                                                                                            |
+| `midPrice`                     | `int192`  | DON consensus mid price                                                                                                            |
+| `bidPrice`                     | `int192`  | DON consensus bid price                                                                                                            |
+| `askPrice`                     | `int192`  | DON consensus ask price                                                                                                            |
+| `expiryTime`                   | `uint64`  | Contract expiration time (Unix seconds)                                                                                            |
+| `firstDayOfNotice`             | `uint64`  | First day of notice for the tracked contract (Unix seconds)                                                                        |
+| `lastSeenTimestampNs`          | `uint64`  | Timestamp of the last update received from the data provider (nanoseconds)                                                         |
+| `marketStatus`                 | `uint32`  | Market status: 0 (Unknown), 1 (Closed), 2 (Open) — [Status values](/data-streams/reference/report-schema-v14#market-status-values) |
+| `contractMonth`                | `uint32`  | Contract month, from 1 (Jan) to 12 (Dec)                                                                                           |
+| `goldmanRollPrice`             | `int192`  | Goldman Roll price (GSCI methodology; 20% shifted per business day over days 5–9)                                                  |
+| `currentBusinessDay`           | `uint32`  | Current business day of the month, used to determine the Goldman Roll window                                                       |
+| `interpolatedGoldmanRollPrice` | `int192`  | Interpolated Goldman Roll price: the 20% daily shift to the next contract, smoothed over each business day in the 5–9 window       |
 
 ### Market Status Values
 
@@ -7059,6 +7088,20 @@ Chainlink Data Streams that use the Futures (v14) schema adhere to the structure
 > when data was last recorded, not whether the market is currently active.
 
 Each feed's `marketStatus` field reflects the current market status for that instrument. Futures streams follow the trading hours of the underlying market, with a scheduled break each trading day. Use `marketStatus` in each report rather than an expected session schedule.
+
+| Value | Status      | Description                        |
+| ----- | ----------- | ---------------------------------- |
+| `0`   | **Unknown** | Market status cannot be determined |
+| `1`   | **Closed**  | Market is closed                   |
+| `2`   | **Open**    | Market is open                     |
+
+Regular session hours, in **ET (Eastern Time)**:
+
+| Feed        | Weekly open | Weekly close | Daily break (Mon–Thu) |
+| ----------- | ----------- | ------------ | --------------------- |
+| US Oil      | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           |
+| Natural Gas | 18:00 Sun   | 17:00 Fri    | 17:00–18:00           |
+| UK Oil      | 18:00 Sun   | 18:00 Fri    | 18:00–20:00           |
 
 For full trading schedules and `marketStatus` mappings, see [Market Hours](/data-streams/market-hours) and the [Futures](/data-streams/rwa-streams/futures) reference.
 

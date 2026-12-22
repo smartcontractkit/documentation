@@ -287,7 +287,7 @@ export const REPORT_SCHEMA_DEFINITIONS: Record<string, SchemaDefinition> = {
       {
         field: "marketStatus",
         type: "uint32",
-        description: "Market status. Mapping varies by feed; see schema docs.",
+        description: "Market status: 0 (Unknown), 1 (Closed), 2 (Open)",
         link: { label: "Status values", href: "/data-streams/reference/report-schema-v14#market-status-values" },
       },
       {
