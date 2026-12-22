@@ -2110,13 +2110,14 @@ The diagram below shows the shared components:
 - **Operations**: your app submits an EIP-712-signed Operation, and the DON broadcasts the resulting transaction through your Smart Account.
 - **Queries**: your app submits a read-only EVM call, and the DON returns a signed query result.
 
-![Image](/images/crec/architecture/architecture-component-overview.png)
+![CRE Connect components. Your app calls the Go SDK, which calls the REST API over HTTPS. CRE workflows on the Chainlink DON read logs from watched contracts, send transactions to your Smart Account, and make read-only calls to queried contracts. Signed events and results return through the API.](/images/crec/architecture/architecture-component-overview.png)
 
 How to read it:
 
 - The top layers, **App**, **SDK**, and **REST API**, are the same for every interaction.
 - **Your Smart Account** is the on-chain account that executes Operations.
 - **Watched contracts** are contracts you point a [Watcher](/crec/concepts/watchers) at. They can be your contracts, partner contracts, or public protocol contracts.
+- **Queried contracts** are contracts you read with a [Chain Query](/crec/concepts/queries). A query does not change their state.
 - **CRE workflows** run inside the Chainlink Runtime Environment. CRE Connect manages them for you.
 
 ## The Go SDK (`crec-sdk`)
@@ -2336,9 +2337,7 @@ The SDK validates that every requested event name exists in the ABI and that eve
 
 Watchers are stateful resources. The `WatcherStatus` enum has these values:
 
-![Image](/images/crec/architecture/architecture-watcher-lifecycle.png)
-
-The API reports the `archive_failed` state in this diagram as `failed`.
+![Watcher lifecycle. A new watcher is pending, then becomes active or failed. Archiving an active or failed watcher moves it to archiving, then to archived, or to failed if teardown fails. Only archived is terminal.](/images/crec/ref-watcher-lifecycle.png)
 
 | Status      | Meaning                                                                 | What you can do                                                                       |
 | ----------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -2745,7 +2744,7 @@ The signer set is fixed once the Wallet is created. There is currently no SDK me
 
 A Wallet is provisioned asynchronously: the SDK returns immediately and the on-chain Smart Account is deployed in the background.
 
-![Image](/images/crec/concepts/smart-account-lifecycle.png)
+![Wallet lifecycle. A new wallet is pending, then deploying, then deployed. If the deployment fails, the wallet becomes failed. A deployed or failed wallet can be archived. Only archived is terminal.](/images/crec/ref-wallet-lifecycle.png)
 
 | Status      | Meaning                                                                                                           |
 | ----------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -2825,7 +2824,7 @@ Each `Transaction` is just `(to, value, data)`, exactly what you would pass to `
 
 ## End-to-end flow
 
-![Image](/images/crec/concepts/operations.png)
+![Operation flow. Your app calls the SDK, which builds and signs the operation and posts it to the CRE Connect API. The Chainlink DON sends the transaction to the Smart Account, which verifies the signature and runs all transactions. Your app then polls for operation.status events.](/images/crec/concepts/operations.png)
 
 ## Signing
 
@@ -3117,7 +3116,7 @@ The SDK builds this digest with `go-ethereum`'s `apitypes.TypedDataAndHash`, so 
 
 ## Hashing pipeline (in code)
 
-![Image](/images/crec/concepts/eip712-hashing-pipeline.png)
+![EIP-712 hashing. HashOperation gets the EVM chain ID from the chain selector, builds the typed data from the operation, and hashes it into a 32-byte digest that is ready to sign.](/images/crec/concepts/eip712-hashing-pipeline.png)
 
 Most application code does not call the `Handler` directly. Use the high-level entry points on the unified client:
 
@@ -3212,7 +3211,7 @@ From your application's perspective, executing an Operation is a single SDK call
 
 ## End-to-end flow
 
-![Image](/images/crec/concepts/account-abstraction-flow.png)
+![Account abstraction flow. Your app signs the operation without gas and sends it to the CRE Connect API, which forwards it to the Chainlink DON. The DON writer account signs the transaction and pays the gas. The Smart Account checks that your signer is allowed, then runs all transactions.](/images/crec/concepts/account-abstraction-flow.png)
 
 Gas is paid by the DON's writer, not by your application's signer. The signer's only role is producing the EIP-712 signature.
 
@@ -3425,7 +3424,7 @@ An extension is, at its heart, a vendored copy of "everything you would have wri
 
 Every CREC extension exposes the same shape:
 
-![Image](/images/crec/concepts/extensions-anatomy.png)
+![Extension anatomy. An extension module contains the operations package, the watcher/bundle package, the events package, and the DecodeFromEvent function.](/images/crec/concepts/extensions-anatomy.png)
 
 ### `operations.Extension`
 
@@ -3966,9 +3965,7 @@ Once a watcher is created (see [Create with Service](/crec/guides/watchers/creat
 
 A watcher moves through these states:
 
-![Image](/images/crec/wacher-status-reference.png)
-
-The API reports the `archive_failed` state in this diagram as `failed`.
+![Watcher lifecycle. A new watcher is pending, then becomes active or failed. Archiving an active or failed watcher moves it to archiving, then to archived, or to failed if teardown fails. Only archived is terminal.](/images/crec/ref-watcher-lifecycle.png)
 
 The statuses are `pending`, `active`, `archiving`, `archived`, and `failed`, both on the watcher and in `watcher.status` events. `failed` covers a failed deployment and a failed archive; read `status_reason` on the event to tell them apart.
 
@@ -9188,17 +9185,15 @@ CRE Connect resources move through well-defined state machines. This page lists 
 
 `WatcherStatus`:
 
-| State       | Reachable via                                                                 | Notes                                               |
-| ----------- | ----------------------------------------------------------------------------- | --------------------------------------------------- |
-| `pending`   | `POST /channels/{id}/watchers` returns this immediately.                      | Backend is provisioning the watcher.                |
-| `active`    | Backend transition once provisioning completes.                               | Watcher is observing the chain.                     |
-| `failed`    | Backend transition.                                                           | Provisioning, runtime, or archive teardown failure. |
-| `archiving` | `PATCH /channels/{id}/watchers/{id}` with `status: archived` (returns `202`). | Async tear-down.                                    |
-| `archived`  | Backend transition once tear-down completes.                                  | Terminal.                                           |
+| State       | Reachable via                                                                 | Notes                                     |
+| ----------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| `pending`   | `POST /channels/{id}/watchers` returns this immediately.                      | Backend is provisioning the watcher.      |
+| `active`    | Backend transition once provisioning completes.                               | Watcher is observing the chain.           |
+| `failed`    | Backend transition.                                                           | Provisioning or archive teardown failure. |
+| `archiving` | `PATCH /channels/{id}/watchers/{id}` with `status: archived` (returns `202`). | Async tear-down.                          |
+| `archived`  | Backend transition once tear-down completes.                                  | Terminal.                                 |
 
-![Image](/images/crec/ref-watcher-lifecycle.png)
-
-The API reports the `archive_failed` state in this diagram as `failed`.
+![Watcher lifecycle. A new watcher is pending, then becomes active or failed. Archiving an active or failed watcher moves it to archiving, then to archived, or to failed if teardown fails. Only archived is terminal.](/images/crec/ref-watcher-lifecycle.png)
 
 Subscribe to `watcher.status` events to receive a transition payload (`WatcherStatusPayload`) for every move.
 
@@ -9214,7 +9209,7 @@ Subscribe to `watcher.status` events to receive a transition payload (`WatcherSt
 | `failed`    | Backend transition.                            | Deploy failure.                            |
 | `archived`  | `PATCH /wallets/{id}` with `status: archived`. | Wallet is hidden from default listings.    |
 
-![Image](/images/crec/ref-wallet-lifecycle.png)
+![Wallet lifecycle. A new wallet is pending, then deploying, then deployed. If the deployment fails, the wallet becomes failed. A deployed or failed wallet can be archived. Only archived is terminal.](/images/crec/ref-wallet-lifecycle.png)
 
 Subscribe to `wallet.status` events for a stream of wallet transitions (`WalletStatusPayload`).
 
@@ -9243,9 +9238,9 @@ Subscribe to `wallet.status` events for a stream of wallet transitions (`WalletS
 | `cancelled`         | `PATCH /channels/{id}/operations/{id}` (cancel).                       | Draft was cancelled before signing. Terminal.                                                                                                  |
 | `expired`           | Background scanner or inline during finalize.                          | Deadline elapsed before the operation was finalized or confirmed. Terminal.                                                                    |
 
-![Image](/images/crec/ref-operation-lifecycle.png)
+![Operation lifecycle. A draft starts in pending_signature and can be finalized, cancelled, or expire. A signed operation moves through accepted, sending, sent, and broadcasting, then confirmed_latest, confirmed_safe, and confirmed. It can also end as reverted, failed, or expired.](/images/crec/ref-operation-lifecycle.png)
 
-The diagram does not show `reverted`. Like `failed`, it is a terminal state that an operation can reach once CRE Connect starts to relay it.
+The diagram shows the full sequence. An operation can skip intermediate states, so do not wait for each one in turn.
 
 Subscribe to `operation.status` events to track every operation through to a terminal state (`OperationStatusPayload`). Terminal states are: `confirmed`, `reverted`, `failed`, `cancelled`, `expired`.
 
@@ -9271,7 +9266,7 @@ Subscribe to `operation.status` events to track every operation through to a ter
 | `failed`    | Backend transition.                         | DON returned an error, or dispatch failed permanently. Terminal. |
 | `expired`   | Backend transition.                         | TTL elapsed before a terminal callback arrived. Terminal.        |
 
-![Image](/images/crec/ref-query-lifecycle.png)
+![Query lifecycle. A query moves through accepted, sending, and sent, then ends as completed when the DON returns a result. It ends as failed when dispatch fails or the DON returns an error, and as expired when the time limit is reached.](/images/crec/ref-query-lifecycle.png)
 
 Subscribe to `query.status` events to track queries through to a terminal state. Terminal `completed` and `failed` events carry OCR proofs and can be verified with `events.Client.VerifyQueryStatus`. See [Chain Queries](/crec/concepts/queries).
 
