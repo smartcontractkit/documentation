@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Understand how Chainlink ACE handles transaction signing and contract ownership: delegated signing and self-signing models, CRE Connect Wallet, and how to choose."
   datePublished: "2026-03-31"
-  lastModified: "2026-10-05"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -29,7 +29,7 @@ In the delegated model, ACE uses a **delegated trust** approach centered around 
 
 ### How it works
 
-When your organization onboards onto ACE, the system deploys a CRE Connect Wallet for you on every network you require.
+You create a CRE Connect Wallet on each network where you want to use ACE, and ACE deploys it onchain for you.
 
 Here is the key principle:
 
@@ -38,6 +38,12 @@ Here is the key principle:
 - **Chainlink is registered as an authorized operator** on your CRE Connect Wallet — allowed to execute operations, but nothing more.
 
 This means you indirectly own every contract that ACE deploys for your organization, through the CRE Connect Wallet.
+
+<ClickToZoom
+  src="/images/ace/signing-ownership-model.png"
+  alt="Diagram of the ownership model. Your wallet, whose key stays with you, owns the CRE Connect Wallet, and the CRE Connect Wallet owns your PolicyEngines, policies, and registries. One signer is authorized to sign operations for the CRE Connect Wallet: a key held by Chainlink with delegated signing, or your own signer with self-signing."
+  caption="Ownership and signing: the same ownership chain applies to both signing models. Only the authorized signer changes."
+/>
 
 ### Permissions
 
@@ -53,27 +59,22 @@ Chainlink can only execute operations (deploy contracts, configure policies, reg
 
 ### What happens during setup
 
-When your organization is onboarded onto ACE:
-
-1. You provide your wallet address to the ACE platform.
 1. Chainlink creates an internal signing key dedicated to your organization. This key is managed entirely by Chainlink — you never see or interact with it.
-1. ACE deploys a CRE Connect Wallet onchain, sets your wallet as its owner, and registers Chainlink's signing key as an authorized operator — all in a single deployment step.
-1. ACE deploys all application contracts (policy engines, registries, etc.) and assigns ownership to your CRE Connect Wallet.
+1. You [create a CRE Connect Wallet](/ace/getting-started/account-setup#4-set-up-cre-connect-wallets) on each network you need, from the Platform UI or the Coordinator API, and provide the address of the wallet that will own it.
+1. ACE deploys the CRE Connect Wallet onchain, sets your wallet as its owner, and registers Chainlink's signing key as an authorized operator.
+
+You then create your policy engines, policies, and registries when you need them. ACE deploys each one through your CRE Connect Wallet, which owns it.
 
 Once setup is complete, the permission boundaries described above take effect: only you can change ownership or manage authorized signers. Chainlink can only execute operations.
-
-<ClickToZoom
-  src="/images/ace/signing-model-sva-setup.png"
-  caption="Delegated signing: how ACE sets up your CRE Connect Wallet and deploys contracts on your behalf."
-/>
 
 ### What happens during operations
 
 When you trigger an action — whether from the ACE platform UI or the API:
 
 1. You perform an action (e.g., "deploy a new policy instance on Ethereum").
-1. ACE prepares the corresponding blockchain transaction and signs it using Chainlink's internal signing key for your organization.
-1. ACE sends the signed transaction to your CRE Connect Wallet.
+1. ACE prepares the corresponding operation and signs it using Chainlink's internal signing key for your organization.
+1. ACE sends the signed operation to CRE Connect.
+1. CRE Connect sends the transaction to your CRE Connect Wallet.
 1. The CRE Connect Wallet verifies that the signer is in its list of authorized operators.
 1. If authorized, the CRE Connect Wallet executes the operation on the target contract.
 
@@ -81,6 +82,7 @@ During day-to-day operations, you never interact with a blockchain wallet or sig
 
 <ClickToZoom
   src="/images/ace/signing-model-sva-operations.png"
+  alt="Sequence diagram of delegated signing. Your organization triggers an action in the UI or the API. The ACE Platform prepares the operation, signs it with Chainlink's key, and sends it to CRE Connect, which sends the transaction to your CRE Connect Wallet. The wallet checks that the signer is authorized, then executes the operation on the target contract."
   caption="Delegated signing: how ACE signs and executes operations through your CRE Connect Wallet."
 />
 
@@ -107,11 +109,20 @@ The ownership model is the same as delegated signing: your wallet owns the CRE C
 When you trigger an action — whether from the ACE Platform UI or the API:
 
 1. You perform an action (e.g., "deploy a new policy instance on Ethereum").
-1. ACE prepares the corresponding blockchain transaction and creates an **unsigned draft operation** with status `pending_signature`.
-1. You poll for pending operations using the [CRE Connect SDK](https://github.com/smartcontractkit/crec-sdk) and retrieve the draft.
+1. ACE prepares the corresponding operation and sends it to CRE Connect as an **unsigned draft operation**.
+1. You poll for pending operations using the [CRE Connect SDK](https://github.com/smartcontractkit/crec-sdk).
+1. CRE Connect returns the draft, with status `pending_signature`.
 1. You sign the operation using your own key (EIP-712 typed data signing).
 1. You submit the signed operation back through the CRE Connect SDK.
-1. The CRE Connect Wallet verifies your signature and executes the operation onchain.
+1. CRE Connect sends the transaction to your CRE Connect Wallet.
+1. The CRE Connect Wallet verifies that your signer is authorized.
+1. If authorized, the CRE Connect Wallet executes the operation on the target contract.
+
+<ClickToZoom
+  src="/images/ace/signing-model-self-signing.png"
+  alt="Sequence diagram of self-signing. Your organization triggers an action in the UI or the API, and the ACE Platform sends an unsigned draft operation to CRE Connect. With the SDK, your organization lists pending operations, gets the draft with the status pending_signature, signs it with its own key, and submits the signature. CRE Connect sends the transaction to your CRE Connect Wallet, which checks that the signer is authorized and executes the operation on the target contract."
+  caption="Self-signing: you sign each operation with your own key before the CRE Connect Wallet executes it."
+/>
 
 ### Polling and signing with the CRE Connect SDK
 

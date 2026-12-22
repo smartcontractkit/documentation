@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Understand the Chainlink ACE system architecture: onchain contracts, the ACE Platform, and how the Policy Manager, Identity Manager, Reporting Manager, and Chainlink infrastructure work together to power automated compliance."
   datePublished: "2026-03-31"
-  lastModified: "2026-10-05"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -30,6 +30,7 @@ The following diagram shows the complete ACE architecture, from the ACE Platform
 
 <ClickToZoom
   src="/images/ace/architecture-system-overview.png"
+  alt="Diagram of the ACE architecture. Your team or application uses the Platform UI, the Coordinator API, and the Reporting API. The Coordinator API sends operations to CRE Connect, which sends transactions to your CRE Connect Wallet; the wallet deploys and configures the ACE contracts, and runs Active Monitoring actions on your contracts. Your contracts call the ACE contracts for policy checks, and Chainlink indexes the events of the ACE contracts for the Reporting API."
   caption="ACE system architecture: the ACE Platform manages resources via CRE Connect (write path) and queries indexed onchain events via the Reporting API (read path)."
 />
 
@@ -134,10 +135,11 @@ Active Monitoring uses the same write path for the operations it creates. It als
 
 ### How ACE observes onchain activity (read path)
 
-When a policy runs onchain, the PolicyEngine emits a `PolicyRunComplete` event. Chainlink's indexing infrastructure continuously monitors these events across all managed PolicyEngines and indexes the data. The **Reporting API** then serves this indexed data, giving you a queryable view of all policy run activity.
+When the policies allow a call and the transaction succeeds, the PolicyEngine emits a `PolicyRunComplete` event. A rejected call reverts, so it leaves no event. Chainlink's indexing infrastructure continuously monitors these events across all managed PolicyEngines and indexes the data. The **Reporting API** then serves this indexed data, giving you a queryable view of all policy run activity.
 
 <ClickToZoom
   src="/images/ace/architecture-onchain-activity.png"
+  alt="Sequence diagram of the read path. Your contract asks the PolicyEngine to check a call, and when the policies allow it, the engine emits a PolicyRunComplete event that Chainlink indexes. A rejected call has no event. Your application queries policy runs in the Reporting API, which returns the details from the indexed events."
   caption="Read path: onchain events are monitored and indexed by Chainlink's infrastructure, then served through the Reporting API."
 />
 
