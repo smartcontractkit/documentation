@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Create, view, and manage identity and credential registries in Chainlink ACE using the Platform UI or the Coordinator API."
   datePublished: "2026-04-06"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -198,7 +198,7 @@ Because CCIDs are chain-agnostic identifiers, a credential issued on one chain's
 
 ## Update a registry
 
-You can update a registry's name, description, and add new sub-registries. Updates are **additive** — you can add new identity or credential sub-registries to additional chains, but you cannot remove existing sub-registry pairs.
+You can update a registry's name, description, and add new sub-registries. Updates are **additive**: you can add new identity or credential sub-registries to additional chains, but you cannot remove or change existing sub-registry pairs.
 
 <MethodTabs>
   <Fragment slot="ui">
@@ -219,15 +219,21 @@ You can update a registry's name, description, and add new sub-registries. Updat
         "name": "Updated Registry Name",
         "description": "Updated description with expanded chain coverage",
         "identity_registries": [
+          { "name": "Identity Registry - Sepolia", "description": "Identity registry on Ethereum Sepolia", "chain_selector": "16015286601757825753" },
+          { "name": "Identity Registry - Arbitrum", "description": "Identity registry on Arbitrum Sepolia", "chain_selector": "3478487238524512106" },
           { "name": "Identity Registry - Base", "description": "Identity registry on Base Sepolia", "chain_selector": "10344971235874465080" }
         ],
         "credential_registries": [
+          { "name": "Credential Registry - Sepolia", "description": "Credential registry on Ethereum Sepolia", "chain_selector": "16015286601757825753" },
+          { "name": "Credential Registry - Arbitrum", "description": "Credential registry on Arbitrum Sepolia", "chain_selector": "3478487238524512106" },
           { "name": "Credential Registry - Base", "description": "Credential registry on Base Sepolia", "chain_selector": "10344971235874465080" }
         ]
       }'
     ```
 
-    This example adds sub-registries on Base Sepolia to an existing registry. The existing sub-registries on other chains are unaffected.
+    This example adds sub-registries on Base Sepolia to the registry created above, which already has sub-registries on Ethereum Sepolia and Arbitrum Sepolia.
+
+    List every existing sub-registry in the request, with the same `chain_selector`, in addition to the new ones, even when you only change the name or description. Existing sub-registries are matched by `chain_selector`. The request is rejected with `400 Bad Request` if it omits an existing sub-registry, or if it gives an existing sub-registry a different `address`.
 
   </Fragment>
 </MethodTabs>
