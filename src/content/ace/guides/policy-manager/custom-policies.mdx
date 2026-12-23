@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Write, deploy, and register your own ACE policy contract, then use it like any pre-built policy: the IPolicy contract, the config schema, registering an implementation, and creating instances."
   datePublished: "2026-07-17"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-21"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -194,6 +194,16 @@ Each property is a configurable field of your policy. Its `metadata.on_chain_ope
 - `replace` — for scalar fields (set a single value), pointing at a setter like `setMax`.
 
 Each operation carries the `function_abi` of the setter to call. **Those setters must be authorized by your contract's `authorizeConfigSelector`** — otherwise the PolicyEngine cannot call them and configuration changes will fail.
+
+Each `function_abi` must stay within these limits, or the registration is rejected with `400 Bad Request`:
+
+| Limit                                                                                                 | Maximum        |
+| ----------------------------------------------------------------------------------------------------- | -------------- |
+| Entries in `inputs`, `outputs`, or a tuple's `components`                                             | 32             |
+| Parameters in one function ABI: `inputs` and `outputs` together, tuple fields included                | 256            |
+| Length of a parameter `type`                                                                          | 128 characters |
+| Array dimensions in a parameter `type`                                                                | 8              |
+| Nesting depth, counting `inputs` or `outputs` as level 1 and each `components` list as one more level | 4              |
 
 ### `policy_run_parameters` — what the policy consumes
 
