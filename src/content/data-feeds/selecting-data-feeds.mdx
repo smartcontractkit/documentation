@@ -106,6 +106,25 @@ Custom Feeds have the following categories and compositions:
 
 If you plan on using one of these feeds and would like to get a more detailed understanding, [contact the Chainlink Labs team](https://chain.link/contact?ref_id=pricefeeds). Using feeds that were not specifically designed for your use case involves risk. Their use might pose risks that could result in harm to your project. Users are responsible for thoroughly vetting and validating such deployments and determining their suitability. You bear responsibility for any manner in which you use the Chainlink Network, its software, and documentation.
 
+#### USHP Reference Price
+
+The [USHP Reference Price](https://data.chain.link/feeds/ethereum/mainnet/ushp-usd-valuation) feed on Ethereum is a calculated feed. It reads two other Chainlink feeds onchain, the USHP NAV feed and the USHP exchange rate feed ([USHP Index Implied Price](https://data.chain.link/feeds/ethereum/mainnet/ushp-index-implied-price-shared-svr)), and reports the lower of the two values.
+
+<Aside type="caution" title="No staleness checks or special handling of the underlying feeds">
+  The USHP Reference Price feed does not check whether its two underlying feeds are stale, and it has no special handling
+  for problems with either of them. For example:
+
+- If an underlying feed stops updating or is paused, the calculated feed continues to use its last onchain value. The
+  calculated feed's `updatedAt` timestamp can still be recent.
+- The two underlying feeds update independently. The calculated feed can combine a new value from one with an old value
+  from the other, including when both change at around the same time.
+- An incorrect value from either feed can flow through to the calculated result.
+
+If you use this feed, monitor both underlying feeds, including their `updatedAt` timestamps, and decide how your
+application responds when either one has a problem.
+
+</Aside>
+
 ### ⭕ Deprecating
 
 These feeds are being deprecated. To find the deprecation dates for specific feeds, see the [Feeds Scheduled For Deprecation](/data-feeds/deprecating-feeds) page.
