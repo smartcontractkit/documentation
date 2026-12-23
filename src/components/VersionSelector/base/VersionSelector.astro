@@ -1,7 +1,13 @@
 ---
 import { VersionSelectorClient } from "./VersionSelectorClient"
 import type { VersionSelectorConfig, ProductConfig } from "../types"
-import { validateVersion, sortVersions, getProductVersionConfig, getVersionReleaseDate } from "../utils"
+import {
+  validateVersion,
+  getProductVersionConfig,
+  getVersionReleaseDate,
+  getAvailableVersionsForPage,
+  parseApiReferencePath,
+} from "../utils"
 import type { Collection } from "~/content.config.ts"
 import "../styles/core/tokens.css"
 import "../styles/core/animations.css"
@@ -15,17 +21,8 @@ interface Props {
 
 const { product, currentPath, enableEnhanced = true } = Astro.props
 
-// Support multiple path patterns for version detection
-const standardPathMatch = currentPath.match(new RegExp(`/${product}/api-reference/(v[^/]+)`))
-const extendedPathMatch = currentPath.match(new RegExp(`/${product}/api-reference/(?:evm|svm|aptos|ton)/(v[^/]+)`))
-let pathVersion = extendedPathMatch?.[1] || standardPathMatch?.[1]
-
-// Extract VM type from the path (for CCIP)
-let vmType: string | undefined = undefined
-if (extendedPathMatch) {
-  const vmTypeMatch = currentPath.match(new RegExp(`/${product}/api-reference/(evm|svm|aptos|ton)/`))
-  vmType = vmTypeMatch?.[1]
-}
+const parsedPath = parseApiReferencePath(currentPath)
+const vmType = parsedPath?.vmType
 
 // Get version config for the product with VM type
 const versionConfig = getProductVersionConfig(product, vmType)
@@ -33,34 +30,27 @@ if (!versionConfig) {
   throw new Error(`No version configuration found for product: ${product}${vmType ? ` and VM type: ${vmType}` : ""}`)
 }
 
-// Use the latest version as fallback if path version is not found
-if (!pathVersion) {
-  pathVersion = versionConfig.LATEST
-}
+// Only versions sharing this page's URL prefix are selectable (see getSelectableVersions), and
+// only those that actually document this page are offered (see PAGE_AVAILABILITY).
+const selectableVersions = getAvailableVersionsForPage(product, currentPath, vmType)
+const pathVersion = parsedPath?.version
 
 // Server-side computations
-const validatedVersion = validateVersion(pathVersion, versionConfig.ALL)
-const sortedVersions = sortVersions(versionConfig.ALL)
-const isNotLatest = validatedVersion !== versionConfig.LATEST
+const validatedVersion = validateVersion(pathVersion, selectableVersions)
+const isNotLatest = validatedVersion !== selectableVersions[0]
 const isDeprecated = versionConfig.DEPRECATED?.includes(validatedVersion) ?? false
-
-// Determine base path for version links based on path pattern
-let basePath = `/${product}/api-reference`
-if (extendedPathMatch) {
-  basePath = `/${product}/api-reference/${vmType}`
-}
 
 // Create product config
 const productConfig: ProductConfig = {
   name: product,
-  basePath: basePath,
+  basePath: `/${product}/api-reference`,
 }
 
 // Create client config that matches VersionSelectorConfig
 const clientConfig: VersionSelectorConfig<string> = {
   versions: {
-    all: sortedVersions,
-    latest: versionConfig.LATEST,
+    all: selectableVersions,
+    latest: selectableVersions[0],
     deprecated: versionConfig.DEPRECATED,
     current: validatedVersion,
   },
