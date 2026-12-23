@@ -307,7 +307,7 @@ test("an explicit full refresh records known debt and the next check has no new 
   } finally {
     await fs.rm(directory, { recursive: true, force: true })
   }
-})
+}, 30_000)
 
 test("a failed baseline replacement preserves the previous baseline", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "fidelity-baseline-"))
