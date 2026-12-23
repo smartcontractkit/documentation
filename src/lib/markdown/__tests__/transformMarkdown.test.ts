@@ -909,7 +909,7 @@ Read the warning.
     expect(result).toContain("Time-weighted average price")
   })
 
-  it("projects FeedPage as an official API placeholder without merging flow siblings", async () => {
+  it("projects FeedPage's static copy and a live-data placeholder without merging flow siblings", async () => {
     const result = await transformMarkdown(
       `Intro paragraph.
 
@@ -923,16 +923,17 @@ Tail.`,
       "/fake/page.mdx"
     )
 
-    expect(result).toBe(`Intro paragraph.
-
-## Heading
-
-Live values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.
-
-### Sub
-
-Tail.
-`)
+    const placeholder =
+      "\n\nLive values such as feed contract addresses are not inlined here. Wait for the official API to obtain current data.\n\n"
+    expect(result.startsWith("Intro paragraph.\n\n## Heading\n\n")).toBe(true)
+    expect(result.endsWith("\n\n### Sub\n\nTail.\n")).toBe(true)
+    expect(result).toContain(placeholder)
+    expect(result).toContain("[Learn to use data feeds](/data-feeds/using-data-feeds)")
+    expect(result).toContain(
+      "Before using feeds in production, review the [best practices](#data-feed-best-practices) below."
+    )
+    expect(result.indexOf("## Heading")).toBeLessThan(result.indexOf(placeholder))
+    expect(result.indexOf(placeholder)).toBeLessThan(result.indexOf("### Sub"))
     expect(result).not.toContain("<FeedPage")
     expect(result).not.toContain("reference-data-directory")
     expect(result).not.toContain("rddUrl")

@@ -26,10 +26,29 @@ export function extractFrontmatter(raw: string): Frontmatter {
       const fmTitle = fmTitleMatch ? fmTitleMatch[1] : undefined
       const fmLastModified = lastModMatch ? lastModMatch[1] : undefined
       const sdkLang = sdkLangMatch ? sdkLangMatch[1] : undefined
-      return { body, fmTitle, fmLastModified, sdkLang }
+      const descriptionMatch = fm.match(/^description:\s*"((?:[^"\\]|\\.)*)"\s*$/m)
+      const fmDescription = descriptionMatch ? descriptionMatch[1].replace(/\\(.)/g, "$1") : undefined
+      return { body, fmTitle, fmLastModified, sdkLang, fmDescription, whatsNext: extractWhatsNext(fm) }
     }
   }
   return { body: raw }
+}
+
+/**
+ * The `whatsnext` frontmatter map, which DocsLayout and TutorialLayout render as a "What's next"
+ * list. Every entry in the content is a quoted `"label": "url"` pair, in flow (`{ ... }`) or block
+ * style, so the pairs are read from the key's value up to the next top-level key.
+ */
+function extractWhatsNext(fm: string): [string, string][] | undefined {
+  const start = fm.match(/^whatsnext:/m)
+  if (!start || start.index === undefined) return undefined
+  const rest = fm.slice(start.index + start[0].length)
+  const nextKey = rest.search(/\n[^\s#]/)
+  const value = nextKey === -1 ? rest : rest.slice(0, nextKey)
+  const pairs = [...value.matchAll(/"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map(
+    ([, label, url]) => [label.replace(/\\(.)/g, "$1"), url.replace(/\\(.)/g, "$1")] as [string, string]
+  )
+  return pairs.length > 0 ? pairs : undefined
 }
 
 /**

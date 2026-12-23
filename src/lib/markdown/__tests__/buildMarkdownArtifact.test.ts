@@ -288,11 +288,11 @@ describe("buildMarkdownArtifact", () => {
     const markdown = artifact?.markdown ?? ""
 
     expect(artifact?.transformMode).toBe("normal")
-    expect(markdown.match(/^\| .+ \| \d+\s+\| \d+\s+\|$/gm)).toHaveLength(10)
+    expect(markdown.match(/^\| .+ \| `\d+`\s+\| `\d+`\s+\|$/gm)).toHaveLength(10)
     expect(markdown).toMatch(/## Mainnet networks\n\n\| Network\s+\| Chain ID\s+\| Chain Selector/)
-    expect(markdown).toMatch(/\| Base Mainnet\s+\| 8453\s+\| 15971525489660198786\s+\|/)
+    expect(markdown).toMatch(/\| Base Mainnet\s+\| `8453`\s+\| `15971525489660198786`\s+\|/)
     expect(markdown).toMatch(/## Testnet networks\n\n\| Network\s+\| Chain ID\s+\| Chain Selector/)
-    expect(markdown).toMatch(/\| Ethereum Sepolia\s+\| 11155111\s+\| 16015286601757825753\s+\|/)
+    expect(markdown).toMatch(/\| Ethereum Sepolia\s+\| `11155111`\s+\| `16015286601757825753`\s+\|/)
     expect(markdown).not.toMatch(/\/assets\/chains\/|CopyText|copy-iconbutton/)
   })
 
@@ -413,12 +413,14 @@ package main
     })
   })
 
-  it("reports the deprecating feeds replacement branch", async () => {
-    const result = await transformPageBodyToMarkdown("ignored", "/virtual/data-feeds/deprecating-feeds.mdx")
+  it("renders the deprecating feeds page through the normal FeedPage projection", async () => {
+    const artifact = await buildMarkdownArtifact("data-feeds/deprecating-feeds")
 
-    expect(result.transformMode).toBe("replacement")
-    expect(result.markdown).toContain("## Deprecated Feeds")
-    expect(result.markdown).toContain("Automate deprecation notifications")
+    expect(artifact?.transformMode).toBe("normal")
+    expect(artifact?.markdown).toContain("Automate deprecation notifications")
+    expect(artifact?.markdown).toContain("The smart contract ecosystem is constantly evolving.")
+    expect(artifact?.markdown).toContain("[data-feeds-user-notifications channel](https://discord.gg/Dqy5N9UbsR)")
+    expect(artifact?.markdown).toContain("Live values such as feed contract addresses are not inlined here.")
   })
 })
 

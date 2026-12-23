@@ -5,6 +5,7 @@ import { describe, expect, test } from "@jest/globals"
 import { buildMarkdownArtifact } from "@lib/markdown/buildMarkdownArtifact.js"
 import { transformMarkdown } from "@lib/markdown/transformMarkdown.js"
 import type { MarkdownArtifact } from "@lib/markdown/types.js"
+import { VERSIONS } from "@config/versions/index.js"
 import {
   analyzeSourceMarkdown,
   blockingFindings,
@@ -567,19 +568,16 @@ describe("semantic fact boundaries and identities", () => {
     expect(findings.map((candidate) => candidate.status)).toEqual(["present"])
   })
 
-  test("keeps the real CLI dynamic expression as a text boundary", async () => {
+  test("resolves the real CLI version expression into the surrounding text", async () => {
     const source = await fs.readFile("src/content/cre/reference/cli/index.mdx", "utf8")
     const analysis = analyzeSourceMarkdown(source, "src/content/cre/reference/cli/index.mdx")
-    const line18 = analysis.facts.filter((fact) => fact.line === 18 && fact.kind === "text").map((fact) => fact.value)
-    const line19 = analysis.facts.filter((fact) => fact.line === 19 && fact.kind === "text").map((fact) => fact.value)
+    const texts = analysis.facts.filter((fact) => fact.kind === "text").map((fact) => fact.value)
 
-    expect(line18).toContain(
-      "To ensure compatibility with the guides and examples in this documentation, please use version"
+    expect(texts).toContainEqual(
+      expect.stringContaining(
+        `please use version ${VERSIONS["cre-cli"].LATEST} of the CRE CLI. You can check your installed version`
+      )
     )
-    expect(line19).toContain(
-      "of the CRE CLI. You can check your installed version by running cre version. Refer to the"
-    )
-    expect([...line18, ...line19].some((value) => value.includes("version of the CRE CLI"))).toBe(false)
   })
 
   test("blank lines and inserted distinct present facts do not change a loss identity", () => {
