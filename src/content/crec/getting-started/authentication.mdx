@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Initialize the Chainlink CRE Connect client with your API key, configure optional parameters, and run a ListNetworks smoke test to confirm connectivity."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -186,6 +186,13 @@ if errors.Is(err, crec.ErrListNetworks) {
     // network reachable, but request was rejected: inspect logs
 }
 ```
+
+The same error also matches a more specific sentinel from the `apierror` package when the cause is known:
+
+- `apierror.ErrPermissionDenied` (`403`): the key is valid, but it lacks `crec:network:read`.
+- `apierror.ErrOrganizationNotFound` (`401`): your organization is not onboarded in CRE Connect.
+
+See [Error Handling](/crec/reference/error-handling#missing-permissions) for details.
 
 Once `ListNetworks` returns at least one network, you have everything needed to move on to [Quickstart: Watch On-Chain Events](/crec/getting-started/quickstart-watch-events).
 

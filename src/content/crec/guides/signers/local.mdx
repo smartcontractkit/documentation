@@ -5,16 +5,16 @@ date: Last Modified
 metadata:
   description: "Use the in-memory ECDSA signer (crec-sdk/transact/signer/local) for development, tests, and any flow where you control the secp256k1 private key directly."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
 
-The local signer (`github.com/smartcontractkit/crec-sdk/transact/signer/local`) signs CRE Connect operations with a secp256k1 private key held in process memory. It is the simplest signer and the right choice for local development, integration tests, and CI.
+The local signer (`github.com/smartcontractkit/crec-sdk/transact/signer/local`) signs CRE Connect operations with a private key held in process memory: a secp256k1 key for `ecdsa` wallets, or an RSA key for `rsa` wallets. It is the simplest signer and the right choice for local development, integration tests, and CI.
 
 ## When to use
 
-- **Tests / fixtures**: deterministic ECDSA signatures.
+- **Tests / fixtures**: deterministic ECDSA or RSA signatures.
 - **CLI tools** that read a key from disk or env var.
 - **Single-node services** where the operator owns the key.
 
@@ -46,7 +46,7 @@ if err != nil { return err }
 
 s := local.NewSigner(privateKey)
 addr := crypto.PubkeyToAddress(privateKey.PublicKey)
-fmt.Println("signer address:", addr.Hex()) // add this to AllowedEcdsaSigners
+fmt.Println("signer address:", addr.Hex()) // add this to the wallet's allowed_signers
 ```
 
 ### Load from a hex string
@@ -56,6 +56,18 @@ The hex string is the 32-byte secp256k1 private key (no `0x` prefix):
 ```go
 // Hardhat/Anvil test key #0: never use in production
 privateKey, err := crypto.HexToECDSA("ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80")
+```
+
+### Use an RSA key
+
+`local.NewRSASigner` takes a `*rsa.PrivateKey` of at least 2048 bits. It returns an error if the key is missing, too small, or inconsistent. CRE Connect wallets accept 2048-bit RSA keys only. For tests, generate a key with `local.GenerateRSAKey`:
+
+```go
+rsaKey, err := local.GenerateRSAKey(2048)
+if err != nil { return err }
+
+rsaSigner, err := local.NewRSASigner(rsaKey)
+if err != nil { return err }
 ```
 
 ## Sign an operation
@@ -72,6 +84,8 @@ opHash, sig, err := client.Transact.SignOperation(ctx, op, s, chainSelector)
 
 The result is suitable for `ecrecover` on chain: exactly what the Smart Account verifies.
 
+`local.RSASigner` implements the same interface. Its `Sign` method hashes the input with SHA-256, then produces a PKCS#1 v1.5 signature. The [HashiCorp Vault signer](/crec/guides/signers/hashicorp-vault) uses the same format for RSA keys by default, so you can test with a local key and move to Vault without changing the wallet type.
+
 ## Provision the wallet's signer set
 
 <RequiredRole product="crec" role="operator">
@@ -79,24 +93,37 @@ The result is suitable for `ecrecover` on chain: exactly what the Smart Account 
   signatures locally do not require this permission; the signer key must separately be authorized by the wallet.
 </RequiredRole>
 
-The signer's address is the keccak256-derived address of its public key:
+For an ECDSA signer, the signer's address is the keccak256-derived address of its public key:
 
 ```go
 addr := crypto.PubkeyToAddress(privateKey.PublicKey).Hex()
 ```
 
-When you create the wallet, include this address in `AllowedEcdsaSigners`:
+When you create the wallet, include this address in `allowed_signers`:
 
 ```go
 ecdsa := []string{addr}
 w, err := client.Wallets.Create(ctx, wallets.CreateInput{
-    Name:                "dev",
-    ChainSelector:       "16015286601757825753",
-    WalletOwnerAddress:  ownerEOA.Hex(),
-    WalletType:          apiClient.Ecdsa,
-    AllowedEcdsaSigners: &ecdsa,
-    StatusChannelId:     &statusChannelID, // optional; receives wallet.status events
+    Name:               "dev",
+    ChainSelector:      "16015286601757825753",
+    WalletOwnerAddress: ownerEOA.Hex(),
+    WalletType:         apiClient.WalletTypeECDSA,
+    Configuration: apiClient.WalletConfiguration{
+        "allowed_signers": ecdsa,
+    },
+    StatusChannelId: &statusChannelID, // optional; receives wallet.status events
 })
+```
+
+For an RSA signer, register the public key instead, on a wallet of type `apiClient.WalletTypeRSA`. `RSAPublicKey` returns hex without the `0x` prefix, so prepend it:
+
+```go
+pub, err := rsaSigner.RSAPublicKey()
+if err != nil { return err }
+
+config := apiClient.WalletConfiguration{
+    "allowed_signers": []map[string]string{{"e": "0x" + pub.E, "n": "0x" + pub.N}},
+}
 ```
 
 ## Security checklist

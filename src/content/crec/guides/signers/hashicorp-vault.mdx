@@ -3,9 +3,9 @@ section: crec
 title: "HashiCorp Vault Signer"
 date: Last Modified
 metadata:
-  description: "Sign Chainlink CRE Connect operations with a key stored in HashiCorp Vault's Transit secrets engine: supports RSA-2048/4096 and ECDSA P-256/P-384/P-521."
+  description: "Sign Chainlink CRE Connect operations with a key stored in HashiCorp Vault's Transit secrets engine, using a 2048-bit RSA key and an RSA wallet."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -24,14 +24,15 @@ The Vault signer (`github.com/smartcontractkit/crec-sdk/transact/signer/vault`) 
 
 <Aside type="note" title="Vault is not secp256k1">
   Vault Transit does not expose a secp256k1 curve. Wallets backed by a Vault signer should be created with
-  `WalletType=apiClient.Rsa` and the RSA modulus + exponent in `AllowedRsaSigners`.
+  `WalletType=apiClient.WalletTypeRSA` and the RSA modulus + exponent in `Configuration`, under `allowed_signers`. Use a
+  2048-bit key (`vault.KeyTypeRSA2048`): CRE Connect wallets do not accept other RSA key sizes.
 </Aside>
 
 ## Prerequisites
 
 - Vault cluster reachable from your service.
 - Transit engine mounted (default mount `transit`).
-- A Vault token with policies that allow `update transit/sign/<key>` and `read transit/keys/<key>`.
+- A Vault token with policies that allow `update transit/sign/<key>` and `read transit/keys/<key>`. The signer needs both: it reads the key type before it signs.
 
 ## Create a key in Vault
 
@@ -57,7 +58,7 @@ if err != nil { return err }
 fmt.Println("modulus (hex):", result.Modulus, "exponent (hex):", "010001") // RSA exponent in Vault is 65537
 ```
 
-Save the `(modulus, exponent)` pair: you'll feed it into `AllowedRsaSigners` when you provision the wallet. `result.Modulus` is already hex-encoded, which is the format `AllowedRsaSigners` expects.
+Save the `(modulus, exponent)` pair: you'll add it to the wallet's `allowed_signers` when you provision the wallet. `result.Modulus` is hex-encoded without the `0x` prefix that the API expects, so prepend it.
 
 ## Construct the signer
 
@@ -74,6 +75,22 @@ if err != nil { return err }
 ```
 
 All four arguments are required; an empty value returns `"vaultUrl, token, mountPath, and key must be set"`.
+
+### RSA signature options
+
+The defaults match what CRE Connect RSA wallets verify, so you do not need to set anything to sign operations. Two options change the signature format:
+
+| Option                                 | Default                   | Effect                                                                                                                               |
+| -------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `vault.WithRSASignatureAlgorithm(alg)` | `vault.RSASigAlgPKCS1v15` | Padding scheme. `vault.RSASigAlgPSS` selects RSA-PSS.                                                                                |
+| `vault.WithRSAPrehashed(prehashed)`    | `false`                   | With `false`, Vault hashes the input with SHA-256 before it signs. With `true`, Vault signs the input as an existing SHA-256 digest. |
+
+<Aside type="caution" title="Keep the defaults for CRE Connect wallets">
+  CRE Connect RSA wallets require PKCS#1 v1.5 signatures over the SHA-256 hash of the operation hash. Change these
+  options only if you sign for another verifier that expects a different format.
+</Aside>
+
+Both options apply to RSA keys only.
 
 ### Inject a custom client (for tests)
 
@@ -92,7 +109,7 @@ s, err := vault.NewSigner("http://127.0.0.1:8200", "dev-only-token", "transit", 
   controlled separately by your Vault policy; a CRE Connect role does not grant permission to use that key.
 </RequiredRole>
 
-Read back the key's hex-encoded modulus and pass it (with hex-encoded exponent for RSA-65537) into `wallets.Create`. Both `e` and `n` must be **`0x`-prefixed hex** strings. `GetRSAModulus()` returns hex **without** the prefix, so prepend `0x` before passing it to the API:
+Read back the key's public components and pass them into `wallets.Create`. Both `e` and `n` must be **`0x`-prefixed hex** strings. `RSAPublicKey()` returns hex **without** the prefix, so prepend `0x` before passing the values to the API:
 
 ```go
 import (
@@ -100,20 +117,22 @@ import (
     "github.com/smartcontractkit/crec-sdk/wallets"
 )
 
-modHex, err := s.GetRSAModulus()
+pub, err := s.RSAPublicKey()
 if err != nil { return err }
 
-rsaSigners := apiClient.RSASignersList{
-    {E: "0x010001", N: "0x" + modHex},
+rsaSigners := []map[string]string{
+    {"e": "0x" + pub.E, "n": "0x" + pub.N},
 }
 
 w, err := client.Wallets.Create(ctx, wallets.CreateInput{
     Name:               "treasury-prod-eth",
     ChainSelector:      "5009297550715157269",
     WalletOwnerAddress: ownerEOA.Hex(),
-    WalletType:         apiClient.Rsa,
-    AllowedRsaSigners:  &rsaSigners,
-    StatusChannelId:    &statusChannelID, // optional; receives wallet.status events
+    WalletType:         apiClient.WalletTypeRSA,
+    Configuration: apiClient.WalletConfiguration{
+        "allowed_signers": rsaSigners,
+    },
+    StatusChannelId: &statusChannelID, // optional; receives wallet.status events
 })
 ```
 
@@ -127,11 +146,15 @@ opHash, sig, err := client.Transact.SignOperation(ctx, op, s, chainSelector)
 
 Internally `Sign(ctx, hash)`:
 
-1. Base64-encodes the digest.
-2. Calls `transit/sign/<key>` with `prehashed=true` and `marshaling_algorithm=asn1`.
-3. Strips the `vault:v1:` prefix, decodes the ASN.1 signature, and returns the raw bytes.
+1. Reads the key type from `transit/keys/<key>` on the first call, then caches it for the lifetime of the signer.
+1. Base64-encodes the input and calls `transit/sign/<key>` with `marshaling_algorithm=asn1` and parameters that depend on the key type:
+   - **RSA**: `signature_algorithm=pkcs1v15` and `prehashed=false`. Vault hashes the input with SHA-256, then signs it.
+   - **ECDSA**: `prehashed=true`. Vault signs the input as is.
+1. Strips the `vault:v1:` prefix, base64-decodes the signature, and returns the raw bytes.
 
-For ECDSA-P256 the result is a DER-encoded `(r, s)` pair; for RSA it's a PKCS#1 v1.5 signature. The CRE Connect Smart Account expects this format for the corresponding `WalletType`.
+For RSA keys the result is a PKCS#1 v1.5 signature, which is what the Smart Account of an `rsa` wallet verifies. For ECDSA-P256 it is a DER-encoded `(r, s)` pair.
+
+If Vault cannot return the key type, `Sign` fails with an error that wraps `vault.ErrVaultSignFailed`. The signer keeps that result, so fix the cause (usually a missing `read` capability on `transit/keys/<key>`), then create a new signer.
 
 ## Operational notes
 
@@ -152,9 +175,9 @@ path "transit/sign/treasury-prod-eth" {
 }
 ```
 
-Bind the policy to the AppRole / token used by the signer.
+Both paths are required to sign. Bind the policy to the AppRole / token used by the signer.
 
 ## Next steps
 
-- [Manage Wallet Signers](/crec/guides/wallets/manage-signers): encode the modulus into `AllowedRsaSigners`.
+- [Manage Wallet Signers](/crec/guides/wallets/manage-signers): add the RSA public key to the wallet's signer list.
 - [AWS KMS Signer](/crec/guides/signers/aws-kms): alternative HSM path for AWS environments.

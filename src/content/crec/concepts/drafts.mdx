@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Draft operations in Chainlink CRE Connect: create unsigned operations, finalize them with an external signer, or cancel before execution. Enables deferred-signing workflows like MPC, human approval gates, and preview-before-sign."
   datePublished: "2026-08-31"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -46,7 +46,7 @@ CRE Connect computes the EIP-712 digest when you create the Operation. This is t
 When you finalize a draft, you send both values:
 
 - `digest`: the EIP-712 operation hash.
-- `signature`: a 65-byte signature over that digest.
+- `signature`: the signature over that digest. It is 65 bytes long for an `ecdsa` wallet; an `rsa` wallet uses an RSA signature.
 
 The digest acts as an integrity check. It binds the signature to the exact Operation that CRE Connect stored as the draft: same wallet operation ID, [Smart Account](/crec/concepts/smart-accounts), deadline, chain, and transactions.
 
@@ -55,6 +55,8 @@ The digest acts as an integrity check. It binds the signature to the exact Opera
   digest locally with <code>client.Transact.HashOperation</code> and compare it with the digest you pass into
   finalization.
 </Aside>
+
+The channel must still be active when you finalize. In an archived channel, finalization fails with `CHANNEL_ARCHIVED` (`transact.ErrChannelArchived` in the Go SDK).
 
 ## Deadlines
 
@@ -79,7 +81,7 @@ After a draft reaches `accepted`, it follows the normal operation path. On-chain
 
 ## Wallet operation ID reuse
 
-The `wallet_operation_id` must be unique for active operations on the same wallet and chain. After a draft reaches a terminal state such as `cancelled` or `expired`, you can reuse that ID for a new operation.
+The `wallet_operation_id` must be unique for active operations on the same wallet and chain. After a draft reaches a terminal state such as `cancelled` or `expired`, you can reuse that ID for a new operation. An operation that was `confirmed` or `reverted` keeps its ID: use a fresh one for the next operation.
 
 In most integrations, a fresh ID is simpler and safer. Reuse mainly helps approval systems that want to preserve a business reference after a user cancels and recreates a draft.
 

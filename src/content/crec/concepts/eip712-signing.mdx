@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Chainlink CRE Connect uses EIP-712 typed-data signing to authorize Operations from Smart Accounts. This page describes the typed-data schema, the CLLSmartAccount domain, the hashing pipeline, and the Signer interface."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -55,7 +55,10 @@ The SDK builds this digest with `go-ethereum`'s `apitypes.TypedDataAndHash`, so 
 
 ## Hashing pipeline (in code)
 
-<ClickToZoom src="/images/crec/concepts/eip712-hashing-pipeline.png" />
+<ClickToZoom
+  src="/images/crec/concepts/eip712-hashing-pipeline.png"
+  alt="EIP-712 hashing. HashOperation gets the EVM chain ID from the chain selector, builds the typed data from the operation, and hashes it into a 32-byte digest that is ready to sign."
+/>
 
 Most application code does not call the `Handler` directly. Use the high-level entry points on the unified client:
 
@@ -73,7 +76,7 @@ The lower-level handler is exposed in `transact/eip712` if you need the digest w
 
 ## Signers
 
-A `signer.Signer` is anything that produces a 65-byte ECDSA signature over a 32-byte hash. The interface lives in `github.com/smartcontractkit/crec-sdk/transact/signer`:
+A `signer.Signer` is anything that signs a 32-byte hash in the format the wallet expects: a 65-byte ECDSA signature for `ecdsa` wallets, or an RSA signature for `rsa` wallets. The interface lives in `github.com/smartcontractkit/crec-sdk/transact/signer`:
 
 ```go
 import "github.com/smartcontractkit/crec-sdk/transact/signer"
@@ -93,14 +96,14 @@ type TypedDataSigner interface {
 
 The SDK ships five built-in adapters and supports any custom implementation:
 
-| Adapter             | Package                      | Notes                                                   |
-| ------------------- | ---------------------------- | ------------------------------------------------------- |
-| **Local (ECDSA)**   | `transact/signer/local`      | In-process key. Recommended for local development only. |
-| **AWS KMS**         | `transact/signer/kms`        | KMS-managed `ECC_SECG_P256K1` key.                      |
-| **HashiCorp Vault** | `transact/signer/vault`      | Vault Transit secrets engine, ECDSA `secp256k1` key.    |
-| **Fireblocks**      | `transact/signer/fireblocks` | Implements both `Signer` and `TypedDataSigner`.         |
-| **Privy**           | `transact/signer/privy`      | Privy wallet via REST API.                              |
-| **Custom**          | any package                  | Any type implementing the `Signer` interface.           |
+| Adapter                  | Package                      | Notes                                                              |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------ |
+| **Local (ECDSA or RSA)** | `transact/signer/local`      | In-process key. Recommended for local development only.            |
+| **AWS KMS**              | `transact/signer/kms`        | KMS-managed `ECC_SECG_P256K1` key.                                 |
+| **HashiCorp Vault**      | `transact/signer/vault`      | Vault Transit secrets engine, RSA 2048-bit key, for `rsa` wallets. |
+| **Fireblocks**           | `transact/signer/fireblocks` | Implements both `Signer` and `TypedDataSigner`.                    |
+| **Privy**                | `transact/signer/privy`      | Privy wallet via REST API.                                         |
+| **Custom**               | any package                  | Any type implementing the `Signer` interface.                      |
 
 See [Signers](/crec/guides/signers/local) for runnable setup guides.
 

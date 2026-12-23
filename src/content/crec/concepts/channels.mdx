@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Channels are the top-level scope in Chainlink CRE Connect. Watchers, events, and operations all live inside a channel, which provides isolation, lifecycle management, and ordered event delivery."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -33,7 +33,7 @@ Each channel owns:
 - A set of **Watchers** that monitor on-chain contracts (see [Watchers](/crec/concepts/watchers)).
 - A set of **Wallets** (Smart Accounts) authorized to execute operations (see [Smart Accounts](/crec/concepts/smart-accounts)).
 - A set of **Chain Queries**: one-shot, DON-backed blockchain reads (see [Chain Queries](/crec/concepts/queries)).
-- An ordered, immutable stream of **Events** in five shapes: `watcher.event`, `watcher.status`, `wallet.status`, `operation.status`, and `query.status`. Each carries an Off-Chain Reporting (OCR) proof for [verification](/crec/concepts/event-verification).
+- An ordered, immutable stream of **Events** in five shapes: `watcher.event`, `watcher.status`, `wallet.status`, `operation.status`, and `query.status`. Events attested by the DON carry an Off-Chain Reporting (OCR) proof for [verification](/crec/concepts/event-verification).
 - A history of submitted **Operations** and their lifecycle transitions.
 
 ## Channel lifecycle
@@ -46,6 +46,8 @@ Channels move through two states only:
 | `archived`                             | The channel is read-only.                                     | Get channel, poll historical events.                                      |
 
 A channel **cannot be archived while it has active watchers**. Archive every watcher in the channel first (see [Manage Watcher Lifecycle](/crec/guides/watchers/manage-lifecycle)).
+
+Once a channel is archived, the API rejects new watchers, operations, and queries, and drafts in the channel can no longer be finalized. These requests return `400` with the code `CHANNEL_ARCHIVED`, which the Go SDK exposes as `ErrChannelArchived` in the `watchers`, `transact`, and `queries` packages. Finalize or cancel pending drafts before you archive a channel.
 
 ## Channel fields
 

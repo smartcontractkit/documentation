@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "End-to-end Go tutorial: scaffold a Go project, create a Chainlink CRE Connect channel and ECDSA Smart Account, build calldata for a contract call, sign an EIP-712 operation with a local signer, and execute it gas-free on Sepolia."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -39,16 +39,16 @@ Otherwise, scaffold a fresh project from your terminal:
 ```bash
 mkdir crec-send-operation && cd crec-send-operation
 go mod init crec-send-operation
-go mod edit -go=1.25.5 -toolchain=go1.25.9
+go mod edit -go=1.27.3
 touch main.go
 ```
 
 Open `main.go` in your editor. You will paste the snippets from Parts 1-8 into it in order (or, if you'd rather skip ahead, paste the full program from [Part 11](#11-full-program)). Dependencies are fetched at the run step in [Part 11](#11-full-program), once the file has imports for `go mod tidy` to resolve.
 
-<Aside type="note" title="Why pin `go 1.25.5` and `toolchain=go1.25.9`">
-  The CRE Connect SDK requires Go **1.25.3+** and the DTA extension requires Go **1.25.5+**. Pinning both directives
-  lets `go mod tidy` and `go run` work on machines where the system Go is older. `GOTOOLCHAIN=auto` (the default since
-  Go 1.21) will fetch the matching toolchain transparently.
+<Aside type="note" title="Why set `go 1.27.3`">
+  The CRE Connect SDK requires Go **1.27.3+**, which also covers the DTA extension. If your installed Go is older,
+  `GOTOOLCHAIN=auto` (the default since Go 1.21) downloads the matching toolchain the first time you run a Go command in
+  the project.
 </Aside>
 
 ## 1. Imports and configuration
@@ -86,7 +86,7 @@ const (
 )
 ```
 
-The signing key is read at runtime from `CREC_SIGNER_PRIVATE_KEY` (Part 4 below). It is the same key you list as the wallet's `AllowedEcdsaSigners`: the Smart Account contract only accepts operations signed by one of its allowed signers. **Never hardcode it in source.**
+The signing key is read at runtime from `CREC_SIGNER_PRIVATE_KEY` (Part 4 below). It is the same key whose address you list in the wallet's `allowed_signers`: the Smart Account contract only accepts operations signed by one of its allowed signers. **Never hardcode it in source.**
 
 <Aside type="tip" title="Your target contract needs nothing CRE-Connect-specific">
   `CrecQuickstartCounter` is a plain Solidity contract with a single `function increment() external` and an
@@ -152,16 +152,18 @@ if err != nil {
 ownerAddr := crypto.PubkeyToAddress(pk.PublicKey).Hex()
 
 allowedSigners := []string{ownerAddr}
-walletType := apiClient.WalletType("ecdsa")
+walletType := apiClient.WalletTypeECDSA
 
 statusChannelID := ch.ChannelId // reuse the channel created in step 3 for status events
 w, err := client.Wallets.Create(ctx, wallets.CreateInput{
-    Name:                "quickstart-wallet",
-    ChainSelector:       chainSelector,
-    WalletOwnerAddress:  ownerAddr,
-    WalletType:          walletType,
-    AllowedEcdsaSigners: &allowedSigners,
-    StatusChannelId:     &statusChannelID, // optional; receives wallet.status events
+    Name:               "quickstart-wallet",
+    ChainSelector:      chainSelector,
+    WalletOwnerAddress: ownerAddr,
+    WalletType:         walletType,
+    Configuration: apiClient.WalletConfiguration{
+        "allowed_signers": allowedSigners,
+    },
+    StatusChannelId: &statusChannelID, // optional; receives wallet.status events
 })
 if err != nil {
     log.Fatalf("create wallet: %v", err)
@@ -273,13 +275,15 @@ for {
     if op.Status == "confirmed_latest" || op.Status == "confirmed_safe" || op.Status == "confirmed" {
         break
     }
-    if op.Status == "failed" {
-        log.Fatalf("operation failed (status=%s): subscribe to the channel for the operation.status event with StatusReason", op.Status)
+    if op.Status == "failed" || op.Status == "reverted" {
+        log.Fatalf("operation did not succeed (status=%s): subscribe to the channel for the operation.status event with StatusReason", op.Status)
     }
     time.Sleep(3 * time.Second)
 }
 fmt.Println("done: operation confirmed on-chain")
 ```
+
+The loop also stops on `reverted` (the transaction was executed on chain and reverted) and `failed` (any other permanent failure).
 
 For this quickstart, any confirmation status is enough to prove the operation landed. Production workflows should choose the right status for the action they take next; see [Multi-Event Finality](/crec/concepts/multi-event-finality).
 
@@ -441,16 +445,18 @@ func main() {
     ownerAddr := crypto.PubkeyToAddress(pk.PublicKey).Hex()
 
     allowedSigners := []string{ownerAddr}
-    walletType := apiClient.WalletType("ecdsa")
+    walletType := apiClient.WalletTypeECDSA
 
     statusChannelID := ch.ChannelId
     w, err := client.Wallets.Create(ctx, wallets.CreateInput{
-        Name:                "quickstart-wallet",
-        ChainSelector:       chainSelector,
-        WalletOwnerAddress:  ownerAddr,
-        WalletType:          walletType,
-        AllowedEcdsaSigners: &allowedSigners,
-        StatusChannelId:     &statusChannelID,
+        Name:               "quickstart-wallet",
+        ChainSelector:      chainSelector,
+        WalletOwnerAddress: ownerAddr,
+        WalletType:         walletType,
+        Configuration: apiClient.WalletConfiguration{
+            "allowed_signers": allowedSigners,
+        },
+        StatusChannelId: &statusChannelID,
     })
     if err != nil {
         log.Fatalf("create wallet: %v", err)
@@ -515,8 +521,8 @@ func main() {
         if cur.Status == "confirmed_latest" || cur.Status == "confirmed_safe" || cur.Status == "confirmed" {
             break
         }
-        if cur.Status == "failed" {
-            log.Fatalf("operation failed (status=%s): subscribe to the channel for the operation.status event with StatusReason", cur.Status)
+        if cur.Status == "failed" || cur.Status == "reverted" {
+            log.Fatalf("operation did not succeed (status=%s): subscribe to the channel for the operation.status event with StatusReason", cur.Status)
         }
         time.Sleep(3 * time.Second)
     }
@@ -546,11 +552,6 @@ go run .
   global gitignore), or a secret manager like `direnv` / `1Password CLI` / `op run --env-file`. For production
   workloads, replace the local signer entirely with one of the [managed signers](#next-steps): the private key never
   leaves the HSM/KMS in those flows.
-</Aside>
-
-<Aside type="caution" title="If `go mod tidy` errors on `gogo/protobuf v1.3.3`">
-  Use `go mod tidy -e` to ignore the error and continue. It's a known indirect, test-only dependency that is never
-  reached by your code; it will be removed in a future SDK release.
 </Aside>
 
 ## Next steps

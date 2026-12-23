@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Everything you need before installing the Chainlink CRE Connect SDK: create your organization on app.chain.link, share your Organization ID with Chainlink for CRE Connect provisioning, generate an API key, install Go, pick a supported network, and choose a signer."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -120,7 +120,7 @@ export CREC_ORG_ID="<your-org-id>"   # the Organization ID from step 1, e.g. org
 
 ## 4. Go toolchain
 
-The CRE Connect SDK targets **Go 1.25.3 or higher**, and the DTA extension targets **Go 1.25.5 or higher**. Use **Go 1.25.5+** to cover both. Check your version:
+The CRE Connect SDK requires **Go 1.27.3 or higher**, which also covers the DTA extension. Check your version:
 
 ```bash
 go version
@@ -129,11 +129,11 @@ go version
 If your installed Go is older, you have two options:
 
 - **Upgrade your toolchain**: follow the official install instructions at <a href="https://go.dev/dl/" target="_blank" rel="noopener noreferrer">go.dev/dl</a>.
-- **Let Go fetch the right toolchain on demand**: `GOTOOLCHAIN=auto` is the default since Go 1.21, so as long as your `go.mod` declares `go 1.25.5` (or higher) and a `toolchain` directive, Go will download the matching toolchain transparently the first time you run `go build`, `go run`, or `go mod tidy`. For a fresh project:
+- **Let Go fetch the right toolchain on demand**: `GOTOOLCHAIN=auto` is the default since Go 1.21, so as long as your `go.mod` declares `go 1.27.3` (or higher), Go will download the matching toolchain transparently the first time you run `go build`, `go run`, or `go mod tidy`. For a fresh project:
 
   ```bash
   go mod init <your-module>
-  go mod edit -go=1.25.5 -toolchain=go1.25.9
+  go mod edit -go=1.27.3
   ```
 
 ## 5. A supported network and chain selector
@@ -175,7 +175,7 @@ You can also implement your own by satisfying the `signer.Signer` interface; see
 - Organization ID shared with Chainlink Labs and CRE Connect enablement confirmed.
 - API key generated in your org's **Organization &rarr; API Keys** tab, stored securely, and exposed via env var.
 - `CREC_BASE_URL`, `CREC_API_KEY`, and `CREC_ORG_ID` exported in your shell.
-- `go version` reports **1.25.5** or higher (or your `go.mod` has `go 1.25.5` + a `toolchain` directive).
+- `go version` reports **1.27.3** or higher (or your `go.mod` declares `go 1.27.3`).
 - You have picked a supported network and know its chain selector.
 - You have a signer (local key for the quickstarts; managed signer for production).
 

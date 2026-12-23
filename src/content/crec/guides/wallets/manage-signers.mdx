@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Configure which keys are authorised to drive a Chainlink CRE Connect wallet: set the allowed-signer list at wallet-creation time and read it back via the Go SDK or REST API."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { RequiredRole } from "@components"
@@ -16,8 +16,8 @@ A wallet's **signer set** is the list of keys CRE Connect will accept signatures
 
 | Operation                       | Supported via Go SDK | Notes                                                                                                                           |
 | ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Set initial signer set          | Yes                  | At wallet-creation time, via `wallets.CreateInput`.                                                                             |
-| Read current signer set         | Yes                  | `Wallets.Get` returns `AllowedEcdsaSigners` / `AllowedRsaSigners`.                                                              |
+| Set initial signer set          | Yes                  | At wallet-creation time, via `Configuration` on `wallets.CreateInput`.                                                          |
+| Read current signer set         | Yes                  | `Wallets.Get` returns it in `Configuration["allowed_signers"]`.                                                                 |
 | Add / remove signers at runtime | No                   | The Go SDK exposes no API for mutating the signer set after creation; `wallets.UpdateInput` only accepts `Name`.                |
 | Rename wallet                   | Yes                  | `Wallets.Update` (Go SDK) accepts only `Name`. The REST `PATCH /wallets/{id}` endpoint also accepts `description` and `status`. |
 | Archive wallet                  | Yes                  | `Wallets.Archive` is synchronous (PATCHes status to `archived`); the on-chain Smart Account contract is not modified.           |
@@ -47,36 +47,39 @@ ecdsaSigners := []string{
 }
 
 w, err := client.Wallets.Create(ctx, wallets.CreateInput{
-    Name:                "treasury-eth",
-    ChainSelector:       "5009297550715157269",
-    WalletOwnerAddress:  "0xYourOwnerEOA",
-    WalletType:          apiClient.Ecdsa,
-    AllowedEcdsaSigners: &ecdsaSigners,
-    StatusChannelId:     &statusChannelID,
+    Name:               "treasury-eth",
+    ChainSelector:      "5009297550715157269",
+    WalletOwnerAddress: "0xYourOwnerEOA",
+    WalletType:         apiClient.WalletTypeECDSA,
+    Configuration: apiClient.WalletConfiguration{
+        "allowed_signers": ecdsaSigners,
+    },
+    StatusChannelId: &statusChannelID,
 })
 ```
 
 RSA wallet:
 
 ```go
-rsaSigners := apiClient.RSASignersList{
-    // E and N are 0x-prefixed hex strings (validated by the API regex
-    // `^0x[a-fA-F0-9]{2,34}$` for `e` and `^0x[a-fA-F0-9]{512,}$` for `n`).
-    // E is typically `0x010001` (= 65537). N is at least 2048 bits = 512 hex chars.
-    {E: "0x010001", N: "0xc2a8...hex-encoded-modulus..."},
+rsaSigners := []map[string]string{
+    // e and n are 0x-prefixed hex strings.
+    // e is typically `0x010001` (= 65537). n is the modulus of a 2048-bit key = 512 hex chars.
+    {"e": "0x010001", "n": "0xc2a8...hex-encoded-modulus..."},
 }
 
 w, err := client.Wallets.Create(ctx, wallets.CreateInput{
     Name:               "rsa-treasury-eth",
     ChainSelector:      "5009297550715157269",
     WalletOwnerAddress: "0xYourOwnerEOA",
-    WalletType:         apiClient.Rsa,
-    AllowedRsaSigners:  &rsaSigners,
-    StatusChannelId:    &statusChannelID,
+    WalletType:         apiClient.WalletTypeRSA,
+    Configuration: apiClient.WalletConfiguration{
+        "allowed_signers": rsaSigners,
+    },
+    StatusChannelId: &statusChannelID,
 })
 ```
 
-Service limits enforced by the API (`RSASignersList` / `ECDSASignersList` schemas, `maxItems: 10`): **maximum 10 ECDSA signers** and **maximum 10 RSA signers** per wallet.
+Service limits: **maximum 10 ECDSA signers** and **maximum 10 RSA signers** per wallet.
 
 ## Read the current signer set
 
@@ -89,15 +92,12 @@ Service limits enforced by the API (`RSASignersList` / `ECDSASignersList` schema
 w, err := client.Wallets.Get(ctx, walletID)
 if err != nil { return err }
 
-if w.AllowedEcdsaSigners != nil {
-    for _, addr := range *w.AllowedEcdsaSigners {
-        fmt.Println("ecdsa signer:", addr)
-    }
-}
-if w.AllowedRsaSigners != nil {
-    for _, k := range *w.AllowedRsaSigners {
-        fmt.Println("rsa signer:", k.E, k.N)
-    }
+// ECDSA wallets: a list of addresses. RSA wallets: a list of {e, n} objects.
+signers, ok := w.Configuration["allowed_signers"].([]any)
+if !ok { return fmt.Errorf("wallet %s has no signer list", w.WalletId) }
+
+for _, s := range signers {
+    fmt.Println("signer:", s)
 }
 ```
 
@@ -106,7 +106,7 @@ curl:
 ```bash
 curl -sS "$CREC_BASE_URL/wallets/$WALLET_ID" \
   -H "Authorization: Apikey $CREC_API_KEY" \
-  | jq '{allowed_ecdsa_signers, allowed_rsa_signers}'
+  | jq '{wallet_type, signers: .configuration.allowed_signers}'
 ```
 
 ## Changing the signer set after creation
@@ -117,22 +117,17 @@ The signer set is fixed at creation. To use a different signer set, provision a 
 
 When you call `Wallets.Create` you don't pass a `signer.Signer` instance: you pass the **address (ECDSA)** or **`{e, n}` pair (RSA)** that signer will produce. Each per-provider guide documents the exact helper to use:
 
-- [Local Signer](/crec/guides/signers/local): `crypto.PubkeyToAddress(privateKey.PublicKey)`.
+- [Local Signer](/crec/guides/signers/local): `crypto.PubkeyToAddress(privateKey.PublicKey)` for ECDSA keys; `s.RSAPublicKey()` for RSA keys.
 - [AWS KMS Signer](/crec/guides/signers/aws-kms): `awskms.GetPubKeyCtx(ctx, client, keyID)` then `crypto.PubkeyToAddress`.
-- [HashiCorp Vault Signer](/crec/guides/signers/hashicorp-vault): `s.Public()` for ECDSA keys; `s.GetRSAModulus()` for RSA keys.
+- [HashiCorp Vault Signer](/crec/guides/signers/hashicorp-vault): `s.Public()` for ECDSA keys; `s.RSAPublicKey()` for RSA keys.
 - [Fireblocks Signer](/crec/guides/signers/fireblocks): `s.GetVaultAccountAddress(ctx)`.
 - [Privy Signer](/crec/guides/signers/privy): `s.GetWalletAddress(ctx)`.
 
-For **RSA** signers the modulus `n` and exponent `e` must be **`0x`-prefixed hex** strings, validated by the API regex `^0x[a-fA-F0-9]{2,34}$` for `e` and `^0x[a-fA-F0-9]{512,}$` for `n` (i.e. ≥ 2048-bit modulus). The Vault helper `GetRSAModulus()` returns hex **without** the `0x` prefix; prepend it before passing the value to `wallets.Create`.
+For **RSA** signers the modulus `n` and exponent `e` must be **`0x`-prefixed hex** strings, and the key must be 2048 bits. The `GetRSAModulus()` helper of the Vault and local RSA signers returns hex **without** the `0x` prefix; prepend it before passing the value to `wallets.Create`.
 
-## Sentinel errors
+## Errors
 
-| Error                               | Trigger                                                       |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `wallets.ErrInvalidEcdsaSigner`     | An entry in `AllowedEcdsaSigners` is not a valid hex address. |
-| `wallets.ErrInvalidRsaSigner`       | An entry in `AllowedRsaSigners` has empty `E` or `N`.         |
-| `wallets.ErrInvalidSignersForEcdsa` | `AllowedRsaSigners` set on an `ecdsa` wallet.                 |
-| `wallets.ErrInvalidSignersForRsa`   | `AllowedEcdsaSigners` set on an `rsa` wallet.                 |
+The SDK does not check the signer list before it sends the request. The server returns **400** when an entry is malformed or when the entries do not match the wallet type. The SDK returns that response as `wallets.ErrCreateWallet`. See [Error Handling](/crec/reference/error-handling#wallets).
 
 ## Next steps
 
