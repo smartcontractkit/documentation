@@ -1185,9 +1185,11 @@ This page covers trading schedules and `marketStatus` value mappings for each Ch
 | [**Indices**](#indices)(US500, US100, US30, 225.JP, KR200)                          | Varies by market ([see below](#indices))         | Varies by market ([see below](#indices))         | Varies by market        | NYSE, Tokyo, or Korea exchange holiday calendar                                               |
 | [**FX Majors**](#forex-precious-metals-and-commodities)(G10 + KRW, SGD, HKD, CNH …) | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Jan 1, Dec 25                                                                                 |
 | [**Precious Metals Spot**](#forex-precious-metals-and-commodities)(XAU, XAG)        | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| [**Spot Copper**](#spot-commodities-holiday-hours)(XCU/USD)                         | **17:00 Sun**                                    | **17:00 Fri**                                    | None                    | Underlying market holidays ([holiday hours](#spot-commodities-holiday-hours))                 |
+| [**US Oil Spot**](#spot-commodities-holiday-hours)                                  | **18:00 Sun**                                    | **17:00 Fri**                                    | 17:00–18:00 Mon–Thu     | Underlying market holidays ([holiday hours](#spot-commodities-holiday-hours))                 |
 | [**Commodities Futures (v14)**](#futures-v14)(US Oil, UK Oil, Natural Gas)          | **18:00 Sun**                                    | **17:00 Fri** (UK Oil 18:00)                     | [Mon–Thu](#futures-v14) | Underlying market holidays                                                                    |
 
-US Equities, FX Majors, Precious Metals Spot, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot — see [Precious Metals Spot holiday hours](#precious-metals-early-closures).
+US Equities, FX Majors, Precious Metals Spot, Spot Commodities, and Commodities Futures times are **ET (Eastern Time)** and follow US daylight saving time. APAC Equities times are **local exchange time**. Early closes may apply on major US holidays for Precious Metals Spot and spot commodities — see [Precious Metals Spot holiday hours](#precious-metals-early-closures) and [Spot commodities holiday hours](#spot-commodities-holiday-hours).
 
 ***
 
@@ -1317,9 +1319,9 @@ Index streams use the [RWA Advanced (v11) schema](/data-streams/reference/report
 
 ***
 
-## Forex and Precious Metals&#x20;
+## Forex, Precious Metals, and Spot Commodities&#x20;
 
-These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). For US Oil, UK Oil, and Natural Gas, see [Commodities Futures (v14)](#futures-v14). All times are **ET (Eastern Time)** and follow US daylight saving time.
+These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/report-schema-v8). For US Oil, UK Oil, and Natural Gas futures, see [Commodities Futures (v14)](#futures-v14). All times are **ET (Eastern Time)** and follow US daylight saving time.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
@@ -1331,6 +1333,8 @@ These asset classes use the [RWA Standard (v8) schema](/data-streams/reference/r
 | ----------------------------------------- | ----------- | ------------ | ------------------- | --------------------------------------------------------------------------------------------- |
 | **FX Majors**(G10 + KRW, SGD, HKD, CNH …) | 17:00 Sun   | 17:00 Fri    | None                | Jan 1, Dec 25                                                                                 |
 | **Precious Metals Spot**(XAU, XAG)        | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Major US holidays ([holiday hours](#precious-metals-early-closures)); Jan 1, Good Fri, Dec 25 |
+| **Spot Copper**(XCU/USD)                  | 17:00 Sun   | 17:00 Fri    | None                | Underlying market holidays ([holiday hours](#spot-commodities-holiday-hours))                 |
+| **US Oil Spot**                           | 18:00 Sun   | 17:00 Fri    | 17:00–18:00 Mon–Thu | Underlying market holidays ([holiday hours](#spot-commodities-holiday-hours))                 |
 
 ### Precious Metals Spot holiday hours&#x20;
 
@@ -1343,6 +1347,29 @@ On major US holidays, Precious Metals Spot markets may close early. Full-day clo
 | Dec 25, 2026 | Christmas Day                  | Closed all day |
 | Dec 31, 2026 | New Year's Eve                 | 17:00          |
 | Jan 1, 2027  | New Year's Day                 | Closed all day |
+
+### Spot commodities holiday hours&#x20;
+
+Spot copper (XCU/USD) and US Oil spot streams follow the underlying market's holiday schedule. The following tables show their December 2026 and January 2027 holiday hours. Always use `marketStatus` in each report to determine whether the market is open.
+
+**Spot copper (XCU/USD) stream**
+
+| Window                            | marketStatus | Price updates |
+| --------------------------------- | ------------ | ------------- |
+| Thu Dec 24, 14:00–17:00           | Open         | None          |
+| Dec 24, 17:00 – Sun Dec 27, 17:00 | Closed       | None          |
+| Dec 27, 17:00 – Mon Dec 28, 20:00 | Open         | None          |
+| Thu Dec 31, 14:00–17:00           | Open         | None          |
+| Dec 31, 17:00 – Sun Jan 3, 17:00  | Closed       | None          |
+| Sun Jan 3, 17:00–20:00            | Open         | None          |
+
+**US Oil spot stream**
+
+| Window                                | marketStatus   | Price updates |
+| ------------------------------------- | -------------- | ------------- |
+| Thu Dec 24, 13:45 – Sun Dec 27, 18:00 | Closed         | None          |
+| Mon Dec 28                            | Normal trading | Normal        |
+| Thu Dec 31, 17:00 – Sun Jan 3, 18:00  | Closed         | None          |
 
 ***
 
@@ -1376,7 +1403,7 @@ A compact lookup by schema and feed type. Using the wrong mapping for your feed 
 
 ### RWA Standard (v8)&#x20;
 
-Used by Forex and precious metals streams.
+Used by Forex, precious metals, and spot commodity streams.
 
 | Value | Status      | Description                        |
 | ----- | ----------- | ---------------------------------- |
