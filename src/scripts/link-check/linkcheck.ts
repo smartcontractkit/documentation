@@ -13,8 +13,7 @@ declare global {
 const BASE_URL = "http://localhost:4321"
 const TEMP_DIR = `${cwd()}/temp`
 const LOG_FILE = `${TEMP_DIR}/link-checker.log`
-
-const LINK_CHUNK_SIZE = 150
+const URLS_FILE = `${TEMP_DIR}/sitemap-urls.txt`
 
 // ================================
 //  HELPER FUNCTIONS
@@ -27,6 +26,8 @@ function ensureTempSetup() {
   if (!existsSync(TEMP_DIR)) {
     mkdirSync(TEMP_DIR)
   }
+  // Start every run with an empty log so failures from earlier runs are not reported again.
+  writeFileSync(LOG_FILE, "")
 }
 
 /**
@@ -89,17 +90,6 @@ async function waitForServerReadiness(url: string, attempts = 20) {
 }
 
 /**
- * Split an array into chunks of size `chunkSize`.
- */
-function chunkArray<T>(arr: T[], chunkSize: number): T[][] {
-  const result: T[][] = []
-  for (let i = 0; i < arr.length; i += chunkSize) {
-    result.push(arr.slice(i, i + chunkSize))
-  }
-  return result
-}
-
-/**
  * Parse command line mode: "internal" or "external"
  */
 function getModeFromArgs(): "internal" | "external" {
@@ -114,9 +104,12 @@ function getModeFromArgs(): "internal" | "external" {
 }
 
 /**
- * Process the sitemap and split it into chunked files.
+ * Read the sitemap and write every URL that should be checked to a single input file.
+ *
+ * The checker crawls every page reachable from its seed URLs, so splitting the sitemap
+ * into chunks made each chunk re-crawl the whole site. One input file means one crawl.
  */
-async function processSiteMap(mode: "internal" | "external"): Promise<string[]> {
+function writeUrlFile(mode: "internal" | "external"): string {
   const siteMap = `${cwd()}/.vercel/output/static/sitemap-0.xml`
   const data = readFileSync(siteMap, "utf8")
 
@@ -147,26 +140,15 @@ async function processSiteMap(mode: "internal" | "external"): Promise<string[]> 
     }
   }
 
-  // Split into chunks
-  const chunkedLinks = chunkArray(rawLinks, LINK_CHUNK_SIZE)
-
-  // Write each chunk to its own file
-  const chunkFiles: string[] = []
-
-  chunkedLinks.forEach((linksArr, index) => {
-    const linksFile = `${TEMP_DIR}/sitemap-urls-part${index + 1}.txt`
-    writeFileSync(linksFile, linksArr.join("\n"))
-    chunkFiles.push(linksFile)
-  })
-
-  return chunkFiles
+  writeFileSync(URLS_FILE, rawLinks.join("\n"))
+  return URLS_FILE
 }
 
 /**
- * Run the link check on a single chunk file.
+ * Run the link check over the whole site in a single pass.
  * Return 0 on success, or the child exit code on failure.
  */
-function checkChunkFile(linksFile: string, mode: "internal" | "external"): Promise<number> {
+function checkLinks(linksFile: string, mode: "internal" | "external"): Promise<number> {
   return new Promise((resolve) => {
     const args =
       mode === "external"
@@ -304,44 +286,23 @@ async function main() {
     exit(1)
   }
 
-  // 5) Process site map: get chunk files
-  const chunkFiles = await processSiteMap(mode)
-  console.log(`Created ${chunkFiles.length} chunk files.`)
+  // 5) Write every sitemap URL to a single input file
+  const linksFile = writeUrlFile(mode)
+  console.log(`Wrote sitemap URLs to ${linksFile}.`)
 
-  // 6) Run link check on each chunk sequentially to reduce CI resource pressure
-  const results: { chunkNumber: number; failed: boolean }[] = []
+  // 6) Run the link check once over the whole site
+  console.log(`\n>>> Checking links (${mode})...\n`)
+  const code = await checkLinks(linksFile, mode)
 
-  for (let index = 0; index < chunkFiles.length; index++) {
-    const chunkFile = chunkFiles[index]
-    const chunkNumber = index + 1
-    console.log(`\n>>> Checking chunk ${chunkNumber} of ${chunkFiles.length}: ${chunkFile}\n`)
-
-    const code = await checkChunkFile(chunkFile, mode)
-    if (code !== 0) {
-      console.error(`Link checker failed on chunk ${chunkNumber} (exit code: ${code})`)
-      results.push({ chunkNumber, failed: true })
-    } else {
-      results.push({ chunkNumber, failed: false })
-    }
-
-    // Add a small delay between chunks to reduce server pressure
-    if (index < chunkFiles.length - 1) {
-      console.log("Waiting 2 seconds before next chunk...")
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-    }
-  }
-
-  const failedChunks = results.filter((r) => r.failed).map((r) => r.chunkNumber)
-
-  // 7) If any chunks failed, exit with error after we've checked them all
-  if (failedChunks.length > 0) {
-    console.error(`Some chunks failed: ${failedChunks.join(", ")}`)
+  // 7) Report the result
+  if (code !== 0) {
+    console.error(`Link checker failed (exit code: ${code})`)
     displayLogFile()
     exit(2)
   }
 
   // 8) Otherwise, success
-  console.log(`All chunks succeeded!`)
+  console.log(`Link check succeeded!`)
   displayLogFile()
   exit(0)
 }
