@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "How ACE evaluates compliance rules offchain through managed wallet risk screening or custom integrations and delivers the result onchain as a permit."
   datePublished: "2026-04-06"
-  lastModified: "2026-10-05"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -53,8 +53,8 @@ Off-chain policy execution bridges this gap by running these checks through the 
 A protected function that requires off-chain verification will revert if the caller does not have a valid permit. Your application must obtain a permit from the Chainlink DON before the user can call the function.
 
 <ClickToZoom
-  src="/images/ace/offchain-risk-screening-flow.svg"
-  alt="Managed offchain risk screening flow: an application requests an evaluation from ACE, a managed CRE workflow screens addresses with TRM, an approved permit is stored by the CADV contract, and the protected transaction consumes it."
+  src="/images/ace/offchain-risk-screening-flow.png"
+  alt="Sequence diagram of managed offchain risk screening. Your application calls POST /evaluate, and the ACE Evaluation API starts a managed CRE workflow that screens the addresses with TRM Wallet Screening and applies the risk rules. If the rules pass, the workflow stores a permit onchain; if they reject, no permit is created. Your application polls the evaluation until its status is ready, then submits the transaction, and the onchain contracts check the permit and mark it as used."
   caption="Managed TRM wallet screening and permit delivery flow."
 />
 
@@ -74,7 +74,7 @@ The custom model supports compliance requirements beyond the managed TRM policy.
 
 <ClickToZoom
   src="/images/ace/offchain-engine/simplified-offchain-engine-permit.png"
-  alt="Custom offchain policy execution flow: an application requests an evaluation from the Chainlink DON, which calls a policy endpoint hosted by the user before delivering an approved permit onchain."
+  alt="Sequence diagram of a custom offchain policy. Your application sends the action request to a DON workflow, which runs its built-in rules and requests a decision from your policy endpoint. Your endpoint runs your business logic and returns Allow or Deny. If every policy allows the action, the workflow stores a permit onchain; after the permit is confirmed, your application submits the transaction, and the onchain contracts check the permit."
   caption="Custom offchain policy integration and permit delivery flow."
 />
 
