@@ -64,6 +64,29 @@ export const VERSIONS = {
 }
 ```
 
+#### Versions served under a docs-version prefix
+
+When a product's API references are split across docs versions (CCIP serves v2.0.0 at
+`/ccip/evm/api-reference/v2.0.0/...` and every v1.x at `/ccip/v1/evm/api-reference/v1.6.1/...`),
+declare each version's URL prefix with `URL_PREFIXES`:
+
+```typescript
+evm: {
+  LATEST: "v2.0.0",
+  ALL: ["v2.0.0", "v1.6.1", "v1.6.0"] as const,
+  RELEASE_DATES: { /* ... */ },
+  URL_PREFIXES: {
+    "v2.0.0": "",   // canonical URL, no docs-version segment
+    "v1.6.1": "v1",
+    "v1.6.0": "v1",
+  },
+}
+```
+
+The selector only offers versions that share the current page's URL prefix, so it never sends a
+reader across a docs-version boundary (that is the CCIP version toggle's job). A page whose set has
+a single version renders no selector at all.
+
 ### 3. Page Availability (Optional)
 
 If some pages are version-specific, update `src/config/versions/page-availability.ts`:
@@ -212,6 +235,8 @@ export const VERSIONS = {
   ALL: ["v2.0.0", "v1.0.0"] as const,
   LATEST: "v2.0.0",
   DEPRECATED: ["v1.0.0"],
+  // Optional: docs-version URL prefix per version (see "Versions served under a docs-version prefix")
+  URL_PREFIXES: { "v2.0.0": "", "v1.0.0": "v1" },
 }
 ```
 
@@ -223,7 +248,7 @@ export const VERSIONS = {
 import { VersionSelector } from "@components/VersionSelector"
 ---
 
-<VersionSelector product="your-product" version="v2.0.0" currentPath="/your-product/api-reference/v2.0.0/some-page" />
+<VersionSelector product="your-product" currentPath="/your-product/api-reference/v2.0.0/some-page" />
 ```
 
 ## Important Notes
@@ -232,6 +257,8 @@ import { VersionSelector } from "@components/VersionSelector"
    - Canonical URLs are automatically handled by VersionSelectorHead
    - No need to specify canonical in page frontmatter
    - Alternate links are generated only for available versions
+   - The canonical version is the newest version that documents the page, which is not always
+     `LATEST` (e.g. the v1.x CCIP API references canonicalise to v1.6.1, not v2.0.0)
 
 2. **Version Availability**:
    - Pages can be marked as only available in specific versions

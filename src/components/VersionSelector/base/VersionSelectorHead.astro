@@ -1,8 +1,12 @@
 ---
 import type { Collection } from "~/content.config.ts"
-import { buildVersionUrl, getVersionReleaseDate } from "../utils/versions.ts"
+import {
+  buildVersionUrl,
+  buildApiReferencePath,
+  getVersionReleaseDate,
+  parseApiReferencePath,
+} from "../utils/versions.ts"
 import { extractVersionInfo } from "../utils/extractVersionInfo.ts"
-import { PAGE_AVAILABILITY } from "@config/versions/page-availability"
 
 interface Props {
   product: Collection
@@ -22,47 +26,17 @@ const {
   isNotLatest,
   isDeprecated,
   releaseDate,
-  vmType,
   versionConfig,
-  sortedVersions,
-  basePath,
+  availableVersions,
+  canonicalVersion,
   productConfig,
-  canonicalUrl,
 } = extractedVersionInfo
 
-// Extract page path to check availability
-// Support both path patterns
-const standardPageMatch = currentPath.match(new RegExp(`/${product}/api-reference/v[^/]+/(.+?)/?$`))
-const extendedPageMatch = currentPath.match(
-  new RegExp(`/${product}/api-reference/(?:evm|svm|aptos|ton)/v[^/]+/(.+?)/?$`)
-)
-const pagePath = extendedPageMatch?.[1] || standardPageMatch?.[1] || null
-const productAvailability = PAGE_AVAILABILITY[product]
-
-// Function to check if a version is available for this page
-const isVersionAvailable = (version: string): boolean => {
-  let isAvailable = true
-
-  if (pagePath && productAvailability) {
-    const pageConfig = productAvailability[pagePath]
-
-    if (pageConfig) {
-      if (pageConfig.onlyAvailableIn) {
-        isAvailable = pageConfig.onlyAvailableIn.includes(version)
-      } else if (pageConfig.notAvailableIn) {
-        isAvailable = !pageConfig.notAvailableIn.includes(version)
-      }
-    }
-  }
-
-  return isAvailable
-}
-
-// Generate changelog URL (points to API reference index)
-const changelogUrl = basePath
-
-// Filter versions based on availability
-const availableVersions = sortedVersions.filter((version) => isVersionAvailable(version))
+// Generate changelog URL: this version's API reference index, not another docs version's.
+const changelogUrl = buildApiReferencePath({
+  ...(parseApiReferencePath(currentPath) ?? { product }),
+  version: validatedVersion,
+})
 
 // SEO: Structured data generation REMOVED - now handled by unified structuredData.ts
 
@@ -70,7 +44,7 @@ const availableVersions = sortedVersions.filter((version) => isVersionAvailable(
 const versions = availableVersions.map((version) => ({
   url: buildVersionUrl(productConfig, currentPath, validatedVersion, version).replace(/\/+$/, ""),
   version,
-  isLatest: version === versionConfig.LATEST,
+  isLatest: version === canonicalVersion,
   isDeprecated: versionConfig.DEPRECATED?.includes(version) ?? false,
 }))
 ---
