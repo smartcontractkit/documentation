@@ -1,6 +1,6 @@
 # What is Chainlink ACE?
 Source: https://docs.chain.link/ace/overview
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 > **NOTE: Private Beta**
 >
@@ -67,7 +67,7 @@ Preventive enforcement acts immediately but needs a contract that integrates wit
 - **Cross-chain identity** — Verify a user's identity once; the credential is valid across every EVM chain. No re-verification needed when users operate on a new network. Share registries across organizations through [access grants](/ace/concepts/key-terms#access-grant).
 - **Credential data validation** — Go beyond attestation-only checks. Attach Data Validators to inspect credential contents (for example, jurisdiction codes) and enforce granular, data-level rules.
 - **Privacy-preserving** — Sensitive user data stays offchain. Only verification results (credentials) are recorded onchain, typically as hashes or minimal references.
-- **Auditable and transparent** — Every policy evaluation is recorded onchain and queryable through the Reporting API, giving compliance teams a complete audit trail.
+- **Auditable and transparent** — The policy evaluations of every successful transaction are recorded onchain and queryable through the Reporting API, giving compliance teams an audit trail.
 - **Ready-to-use policy library** — Pre-built modules for common scenarios: allowlists, blocklists, volume limits, time restrictions, role-based access, Proof of Reserves minting caps, identity checks, and [grouped identity validation](/ace/reference/policy-library/grouped-identity-validator-policy).
 - **Offchain risk screening** — Screen transaction participants with TRM Wallet Screening through a managed CRE workflow, with permits delivered onchain. See [Off-Chain Policy Execution](/ace/concepts/off-chain-policies).
 - **Continuous monitoring** — Screen the addresses you choose with TRM on a schedule, and react to risk changes on deployed tokens by recording, flagging for review, or enforcing an onchain action. See [Active Monitoring](/ace/active-monitoring/overview).
@@ -77,14 +77,14 @@ Preventive enforcement acts immediately but needs a contract that integrates wit
 
 Here's how ACE components work together. Imagine **Emma** (an institutional investor) wants to buy **$50,000** of a **tokenized bond** on a DEX.
 
-![Image](/images/ace/overview-example.png)
+![Sequence diagram of a bond purchase. Emma sends an order for $50,000 of bonds to the DEX, which asks the PolicyEngine to check the transaction. The credential check confirms that Emma has KYC and accredited investor credentials, and the volume limit confirms that the trade is within the daily limit. No policy is left, so the PolicyEngine applies the default result, which is set to allow, and the DEX executes the trade and gives Emma the tokenized bonds.](/images/ace/overview-example.png)
 
 ### The compliance journey, step by step
 
 1. **Transaction initiated** — Emma submits her buy order on the DEX. Before executing, the DEX's smart contract calls the **PolicyEngine** to validate the transaction.
 2. **Credential check executes** — The PolicyEngine runs the credential check, which uses the **Cross-Chain Identity** component to verify Emma has the required credentials (KYC verified, accredited investor). The same identity and credentials would be valid even if Emma were using a different wallet address on a different EVM chain.
 3. **Volume limit executes** — The engine runs the volume limit policy, which tracks Emma's trading volume over time and confirms the $50,000 trade is within her daily limit.
-4. **Transaction approved** — With all policies passing, the PolicyEngine allows the transaction to proceed. The DEX executes the trade and Emma receives her tokenized bonds.
+4. **Transaction approved** — Both policies pass, and the DEX set the [default result](/ace/concepts/policy-ordering#the-default-result) of its contract to allow, so the PolicyEngine allows the transaction to proceed. The DEX executes the trade and Emma receives her tokenized bonds.
 
 The power of this model is that if regulations change tomorrow, the DEX's owners could add a new policy (for example, a time-of-day restriction) without redeploying or altering the main DEX contract. If any policy check had failed, the PolicyEngine would have reverted the transaction, preventing a non-compliant trade.
 
@@ -252,12 +252,32 @@ ACE Beta is available on the following networks.
 
 # Release Notes
 Source: https://docs.chain.link/ace/release-notes
-Last Updated: 2026-12-01
+Last Updated: 2026-12-21
 
 > **NOTE: Private Beta**
 >
 > ACE is currently available in **private beta**. To request access or schedule a demo, [contact
 > us](https://chain.link/contact). See [Beta Scope](/ace/beta-scope) for the current feature set and limitations.
+
+## December 3, 2026: Chain action tracking
+
+### What's new
+
+- **Chain action history on identities and credentials.** Each onchain identity and onchain credential now returns `actions`, the onchain changes made to it, newest first: the latest 10 on `GET /identities/{identity_id}` and `GET /credentials/{credential_id}`, the latest one on list endpoints. Each action shows its type (`create`, `update`, `remove`), its origin (`user` for a change made through ACE, `user_retry` for a retry, `external` for a change made directly onchain without ACE), its status, the reason for a failure (for example `expired` or `reverted`), the transaction hash once the operation is broadcast, and the block once it is mined. Actions are only returned for identities and credentials your organization owns.
+- **Status follows the latest action.** The `status` of an onchain identity or credential is now derived from its latest chain action. The status values are unchanged.
+- **Retry a failed action.** `POST /actions/{action_id}/retry` replays the failed chain operation as a new operation. It returns `409 Conflict` when the action cannot be retried in its current state, and `422 Unprocessable Entity` when the operation failed with `reverted`, since a replay would revert again. It requires the `ace:core:chain_action:retry:write` permission.
+- **Bundle data validator creation with a policy.** `POST /data-validators?execution=stage` creates a data validator without sending it onchain and returns `staged_action_ids`. Pass them as `bundle_action_ids` on `POST /policies` to deploy the data validator in the same onchain operation as the policy. Without `execution`, data validators are sent onchain immediately, as before.
+
+See the [Coordinator API reference](/api/ace/coordinator/docs).
+
+### Other improvements
+
+- **Registry sub-registries are matched by chain.** `PUT /registries/{id}` matches existing sub-registries by `chain_selector`, and returns `400 Bad Request` if it gives an existing one a different address. As before, list every existing sub-registry in the request. See [Update a registry](/ace/guides/identity-manager/manage-registries#update-a-registry).
+- **Failed protections are retried on update.** On `PUT /targets/{target_id}/protections/{protection_id}`, a chain whose onchain protection is `creation_failed` is retried when it is in the request, and ignored when it is left out. See [Extend a protection to additional chains](/ace/guides/policy-manager/manage-protections#extend-a-protection-to-additional-chains).
+- **ABI limits for custom policies.** Setter ABIs in a custom policy's `policy_config_schema` are limited in size and nesting depth. See [Custom Policies](/ace/guides/policy-manager/custom-policies#properties--configurable-fields).
+- **`409` while an identity or credential change is pending.** Updating or archiving an identity or credential, or issuing a credential to an identity, while an onchain change to it is still pending returns `409 Conflict` instead of `400 Bad Request`.
+- **Address screening covers every address parameter.** With `addresses_to_check` set to `PARAMETERS` or `ALL`, managed offchain risk policies now read addresses inside static tuples. A function signature that contains `bytes`, `string` or an array, or `permit_parameters` that do not match the signature, now make the evaluation fail instead of leaving addresses unscreened. See [Select addresses to screen](/ace/guides/policy-manager/offchain-policies/manage-offchain-policies#select-addresses-to-screen).
+- **Invalid request bodies return `400`.** A malformed JSON body or an invalid UUID in a request body now returns `400 Bad Request` instead of `500 Internal Server Error`.
 
 ## November 11, 2026: Fail-closed defaults
 
@@ -340,7 +360,7 @@ This is a testnet-only release. For full details on what is supported, known con
 
 # ACE Architecture
 Source: https://docs.chain.link/ace/concepts/architecture
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 > **NOTE: Private Beta**
 >
@@ -362,7 +382,7 @@ See [Preventive and Continuous Compliance](/ace/concepts/preventive-vs-continuou
 
 The following diagram shows the complete ACE architecture, from the ACE Platform down to the onchain contracts.
 
-![Image](/images/ace/architecture-system-overview.png)
+![Diagram of the ACE architecture. Your team or application uses the Platform UI, the Coordinator API, and the Reporting API. The Coordinator API sends operations to CRE Connect, which sends transactions to your CRE Connect Wallet; the wallet deploys and configures the ACE contracts, and runs Active Monitoring actions on your contracts. Your contracts call the ACE contracts for policy checks, and Chainlink indexes the events of the ACE contracts for the Reporting API.](/images/ace/architecture-system-overview.png)
 
 The **ACE Platform** is everything you interact with: the **Platform UI**, the **Coordinator API** (to manage ACE resources), and the **Reporting API** (to query what happened onchain). The UI calls the Coordinator API under the hood, so both paths converge.
 
@@ -465,9 +485,9 @@ Active Monitoring uses the same write path for the operations it creates. It als
 
 ### How ACE observes onchain activity (read path)
 
-When a policy runs onchain, the PolicyEngine emits a `PolicyRunComplete` event. Chainlink's indexing infrastructure continuously monitors these events across all managed PolicyEngines and indexes the data. The **Reporting API** then serves this indexed data, giving you a queryable view of all policy run activity.
+When the policies allow a call and the transaction succeeds, the PolicyEngine emits a `PolicyRunComplete` event. A rejected call reverts, so it leaves no event. Chainlink's indexing infrastructure continuously monitors these events across all managed PolicyEngines and indexes the data. The **Reporting API** then serves this indexed data, giving you a queryable view of all policy run activity.
 
-![Image](/images/ace/architecture-onchain-activity.png)
+![Sequence diagram of the read path. Your contract asks the PolicyEngine to check a call, and when the policies allow it, the engine emits a PolicyRunComplete event that Chainlink indexes. A rejected call has no event. Your application queries policy runs in the Reporting API, which returns the details from the indexed events.](/images/ace/architecture-onchain-activity.png)
 
 This means you can query transaction history and policy run results through the Reporting Manager without running your own blockchain indexer — Chainlink handles the event monitoring and indexing automatically.
 
@@ -542,7 +562,7 @@ Both modes use your organization's onboarding, your [CRE Connect Wallet](/ace/co
 
 # Key Terms and Concepts
 Source: https://docs.chain.link/ace/concepts/key-terms
-Last Updated: 2026-12-01
+Last Updated: 2026-12-21
 
 > **NOTE: Private Beta**
 >
@@ -566,6 +586,10 @@ A set of laws, regulations, and procedures designed to prevent criminals from di
 ### CCID (Cross-Chain Identifier)
 
 A 32-byte identifier that uniquely represents an entity across multiple EVM blockchains. A CCID links one or more wallet addresses — potentially on different chains — to a single identity. Credentials like KYC or AML status are attached to the CCID, not to individual addresses, making them portable across chains. Learn more in [Cross-Chain Identity](/ace/concepts/cross-chain-identity).
+
+### Chain action
+
+One onchain change that ACE makes, or detects, on a resource: for example, registering an identity's address or issuing a credential on one chain. Onchain identities and credentials return their chain actions in `actions`, with the status of each and the origin of the change: through ACE, or directly onchain. A failed action can be retried. See [Track onchain changes](/ace/guides/identity-manager/manage-identities#track-onchain-changes).
 
 ### Composability
 
@@ -819,7 +843,7 @@ The list of wallet addresses that Active Monitoring screens with TRM. Learn more
 
 # Signing and Ownership Model
 Source: https://docs.chain.link/ace/concepts/signing-ownership
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 Every ACE management action — deploying a policy engine, registering an identity, issuing a credential — is a blockchain transaction. Blockchain transactions require a signer: someone who authorizes the operation onchain.
 
@@ -840,7 +864,7 @@ In the delegated model, ACE uses a **delegated trust** approach centered around 
 
 ### How it works
 
-When your organization onboards onto ACE, the system deploys a CRE Connect Wallet for you on every network you require.
+You create a CRE Connect Wallet on each network where you want to use ACE, and ACE deploys it onchain for you.
 
 Here is the key principle:
 
@@ -849,6 +873,8 @@ Here is the key principle:
 - **Chainlink is registered as an authorized operator** on your CRE Connect Wallet — allowed to execute operations, but nothing more.
 
 This means you indirectly own every contract that ACE deploys for your organization, through the CRE Connect Wallet.
+
+![Diagram of the ownership model. Your wallet, whose key stays with you, owns the CRE Connect Wallet, and the CRE Connect Wallet owns your PolicyEngines, policies, and registries. One signer is authorized to sign operations for the CRE Connect Wallet: a key held by Chainlink with delegated signing, or your own signer with self-signing.](/images/ace/signing-ownership-model.png)
 
 ### Permissions
 
@@ -864,30 +890,28 @@ Chainlink can only execute operations (deploy contracts, configure policies, reg
 
 ### What happens during setup
 
-When your organization is onboarded onto ACE:
+1. Chainlink creates an internal signing key dedicated to your organization. This key is managed entirely by Chainlink — you never see or interact with it.
+2. You [create a CRE Connect Wallet](/ace/getting-started/account-setup#4-set-up-cre-connect-wallets) on each network you need, from the Platform UI or the Coordinator API, and provide the address of the wallet that will own it.
+3. ACE deploys the CRE Connect Wallet onchain, sets your wallet as its owner, and registers Chainlink's signing key as an authorized operator.
 
-1. You provide your wallet address to the ACE platform.
-2. Chainlink creates an internal signing key dedicated to your organization. This key is managed entirely by Chainlink — you never see or interact with it.
-3. ACE deploys a CRE Connect Wallet onchain, sets your wallet as its owner, and registers Chainlink's signing key as an authorized operator — all in a single deployment step.
-4. ACE deploys all application contracts (policy engines, registries, etc.) and assigns ownership to your CRE Connect Wallet.
+You then create your policy engines, policies, and registries when you need them. ACE deploys each one through your CRE Connect Wallet, which owns it.
 
 Once setup is complete, the permission boundaries described above take effect: only you can change ownership or manage authorized signers. Chainlink can only execute operations.
-
-![Image](/images/ace/signing-model-sva-setup.png)
 
 ### What happens during operations
 
 When you trigger an action — whether from the ACE platform UI or the API:
 
 1. You perform an action (e.g., "deploy a new policy instance on Ethereum").
-2. ACE prepares the corresponding blockchain transaction and signs it using Chainlink's internal signing key for your organization.
-3. ACE sends the signed transaction to your CRE Connect Wallet.
-4. The CRE Connect Wallet verifies that the signer is in its list of authorized operators.
-5. If authorized, the CRE Connect Wallet executes the operation on the target contract.
+2. ACE prepares the corresponding operation and signs it using Chainlink's internal signing key for your organization.
+3. ACE sends the signed operation to CRE Connect.
+4. CRE Connect sends the transaction to your CRE Connect Wallet.
+5. The CRE Connect Wallet verifies that the signer is in its list of authorized operators.
+6. If authorized, the CRE Connect Wallet executes the operation on the target contract.
 
 During day-to-day operations, you never interact with a blockchain wallet or sign a transaction. ACE handles the signing and execution, while your CRE Connect Wallet enforces that only authorized operators can act.
 
-![Image](/images/ace/signing-model-sva-operations.png)
+![Sequence diagram of delegated signing. Your organization triggers an action in the UI or the API. The ACE Platform prepares the operation, signs it with Chainlink's key, and sends it to CRE Connect, which sends the transaction to your CRE Connect Wallet. The wallet checks that the signer is authorized, then executes the operation on the target contract.](/images/ace/signing-model-sva-operations.png)
 
 ### Your safety net
 
@@ -912,11 +936,16 @@ The ownership model is the same as delegated signing: your wallet owns the CRE C
 When you trigger an action — whether from the ACE Platform UI or the API:
 
 1. You perform an action (e.g., "deploy a new policy instance on Ethereum").
-2. ACE prepares the corresponding blockchain transaction and creates an **unsigned draft operation** with status `pending_signature`.
-3. You poll for pending operations using the [CRE Connect SDK](https://github.com/smartcontractkit/crec-sdk) and retrieve the draft.
-4. You sign the operation using your own key (EIP-712 typed data signing).
-5. You submit the signed operation back through the CRE Connect SDK.
-6. The CRE Connect Wallet verifies your signature and executes the operation onchain.
+2. ACE prepares the corresponding operation and sends it to CRE Connect as an **unsigned draft operation**.
+3. You poll for pending operations using the [CRE Connect SDK](https://github.com/smartcontractkit/crec-sdk).
+4. CRE Connect returns the draft, with status `pending_signature`.
+5. You sign the operation using your own key (EIP-712 typed data signing).
+6. You submit the signed operation back through the CRE Connect SDK.
+7. CRE Connect sends the transaction to your CRE Connect Wallet.
+8. The CRE Connect Wallet verifies that your signer is authorized.
+9. If authorized, the CRE Connect Wallet executes the operation on the target contract.
+
+![Sequence diagram of self-signing. Your organization triggers an action in the UI or the API, and the ACE Platform sends an unsigned draft operation to CRE Connect. With the SDK, your organization lists pending operations, gets the draft with the status pending_signature, signs it with its own key, and submits the signature. CRE Connect sends the transaction to your CRE Connect Wallet, which checks that the signer is authorized and executes the operation on the target contract.](/images/ace/signing-model-self-signing.png)
 
 ### Polling and signing with the CRE Connect SDK
 
@@ -1010,7 +1039,7 @@ See [Enforcement and Security Model](/ace/active-monitoring/concepts/enforcement
 
 # Policy Management
 Source: https://docs.chain.link/ace/concepts/policy-management
-Last Updated: 2026-12-01
+Last Updated: 2026-12-22
 
 > **NOTE: Preventive and continuous compliance**
 >
@@ -1038,32 +1067,30 @@ This separation provides:
 
 When a user calls a protected function, the `runPolicy` modifier intercepts the call and hands control to the PolicyEngine. The engine runs each attached policy in order — a chain of responsibility where each policy's result determines what happens next.
 
-![Image](/images/ace/policy-management-policy-chains.png)
+![Flowchart of a policy chain. When a protected function is called, the PolicyEngine runs the next policy. If the policy rejects, the transaction reverts; if it returns Allowed, the transaction proceeds and the remaining policies are skipped. If it returns Continue, the engine runs the next policy, and when no policy is left, it applies the default result, which allows or rejects the transaction.](/images/ace/policy-management-policy-chains.png)
 
-In this diagram, the user calls a protected function on your contract. The `runPolicy` modifier forwards the call to the PolicyEngine, which begins executing the policy chain. Policy 1 runs first and returns **Continue** — its check passed, but the decision is deferred. The engine moves to Policy 2, which can produce one of three outcomes:
+Each policy produces one of three outcomes:
 
 - **Reject** — The policy reverts with `PolicyRejected` and a reason. The entire transaction reverts immediately.
 - **Allow** — The policy approves the transaction. Execution succeeds without checking any further policies.
-- **Continue** — The check passed but no final decision was made. If no policies remain, the engine applies its configurable **default result** (allow or reject).
+- **Continue** — The check passed but no final decision was made. The engine runs the next policy. If no policies remain, the engine applies its configurable **default result** (allow or reject).
 
 > **NOTE: Any policy can short-circuit the chain**
 >
-> The diagram above shows Policy 1 returning Continue, but any policy in the chain can also return Reject or Allow. If
-> Policy 1 had rejected, the transaction would revert immediately and Policy 2 would never run. If Policy 1 had returned
-> Allow, the transaction would succeed immediately and Policy 2 would also be skipped. This is why policy ordering is
-> critical — a policy that makes a final decision prevents all subsequent policies from executing.
+> Any policy in the chain can return Reject or Allow, including the first one. The policies after it then never run.
+> This is why policy ordering is critical.
 
 ## The policy execution flow
 
 The overview above shows the decision logic. Under the hood, the PolicyEngine does more work before and after each policy runs: it extracts named parameters from the raw calldata and maps the right subset to each policy. This section covers the full execution flow.
 
 1. **Invocation** — The `runPolicy` modifier calls `PolicyEngine.run()` with a payload containing the function selector, caller address, calldata, and optional context.
-2. **Extraction** — The PolicyEngine calls the registered Extractor for that function selector. The Extractor parses the raw calldata and returns a list of named parameters (e.g., `to`, `value` for an ERC-20 transfer).
-3. **Parameter mapping** — For each policy in the chain, the engine maps the extracted parameters to the subset that policy needs. This mapping works by name: when a policy is added to a function selector, you specify which parameter names it requires (for example, a sanctions policy might need `from` and `to`, while a volume limit needs only `amount`). The engine provides only those parameters to each policy. See [Worked example: ERC-20 transfer](#worked-example-erc-20-transfer) for a concrete walkthrough.
+2. **Extraction** — The PolicyEngine calls the registered Extractor for that function selector. The Extractor parses the raw calldata and returns a list of named parameters (e.g., `from`, `to`, and `amount` for an ERC-20 transfer).
+3. **Parameter mapping** — For each policy in the chain, the engine maps the extracted parameters to the subset that policy needs. This mapping works by name: when a policy is added to a function selector, you specify which parameter names it requires (for example, a sanctions policy might need `from` and `to`, while a volume limit needs `amount` and the account to track, such as `from`). The engine provides only those parameters to each policy. See [Worked example: ERC-20 transfer](#worked-example-erc-20-transfer) for a concrete walkthrough.
 4. **Policy execution** — The engine calls each policy's `run()` function in order, passing the mapped parameters and context.
 5. **Result processing** — Based on each policy's response, the engine decides whether to continue, allow, or reject.
 
-![Image](/images/ace/policy-management-execution-flow.png)
+![Sequence diagram of the policy execution flow. Your contract calls run on the PolicyEngine, which calls the extractor once to get named parameters. For each policy, in order, the engine selects the parameters the policy needs, calls run, and then calls postRun if the policy did not revert. An Allowed result skips the remaining policies; if no policy returns Allowed, the engine applies the default result, and the call proceeds or reverts.](/images/ace/policy-management-execution-flow.png)
 
 ### Post-run hooks
 
@@ -1123,11 +1150,11 @@ A key design principle is the separation between **parsing data** and **enforcin
 
 For most use cases, the process is straightforward:
 
-1. **One Extractor per function selector** — An Extractor is registered for a specific function signature (e.g., `transfer(address,uint256)`). It parses the calldata and returns all relevant parameters as a named list (e.g., `to` and `value`).
+1. **One Extractor per function selector** — An Extractor is registered for a specific function signature (e.g., `transfer(address,uint256)`). It parses the calldata and returns all relevant parameters as a named list (e.g., `from`, `to`, and `amount`).
 2. **Name-based mapping** — When you add a policy to a function selector, you specify which parameter names that policy needs. The PolicyEngine's built-in mapper automatically provides the right subset to each policy.
 3. **Multiple policies, one extraction** — The Extractor runs once per transaction, and the engine distributes the parameters to each policy by name. This keeps gas costs efficient.
 
-For example, an ERC-20 transfer might have an Extractor that produces `to` and `value`. A sanctions policy might only need `to`, while a volume limit policy only needs `value`. Each gets exactly what it asks for.
+For example, the Extractor for ERC-20 transfers produces `from`, `to`, and `amount`. A sanctions policy might only need `from` and `to`, while a volume limit policy needs `amount` and `from`. Each gets exactly what it asks for.
 
 > **NOTE: Extractors: pre-built and custom**
 >
@@ -1139,16 +1166,16 @@ For example, an ERC-20 transfer might have an Extractor that produces `to` and `
 
 ### Worked example: ERC-20 transfer
 
-Consider a protected `transfer(address from, address to, uint256 amount)` function with two policies attached: a [RejectPolicy](/ace/reference/policy-library/reject-policy) for sanctions screening and a [VolumeRatePolicy](/ace/reference/policy-library/volume-rate-policy) for daily transfer limits.
+Consider a protected `transferFrom(address from, address to, uint256 amount)` function with two policies attached: a [RejectPolicy](/ace/reference/policy-library/reject-policy) for sanctions screening and a [VolumeRatePolicy](/ace/reference/policy-library/volume-rate-policy) for daily transfer limits.
 
-![Image](/images/ace/policy-management-extractor-mapper-example.png)
+![Diagram of parameter extraction and mapping for a transferFrom call. The extractor decodes the call once into three parameters: from, to, and amount. One mapper selects from and to for the RejectPolicy, which checks both addresses against its denylist. Another mapper selects amount and from for the VolumeRatePolicy, which checks that the account is within its limit.](/images/ace/policy-management-extractor-mapper-example.png)
 
 Here is what happens step by step:
 
 1. **Extraction** — The registered Extractor decodes the raw calldata and produces three named parameters: `from`, `to`, and `amount`.
 2. **Mapping for the RejectPolicy** — The RejectPolicy was configured to receive `from` and `to`. The engine provides both addresses to the policy.
-3. **Mapping for the VolumeRatePolicy** — The VolumeRatePolicy was configured to receive `amount`. The engine provides only the transfer size.
-4. **Policy execution** — Each policy receives exactly the parameters it was mapped to, and nothing else. The RejectPolicy sees two addresses; the VolumeRatePolicy sees one `uint256`.
+3. **Mapping for the VolumeRatePolicy** — The VolumeRatePolicy was configured to receive `amount` and `from`. The engine provides the transfer size and the account whose volume the policy tracks.
+4. **Policy execution** — Each policy receives exactly the parameters it was mapped to, and nothing else. The RejectPolicy sees two addresses; the VolumeRatePolicy sees one amount and one address.
 
 The parameters a policy receives are determined by the mapper configuration — not by the policy itself. A RejectPolicy configured to receive only `to` would check only the recipient; configured to receive both `from` and `to`, it checks both.
 
@@ -1206,7 +1233,7 @@ The `PolicyProtected` contract supports two approaches:
 
 # Policy Ordering and Composition
 Source: https://docs.chain.link/ace/concepts/policy-ordering
-Last Updated: 2026-12-01
+Last Updated: 2026-12-22
 
 Policies attached to a function execute sequentially, and the order they run in determines the security and behavior of your compliance ruleset. This page covers why ordering matters, how to manage the policy chain, and best practices for composing effective policy chains. For a detailed explanation of the execution model and component interactions, see [Policy Management](/ace/concepts/policy-management).
 
@@ -1228,19 +1255,19 @@ Consider three policies attached to a token's `transfer` function: a [Credential
 
 **Ordering A — BypassPolicy first:**
 
-![Image](/images/ace/policy-ordering-example1.png)
+![Flowchart of ordering A. A transfer call first reaches the BypassPolicy, which allows an admin immediately and skips every other check. For any other address, the identity validator policy checks the KYC credential, then the MaxPolicy checks the amount, and either one can reject the transaction. If every policy returns Continue, the default result applies.](/images/ace/policy-ordering-example1.png)
 
 **Ordering B — Restrictive checks first:**
 
-![Image](/images/ace/policy-ordering-example2.png)
+![Flowchart of ordering B. A transfer call first reaches the identity validator policy, then the MaxPolicy, and either one can reject the transaction. The BypassPolicy runs last, so an admin is allowed only after both checks pass. For any other address, the default result applies.](/images/ace/policy-ordering-example2.png)
 
 In **Ordering A**, an admin skips both the credential check and the transfer cap. In **Ordering B**, every address — including admins — must pass the credential and transfer-limit checks first. The BypassPolicy only applies after the critical checks have passed, so admins are still subject to the same compliance and risk controls as everyone else.
 
 ### How the engine evaluates a chain
 
-This sequence diagram shows the full evaluation flow when the PolicyEngine processes a chain of policies:
+This flowchart shows how the PolicyEngine evaluates a chain of policies:
 
-![Image](/images/ace/policy-ordering-policy-engine.png)
+![Flowchart of a policy chain. When a protected function is called, the PolicyEngine runs the next policy. If the policy rejects, the transaction reverts; if it returns Allowed, the transaction proceeds and the remaining policies are skipped. If it returns Continue, the engine runs the next policy, and when no policy is left, it applies the default result, which allows or rejects the transaction.](/images/ace/policy-management-policy-chains.png)
 
 ## The default result
 
@@ -1299,7 +1326,7 @@ For additional security guidance around trust boundaries, external call risks, a
 
 # Cross-Chain Identity
 Source: https://docs.chain.link/ace/concepts/cross-chain-identity
-Last Updated: 2026-07-17
+Last Updated: 2026-12-22
 
 This page explains in depth how ACE's Cross-Chain Identity system works — the CCID model, the credential lifecycle, and how applications validate identities at runtime. For a high-level overview of the components themselves (IdentityRegistry, CredentialRegistry, CredentialRegistryIdentityValidatorPolicy), see the [Architecture page](/ace/concepts/architecture#cross-chain-identity-contracts).
 
@@ -1318,7 +1345,7 @@ Cross-Chain Identity solves this with a single framework: a universal identifier
 
 A **CCID** is a `bytes32` value that represents a single identity across all EVM blockchains. Each chain maintains a local mapping between wallet addresses and CCIDs through an IdentityRegistry. One CCID can be linked to multiple addresses, even across different chains.
 
-![Image](/images/ace/ccid-overview.png)
+![Diagram of one CCID across three chains. Two wallets on Ethereum, one wallet on Arbitrum, and one wallet on Base each have an entry in the IdentityRegistry of their chain. All three registries map these wallets to the same CCID, so they share one identity.](/images/ace/ccid-overview.png)
 
 This means a credential attached to a CCID (for example, a KYC verification) is valid for all of that user's addresses on all chains — without re-issuance.
 
@@ -1401,7 +1428,7 @@ There are two ways to use multiple sources, and they can be combined:
 
 A protocol might trust KYC credentials from Provider A and AML credentials from Provider B, each with their own registries. Each credential type points to the source that handles it.
 
-![Image](/images/ace/ccid-credential-sources.png)
+![Diagram of an identity validator policy with two requirements that must both pass. The common.kyc requirement is checked in the Provider A source, and the common.aml requirement is checked in the Provider B source. Each source has its own IdentityRegistry and CredentialRegistry.](/images/ace/ccid-credential-sources.png)
 
 ### Multiple sources for the same credential type
 
@@ -1409,7 +1436,9 @@ Applications can also register several sources for the **same** credential type 
 
 If only one successful validation is needed, any single trusted provider is sufficient. If two or more are required, the user must hold valid credentials from multiple independent providers. This is useful for higher-assurance scenarios where corroboration from several IDV providers is desired.
 
-![Image](/images/ace/ccid-multiple-sources-same-credential.png)
+In this example, the requirement needs two valid credentials (`minValidations: 2`) from three trusted providers:
+
+![Diagram of a common.kyc requirement with minValidations set to 2 and three trusted providers, each with its own registries. The credentials from Provider A and Provider C are valid, and the one from Provider B is not. The requirement passes because two providers have a valid credential.](/images/ace/ccid-multiple-sources-same-credential.png)
 
 For the full configuration details — including how to set the number of required validations per requirement — see the [CredentialRegistryIdentityValidatorPolicy reference](/ace/reference/policy-library/credential-registry-identity-validator-policy).
 
@@ -1472,6 +1501,8 @@ The Credential Issuer registers the user's identity onchain by calling `register
 
 The Credential Issuer registers the credential onchain by calling `registerCredential()` on the CredentialRegistry, linking the credential type, expiration, and optional data to the user's CCID.
 
+![Sequence diagram of credential issuance. The end user requests verification from the Credential Issuer, which verifies the user offchain and keeps the documents offchain. The issuer creates the identity through the ACE Platform, which calls registerIdentity on the IdentityRegistry. The issuer then issues the credential through the ACE Platform, which calls registerCredential on the CredentialRegistry.](/images/ace/ccid-credential-issuance.png)
+
 ### 5. Runtime validation
 
 When the user calls a protected function on an application contract, the PolicyEngine executes the `CredentialRegistryIdentityValidatorPolicy`. This policy:
@@ -1479,9 +1510,9 @@ When the user calls a protected function on an application contract, the PolicyE
 1. Resolves the caller's address to a CCID via the IdentityRegistry.
 2. Checks whether the CCID holds the required credentials from trusted sources via the CredentialRegistry.
 3. Optionally validates credential data through a Credential Data Validator.
-4. Returns the result to the PolicyEngine, which allows or rejects the transaction.
+4. Returns Continue to the PolicyEngine if every requirement passes, or rejects the transaction.
 
-![Image](/images/ace/ccid-runtime-validation.png)
+![Sequence diagram of credential validation at runtime. Your contract asks the PolicyEngine to check the call, and the engine runs the identity validator policy with the account address. The policy gets the CCID from the IdentityRegistry, validates the credential in the CredentialRegistry, and optionally checks the credential data with a data validator. It then returns Continue or reverts, and the call proceeds or reverts.](/images/ace/ccid-runtime-validation.png)
 
 After initial issuance, the Credential Issuer is no longer involved in day-to-day validation. The onchain registries and policy handle everything at runtime.
 
@@ -1512,7 +1543,7 @@ Separate registries and validators allow:
 
 # Reporting Manager
 Source: https://docs.chain.link/ace/concepts/reporting
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 This page explains what the Reporting Manager provides, why it matters for compliance, and how the data pipeline works. For a high-level overview of how the Reporting Manager fits into the ACE architecture, see the [Architecture page](/ace/concepts/architecture#reporting-manager).
 
@@ -1526,7 +1557,7 @@ This page explains what the Reporting Manager provides, why it matters for compl
 
 Enforcing compliance onchain is half the equation. The other half is **proving** it. Regulators, auditors, and internal compliance teams need verifiable evidence that the right rules were in place and applied correctly at the time each transaction occurred.
 
-ACE records every policy evaluation as an onchain event. The Reporting Manager indexes these events and makes them queryable through the **Reporting API**, giving you a complete, tamper-evident audit trail without running your own blockchain indexer.
+ACE records the policy evaluations of every successful transaction as onchain events. A rejected call reverts, so it leaves no event. The Reporting Manager indexes these events and makes them queryable through the **Reporting API**, giving you a tamper-evident audit trail without running your own blockchain indexer.
 
 Typical use cases include:
 
@@ -1541,7 +1572,7 @@ The Reporting API exposes four resource types, each representing a different fac
 
 ### Transactions
 
-Every transaction that triggers at least one policy engine evaluation emits a `PolicyRunComplete` event onchain. The Reporting Manager indexes these events and makes them available as **transaction records** — the core of your audit trail.
+Every successful transaction that triggers at least one policy engine evaluation emits a `PolicyRunComplete` event onchain. The Reporting Manager indexes these events and makes them available as **transaction records** — the core of your audit trail.
 
 Each transaction record includes:
 
@@ -1626,7 +1657,7 @@ The API provides read-only access. All compliance configuration changes (deployi
 
 # Off-Chain Policy Execution
 Source: https://docs.chain.link/ace/concepts/off-chain-policies
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 > **NOTE: Preventive and continuous compliance**
 >
@@ -1674,7 +1705,7 @@ Off-chain policy execution bridges this gap by running these checks through the 
 
 A protected function that requires off-chain verification will revert if the caller does not have a valid permit. Your application must obtain a permit from the Chainlink DON before the user can call the function.
 
-![Managed offchain risk screening flow: an application requests an evaluation from ACE, a managed CRE workflow screens addresses with TRM, an approved permit is stored by the CADV contract, and the protected transaction consumes it.](/images/ace/offchain-risk-screening-flow.svg)
+![Sequence diagram of managed offchain risk screening. Your application calls POST /evaluate, and the ACE Evaluation API starts a managed CRE workflow that screens the addresses with TRM Wallet Screening and applies the risk rules. If the rules pass, the workflow stores a permit onchain; if they reject, no permit is created. Your application polls the evaluation until its status is ready, then submits the transaction, and the onchain contracts check the permit and mark it as used.](/images/ace/offchain-risk-screening-flow.png)
 
 1. Your application calls the ACE Evaluation API with the transaction's caller, target, function, chain, and permit parameters.
 2. ACE triggers a managed CRE workflow. The workflow selects the configured addresses and calls TRM Wallet Screening using the credential your organization stores in Vault DON.
@@ -1690,7 +1721,7 @@ Each managed permit is scoped to a specific caller, target, function, and set of
 
 The custom model supports compliance requirements beyond the managed TRM policy. A Chainlink DON workflow can call a policy endpoint hosted by your organization, which can query internal systems or other external services and return an Allow or Deny decision.
 
-![Custom offchain policy execution flow: an application requests an evaluation from the Chainlink DON, which calls a policy endpoint hosted by the user before delivering an approved permit onchain.](/images/ace/offchain-engine/simplified-offchain-engine-permit.png)
+![Sequence diagram of a custom offchain policy. Your application sends the action request to a DON workflow, which runs its built-in rules and requests a decision from your policy endpoint. Your endpoint runs your business logic and returns Allow or Deny. If every policy allows the action, the workflow stores a permit onchain; after the permit is confirmed, your application submits the transaction, and the onchain contracts check the permit.](/images/ace/offchain-engine/simplified-offchain-engine-permit.png)
 
 Your application and policy endpoint can be the same server — they represent different roles in the flow, not necessarily separate deployments.
 
@@ -2468,7 +2499,7 @@ Explore the detailed guides for each Identity Manager workflow:
 
 # Policy Manager Guides
 Source: https://docs.chain.link/ace/guides/policy-manager
-Last Updated: 2026-09-23
+Last Updated: 2026-12-22
 
 These guides cover the day-to-day operations of a Policy Manager — from integrating your smart contracts with ACE to configuring and managing compliance policies.
 
@@ -2481,7 +2512,7 @@ These guides cover the day-to-day operations of a Policy Manager — from integr
 
 The Policy Manager revolves around a handful of entities that work together to enforce compliance on your smart contracts. Understanding how they relate to each other makes the individual guides much easier to follow.
 
-![Image](/images/ace/policy-management-overall.png)
+![Diagram of the Policy Manager entities. You create a policy instance from a policy type in the Policy Library, with your own configuration. A protection links the policy instance to a function on your target contract, and an extractor decodes each call and gives the policy its parameters. The policy instance, protection, extractor, and target are all scoped to one PolicyEngine.](/images/ace/policy-management-overall.png)
 
 - **PolicyEngine** — The on-chain orchestrator that evaluates policies. Everything — targets, policy instances, and extractors — is scoped to a single engine.
 - **Extractors** — Modules that decode transaction calldata into named parameters (sender, amount, etc.) so policies can evaluate them. Attached to the engine at creation time.
@@ -4486,7 +4517,7 @@ curl -X PATCH https://ace.api.chain.link/v1/targets/<TARGET_ID> \
 
 # Managing Policies
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-policies
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 This guide covers how to browse available policy types, create policy instances, and configure their parameters. For attaching policies to specific functions on your contracts, see [Protecting Target Functions](/ace/guides/policy-manager/manage-protections).
 
@@ -4550,13 +4581,14 @@ A policy instance is created from a policy implementation and deployed on-chain 
 
 Select a policy implementation below to see its configuration fields and get a ready-to-use curl command. Each implementation has a `policy_config_schema` that describes its configurable fields — the tool below extracts the key information you need.
 
-| Field                      | Required | Description                                                               |
-| -------------------------- | -------- | ------------------------------------------------------------------------- |
-| `name`                     | Yes      | Human-readable name for the policy instance                               |
-| `description`              | No       | Description of the instance's purpose                                     |
-| `policy_implementation_id` | Yes      | UUID of the policy implementation to instantiate                          |
-| `policy_engine_id`         | Yes      | UUID of the policy engine to associate with                               |
-| `onchain_policies`         | No       | Array of per-chain deployments with `chain_selector` and `initial_config` |
+| Field                      | Required | Description                                                                                                                                                                                                                                                                                       |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                     | Yes      | Human-readable name for the policy instance                                                                                                                                                                                                                                                       |
+| `description`              | No       | Description of the instance's purpose                                                                                                                                                                                                                                                             |
+| `policy_implementation_id` | Yes      | UUID of the policy implementation to instantiate                                                                                                                                                                                                                                                  |
+| `policy_engine_id`         | Yes      | UUID of the policy engine to associate with                                                                                                                                                                                                                                                       |
+| `onchain_policies`         | No       | Array of per-chain deployments with `chain_selector` and `initial_config`                                                                                                                                                                                                                         |
+| `bundle_action_ids`        | No       | IDs of staged actions to run in the same onchain operation, before the policy creation. Use it to deploy a Data Validator together with the policy that uses it. See [Deploy with the policy that uses it](/ace/guides/policy-manager/manage-data-validators#deploy-with-the-policy-that-uses-it) |
 
 Each on-chain policy starts in `creation_pending` status until deployment completes.
 
@@ -4684,7 +4716,7 @@ curl -X PATCH https://ace.api.chain.link/v1/policies/<POLICY_ID> \
 
 # Protecting Target Functions
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-protections
-Last Updated: 2026-12-01
+Last Updated: 2026-12-21
 
 A **target protection** is the link between a [policy instance](/ace/guides/policy-manager/manage-policies) and a specific function on a [target contract](/ace/guides/policy-manager/manage-targets). When a user calls the protected function, the policy engine evaluates the bound policies in order and decides whether to allow or reject the transaction. Target protections are the final step in setting up on-chain compliance enforcement.
 
@@ -4849,6 +4881,8 @@ curl -X PUT https://ace.api.chain.link/v1/targets/<TARGET_ID>/protections/<PROTE
   }'
 ```
 
+The list you send is the complete set of chains for the protection. A chain already in the protection whose onchain protection is `creation_failed` is retried: it goes back to `creation_pending` and ACE sends the call again. A `creation_failed` chain left out of the list is ignored, since it never reached the chain.
+
 > **NOTE**
 >
 > The function, policy instance, and evaluation order on a protection are immutable. To change those, archive the
@@ -4908,7 +4942,7 @@ ACE enforces an ordered archival flow. You must archive resources from the outsi
 
 # Managing Data Validators
 Source: https://docs.chain.link/ace/guides/policy-manager/manage-data-validators
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 A **Data Validator** is an on-chain contract that inspects the **contents** of a credential — not just whether it exists. Attaching a Data Validator to an identity-validation policy lets you enforce rules on credential data, such as "only allow investors whose credential says they are in the US or Canada" or "reject any account whose credential country is on a sanctions list".
 
@@ -5008,6 +5042,24 @@ curl -X POST https://ace.api.chain.link/v1/data-validators \
 | `onchain_data_validators`          | Yes      | Array of per-chain deployments with `chain_selector` and `initial_config` |
 
 Each on-chain Data Validator starts in `creation_pending` status until deployment completes. The response includes the instance `id` and the on-chain addresses per chain.
+
+### Deploy with the policy that uses it
+
+By default, ACE sends the deployment onchain right away. To deploy the Data Validator in the same onchain operation as the policy that uses it, add `execution=stage` to the request:
+
+```bash
+curl -X POST "https://ace.api.chain.link/v1/data-validators?execution=stage" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Apikey <API_KEY>" \
+  -d '{ ... }'
+```
+
+ACE then records the deployment without sending anything onchain. The response adds `staged_action_ids`: one ID per entry of `onchain_data_validators`, in the same order. Pass these IDs as `bundle_action_ids` when you [create the policy](/ace/guides/policy-manager/manage-policies). On each chain, ACE runs the staged deployments first, in the order given, then the policy creation, in one operation. Each staged action must target one of the chains in the policy's `onchain_policies`.
+
+| `execution` value     | Behavior                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `immediate` (default) | The deployment is sent onchain right away.                                                           |
+| `stage`               | The deployment is recorded but not sent until a policy creation bundles it with `bundle_action_ids`. |
 
 > **NOTE: Config fields**
 >
@@ -5339,7 +5391,7 @@ If `to` appears in the destination Reject policy instance's denylist, destinatio
 
 # Custom Policies
 Source: https://docs.chain.link/ace/guides/policy-manager/custom-policies
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 In addition to the [pre-built Policy Library](/ace/reference/policy-library), you can write and deploy **your own policy contract** and register it with the ACE Platform. Once registered, a custom policy behaves exactly like a library policy — you create instances of it, configure them, and attach them to protected functions.
 
@@ -5526,6 +5578,16 @@ Each property is a configurable field of your policy. Its `metadata.on_chain_ope
 
 Each operation carries the `function_abi` of the setter to call. **Those setters must be authorized by your contract's `authorizeConfigSelector`** — otherwise the PolicyEngine cannot call them and configuration changes will fail.
 
+Each `function_abi` must stay within these limits, or the registration is rejected with `400 Bad Request`:
+
+| Limit                                                                                                 | Maximum        |
+| ----------------------------------------------------------------------------------------------------- | -------------- |
+| Entries in `inputs`, `outputs`, or a tuple's `components`                                             | 32             |
+| Parameters in one function ABI: `inputs` and `outputs` together, tuple fields included                | 256            |
+| Length of a parameter `type`                                                                          | 128 characters |
+| Array dimensions in a parameter `type`                                                                | 8              |
+| Nesting depth, counting `inputs` or `outputs` as level 1 and each `components` list as one more level | 4              |
+
 ### `policy_run_parameters` — what the policy consumes
 
 An ordered array declaring the parameters your `run` function expects, each with a `name`, a Solidity `type`, and a `max`:
@@ -5618,7 +5680,7 @@ See [Offchain Policies](/ace/concepts/off-chain-policies) for the architecture a
 
 # Managing Offchain Policies (MVP)
 Source: https://docs.chain.link/ace/guides/policy-manager/offchain-policies/manage-offchain-policies
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 ACE managed offchain risk policies screen wallet addresses with [TRM Wallet Screening](https://www.trmlabs.com/blockchain-intelligence-platform/wallet-screening) before allowing a protected onchain action. You configure the risk rules and the target functions to protect. Chainlink manages the CRE workflow, deploys the onchain permit validator, calls TRM, and delivers approved permits onchain.
 
@@ -5724,6 +5786,8 @@ The `addresses_to_check` setting controls which addresses are sent to TRM:
 For an ERC-20 `transfer(address,uint256)` evaluation with permit parameters `[from, to, amount]`, `CALLER` screens `from`, while `PARAMETERS` and `ALL` screen both `from` and `to`.
 
 The workflow accepts at most ten unique addresses per evaluation.
+
+With `PARAMETERS` or `ALL`, each permit parameter after the sender must match one word of the function signature, and addresses inside static tuples are screened too. A signature that contains `bytes`, `string` or an array, or `permit_parameters` whose count does not match the signature, makes the evaluation fail, so that no address goes unscreened. Empty `permit_parameters` screens the caller only.
 
 ### Apply global and category thresholds
 
@@ -6337,7 +6401,7 @@ These guides cover the day-to-day operations of an Identity Manager — from set
 
 # Managing Registries
 Source: https://docs.chain.link/ace/guides/identity-manager/manage-registries
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 ## What are registries?
 
@@ -6523,7 +6587,7 @@ Because CCIDs are chain-agnostic identifiers, a credential issued on one chain's
 
 ## Update a registry
 
-You can update a registry's name, description, and add new sub-registries. Updates are **additive** — you can add new identity or credential sub-registries to additional chains, but you cannot remove existing sub-registry pairs.
+You can update a registry's name, description, and add new sub-registries. Updates are **additive**: you can add new identity or credential sub-registries to additional chains, but you cannot remove or change existing sub-registry pairs.
 
 **Platform UI**
 
@@ -6544,15 +6608,21 @@ curl -X PUT https://ace.api.chain.link/v1/registries/a1b2c3d4-e5f6-7890-abcd-ef1
     "name": "Updated Registry Name",
     "description": "Updated description with expanded chain coverage",
     "identity_registries": [
+      { "name": "Identity Registry - Sepolia", "description": "Identity registry on Ethereum Sepolia", "chain_selector": "16015286601757825753" },
+      { "name": "Identity Registry - Arbitrum", "description": "Identity registry on Arbitrum Sepolia", "chain_selector": "3478487238524512106" },
       { "name": "Identity Registry - Base", "description": "Identity registry on Base Sepolia", "chain_selector": "10344971235874465080" }
     ],
     "credential_registries": [
+      { "name": "Credential Registry - Sepolia", "description": "Credential registry on Ethereum Sepolia", "chain_selector": "16015286601757825753" },
+      { "name": "Credential Registry - Arbitrum", "description": "Credential registry on Arbitrum Sepolia", "chain_selector": "3478487238524512106" },
       { "name": "Credential Registry - Base", "description": "Credential registry on Base Sepolia", "chain_selector": "10344971235874465080" }
     ]
   }'
 ```
 
-This example adds sub-registries on Base Sepolia to an existing registry. The existing sub-registries on other chains are unaffected.
+This example adds sub-registries on Base Sepolia to the registry created above, which already has sub-registries on Ethereum Sepolia and Arbitrum Sepolia.
+
+List every existing sub-registry in the request, with the same `chain_selector`, in addition to the new ones, even when you only change the name or description. Existing sub-registries are matched by `chain_selector`. The request is rejected with `400 Bad Request` if it omits an existing sub-registry, or if it gives an existing sub-registry a different `address`.
 
 ## Share across organizations
 
@@ -6603,7 +6673,7 @@ curl -X PATCH https://ace.api.chain.link/v1/registries/a1b2c3d4-e5f6-7890-abcd-e
 
 # Managing Identities
 Source: https://docs.chain.link/ace/guides/identity-manager/manage-identities
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 This guide covers how to register, view, update, and archive cross-chain identities (CCIDs) using the ACE Platform UI or the Coordinator API. Identities are the foundation of ACE's credential system — every credential is issued against an identity.
 
@@ -6785,6 +6855,89 @@ To retrieve a specific identity by ID:
 curl -X GET "https://ace.api.chain.link/v1/identities/98765432-10fe-dcba-9876-543210fedcba" \
   -H "Authorization: Apikey <API_KEY>"
 ```
+
+## Track onchain changes
+
+ACE writes each identity to the identity registry on every chain where it has an address. Each onchain identity in the API response reports where that write stands, with a `status` and the history of its onchain changes in `actions`. This information is available through the API only.
+
+### Onchain identity status
+
+| Status             | Meaning                                                   |
+| ------------------ | --------------------------------------------------------- |
+| `creation_pending` | The address is being registered onchain.                  |
+| `created`          | The address is registered onchain.                        |
+| `creation_failed`  | Registering the address failed. You can retry the change. |
+| `removal_pending`  | The address is being removed from the registry.           |
+| `removed`          | The address is no longer registered onchain.              |
+| `removal_failed`   | Removing the address failed. You can retry the change.    |
+
+The status follows the latest chain action on the onchain identity, so it also reflects changes made directly onchain, outside ACE. While an onchain identity has a change in progress (`creation_pending` or `removal_pending`), a request that would change it again, such as an update, an archive, or a credential issued to the identity, returns `409 Conflict`. Wait for the change to settle, then retry the request.
+
+### Chain actions
+
+Each onchain identity returns `actions`, its onchain changes, newest first. `GET /identities/{identity_id}` returns the latest 10. List endpoints, and the responses to create, update and archive requests, return the latest one. Actions are returned only for identities your organization owns: for a registry [shared with you](/ace/guides/identity-manager/external-registries), `actions` is not returned, but `status` is the same as the owner sees. With `include_onchains=false`, neither onchain identities nor their actions are returned.
+
+| Field              | Description                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action_type`      | `create`, `update`, or `remove`.                                                                                                                                                                                                                                                                                             |
+| `origin`           | `user` for a change made through ACE, `user_retry` for a [retry](#retry-a-failed-change), `external` for a change made directly onchain without ACE.                                                                                                                                                                         |
+| `status`           | `staged`, then the status of the onchain operation that carries it: `pending`, `sending`, `pending_signature`, `executing`, `success`, or `failed`. An `external` change is always `success`.                                                                                                                                |
+| `status_reason`    | Why the operation failed, when a reason is known: `expired`, `cancelled`, `reverted` (the contract reverted the call), `rejected` (CRE Connect refused the submission), `submission_failed` (ACE could not submit the operation), or free text reported by CRE Connect. `null` otherwise. Only `reverted` cannot be retried. |
+| `transaction_hash` | The transaction that carried the change. `null` until the operation is broadcast.                                                                                                                                                                                                                                            |
+| `block_number`     | The block the transaction was mined in. `null` until then.                                                                                                                                                                                                                                                                   |
+| `finalized_at`     | When the action reached its final status. `null` while it is in progress.                                                                                                                                                                                                                                                    |
+| `action_details`   | For an ACE change: the `action_id` (used to [retry](#retry-a-failed-change)), the `operation_id`, and the `crec_operation_id`, the operation's ID in CRE Connect. For an `external` change: the event reported by CRE Connect.                                                                                               |
+
+```json
+"actions": [
+  {
+    "entity_type": "identity",
+    "action_type": "create",
+    "origin": "user",
+    "status": "failed",
+    "status_reason": "expired",
+    "created_at": 1700000000,
+    "created_by": "user-123",
+    "updated_by": "user-123",
+    "finalized_at": 1700003600,
+    "block_number": null,
+    "log_index": null,
+    "transaction_hash": null,
+    "action_details": {
+      "action_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "origin_action_id": null,
+      "operation_id": "6f9619ff-8b86-4011-b42d-00c04fc964ff",
+      "crec_operation_id": "1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b"
+    }
+  }
+]
+```
+
+> **NOTE**
+>
+> With the self-signing model, an action stays `pending_signature` until you sign and submit its operation. See [Signing
+> & Ownership Model](/ace/concepts/signing-ownership).
+
+### Retry a failed change
+
+**Required role:** ACE Operator or higher. [What each role can do](/chainlink-platform/rbac?parent=ace#ace)
+
+Retrying a failed chain action requires `ace:core:chain_action:retry:write`. Include it in your key for API calls.
+
+When an onchain change fails, retry it with the `action_id` of its latest action:
+
+```bash
+curl -X POST "https://ace.api.chain.link/v1/actions/3fa85f64-5717-4562-b3fc-2c963f66afa6/retry" \
+  -H "Authorization: Apikey <API_KEY>"
+```
+
+ACE replays the whole failed operation as a new operation, with the same calls. It returns `202 Accepted` with the ID of the new operation and the new actions. Each new action has the `origin` `user_retry`, and its `action_details.origin_action_id` points to the action it replays. The failed actions stay in the history.
+
+The retry is refused:
+
+- With `409 Conflict` when the action is still staged, when its operation has not failed, when a newer action exists on one of the entities it changes, including a change made directly onchain, when one of those entities is waiting for another action, or when an entity's current state no longer allows the change.
+- With `422 Unprocessable Entity` when the operation failed with `reverted`: the contract reverted the call, so a replay would revert again.
+- With `404 Not Found` when the action does not exist or belongs to another organization.
 
 ## Update an identity
 
@@ -7100,7 +7253,7 @@ If active credentials still reference the type, the request returns an error. Ar
 
 # Managing Credentials
 Source: https://docs.chain.link/ace/guides/identity-manager/manage-credentials
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 Credentials are attestations that a [cross-chain identity (CCID)](/ace/concepts/cross-chain-identity) holds a specific qualification — for example, KYC verification, accredited investor status, or sanctions clearance. Each credential links a **credential type** to an **identity** and is recorded on-chain across every chain where the credential registry is deployed.
 
@@ -7233,6 +7386,23 @@ curl "https://ace.api.chain.link/v1/credentials/<CREDENTIAL_ID>" \
   -H "Authorization: Apikey <API_KEY>"
 ```
 
+## Track onchain changes
+
+ACE writes each credential to the credential registry on every chain where it is issued. Each entry of `onchain_credentials` reports where that write stands, with a `status` and the history of its onchain changes in `actions`. This information is available through the API only.
+
+| Status             | Meaning                                                          |
+| ------------------ | ---------------------------------------------------------------- |
+| `creation_pending` | The credential is being issued onchain.                          |
+| `created`          | The credential is recorded onchain.                              |
+| `creation_failed`  | Issuing the credential failed. You can retry the change.         |
+| `update_pending`   | An update, such as a new `expires_at`, is being written onchain. |
+| `update_failed`    | The update failed. You can retry the change.                     |
+| `removal_pending`  | The credential is being removed from the registry.               |
+| `removed`          | The credential is no longer recorded onchain.                    |
+| `removal_failed`   | Removing the credential failed. You can retry the change.        |
+
+The status follows the latest chain action on the onchain credential, so it also reflects changes made directly onchain, outside ACE. While an onchain credential has a change in progress, a request that would change it again returns `409 Conflict`. `GET /credentials/{credential_id}` returns the latest 10 actions of each onchain credential. List endpoints, and the responses to issue, update and archive requests, return the latest one. Actions use the same fields as for identities, with `entity_type` set to `credential`. See [Track onchain changes](/ace/guides/identity-manager/manage-identities#track-onchain-changes) for the fields, and [Retry a failed change](/ace/guides/identity-manager/manage-identities#retry-a-failed-change) to replay a failed one.
+
 ## Credential expiration
 
 The `expires_at` field controls whether a credential has a limited validity period.
@@ -7324,7 +7494,7 @@ curl -X PATCH "https://ace.api.chain.link/v1/credentials/<CREDENTIAL_ID>" \
 
 # External Registries
 Source: https://docs.chain.link/ace/guides/identity-manager/external-registries
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 **External registries** let one organization reuse another organization's [registry](/ace/guides/identity-manager/manage-registries) without re-issuing identities or credentials. The registry owner grants a second organization **read access**, and that organization can then reference the registry's identities and credentials — for example, to enforce KYC in its own policies using a KYC provider's registry.
 
@@ -7347,6 +7517,7 @@ An active grant gives the grantee **read access** to the registry:
 - **Can** list and view the registry, and read its [credential types](/ace/guides/identity-manager/manage-credential-types), [identities](/ace/guides/identity-manager/manage-identities), and [credentials](/ace/guides/identity-manager/manage-credentials).
 - **Can** reference the registry's on-chain contracts as a credential source in its own [identity-validation policies](/ace/reference/policy-library/credential-registry-identity-validator-policy).
 - **Cannot** write to the registry — registering identities, issuing credentials, or changing configuration remains exclusive to the grantor.
+- **Cannot** see the [onchain change history](/ace/guides/identity-manager/manage-identities#track-onchain-changes) of the shared identities and credentials: their `actions` are returned to the owner only. The grantee sees the same onchain `status` as the owner.
 
 > **NOTE: Only the owner manages grants**
 >
@@ -8609,7 +8780,7 @@ The [cross-chain-identity docs](https://github.com/smartcontractkit/chainlink-ac
 
 # ACE API Overview
 Source: https://docs.chain.link/ace/reference/apis
-Last Updated: 2026-11-10
+Last Updated: 2026-12-21
 
 > **NOTE: Private Beta**
 >
@@ -8665,6 +8836,7 @@ The Coordinator API is the management interface for all ACE resources. Everythin
 - Create and manage identity and credential registries
 - Register cross-chain identities (CCIDs) and map wallet addresses
 - Define credential types (optionally typed with data schemas) and issue credentials
+- Track the onchain changes to identities and credentials, and [retry](/ace/guides/identity-manager/manage-identities#retry-a-failed-change) failed ones
 
 **Active Monitoring operations:**
 
@@ -8725,7 +8897,7 @@ For the full schema, parameters, and request/response examples, see the [Reporti
 
 # What is Active Monitoring?
 Source: https://docs.chain.link/ace/active-monitoring/overview
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 > **NOTE: Private Beta**
 >
@@ -8747,7 +8919,7 @@ Active Monitoring closes that loop for tokens that are already deployed:
 3. **Act.** For an enforced action, it calls the enforcement function you registered, through your CRE Connect Wallet.
 4. **Prove.** It keeps the TRM result, the rule, the balance reading, the operation, and who acted, in one record.
 
-![Active Monitoring loop: detect a risk change with TRM, decide with your rule, act onchain, and prove with one record. Screening repeats at the next run.](/images/ace/active-monitoring-loop.svg)
+![Diagram of the Active Monitoring loop. Detect screens the watchlist with TRM and raises a risk event. Decide applies your monitoring rule, which silently logs the decision, flags it for a person to review, or enforces an action through your CRE Connect Wallet. Prove keeps one record per decision, and the loop starts again at the next scheduled run.](/images/ace/active-monitoring-loop.png)
 
 ## Who is it for?
 
@@ -9001,7 +9173,7 @@ If nothing appears, see [Troubleshoot Active Monitoring](/ace/active-monitoring/
 
 # How Active Monitoring Works
 Source: https://docs.chain.link/ace/active-monitoring/concepts/how-it-works
-Last Updated: 2026-10-05
+Last Updated: 2026-12-22
 
 > **NOTE: Private Beta**
 >
@@ -9019,7 +9191,7 @@ Four terms recur on this page:
 
 Active Monitoring is the continuous side of ACE: it reacts after the fact, on tokens that are already deployed. [Policy Management](/ace/concepts/policy-management) is the preventive side: it blocks a transaction while it executes. See [Preventive and Continuous Compliance](/ace/concepts/preventive-vs-continuous) for when to use each.
 
-![Active Monitoring components: the ACE Platform screens addresses with TRM Wallet Screening, reads balances and sends operations through CRE Connect, which executes the call from your CRE Connect Wallet on your token. CRE Connect reports balances and operation status back to ACE.](/images/ace/active-monitoring-components.svg)
+![Diagram of the Active Monitoring components. The ACE Platform sends addresses to TRM Wallet Screening and receives risk levels. It sends balance reads and operations to CRE Connect, which returns balances and operation status. CRE Connect reads balances with balanceOf on your token, and sends operations to your CRE Connect Wallet, which calls the enforcement function on your token or an associated contract.](/images/ace/active-monitoring-components.png)
 
 ## What you set up
 
@@ -11025,6 +11197,6 @@ Enforce compliance rules on your smart contracts — transfer limits, identity c
 
 ## Changelog
 
-**Update** (Nov 11, 2026): [ACE: Policy engines and targets default to reject](/changelog/ace-policy-engines-and-targets-default-to-reject-adf66)
+**Feature** (Dec 3, 2026): [ACE: Chain action tracking](/changelog/ace-chain-action-tracking-20f85)
 
-New ACE policy engines and targets now reject by default: a protected call that no policy explicitly allows is blocked until you open the target. Existing engines and targets keep their current setting. If your integration creates targets and relies on the previous allow-by-default behavior, set the default explicitly. See [Default allow behavior](https://docs.chain.link/ace/guides/policy-manager/manage-targets#default-allow-behavior).
+ACE onchain identities and credentials now return their chain action history: each onchain change, who made it (through ACE or directly onchain), its status, and the reason for a failure. Retry a failed action with `POST /actions/{action_id}/retry`, and deploy a data validator in the same onchain operation as its policy with `execution=stage` and `bundle_action_ids`. See the [ACE release notes](https://docs.chain.link/ace/release-notes) and the [Coordinator API reference](https://docs.chain.link/api/ace/coordinator/docs).

@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Understand ACE Policy Management: how modular, composable onchain policies separate compliance logic from business logic, enabling dynamic rule updates without contract redeployment."
   datePublished: "2026-03-31"
-  lastModified: "2026-12-01"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -32,19 +32,20 @@ This separation provides:
 
 When a user calls a protected function, the `runPolicy` modifier intercepts the call and hands control to the PolicyEngine. The engine runs each attached policy in order — a chain of responsibility where each policy's result determines what happens next.
 
-<ClickToZoom src="/images/ace/policy-management-policy-chains.png" />
+<ClickToZoom
+  src="/images/ace/policy-management-policy-chains.png"
+  alt="Flowchart of a policy chain. When a protected function is called, the PolicyEngine runs the next policy. If the policy rejects, the transaction reverts; if it returns Allowed, the transaction proceeds and the remaining policies are skipped. If it returns Continue, the engine runs the next policy, and when no policy is left, it applies the default result, which allows or rejects the transaction."
+/>
 
-In this diagram, the user calls a protected function on your contract. The `runPolicy` modifier forwards the call to the PolicyEngine, which begins executing the policy chain. Policy 1 runs first and returns **Continue** — its check passed, but the decision is deferred. The engine moves to Policy 2, which can produce one of three outcomes:
+Each policy produces one of three outcomes:
 
 - **Reject** — The policy reverts with `PolicyRejected` and a reason. The entire transaction reverts immediately.
 - **Allow** — The policy approves the transaction. Execution succeeds without checking any further policies.
-- **Continue** — The check passed but no final decision was made. If no policies remain, the engine applies its configurable **default result** (allow or reject).
+- **Continue** — The check passed but no final decision was made. The engine runs the next policy. If no policies remain, the engine applies its configurable **default result** (allow or reject).
 
 <Aside type="note" title="Any policy can short-circuit the chain">
-  The diagram above shows Policy 1 returning Continue, but any policy in the chain can also return Reject or Allow. If
-  Policy 1 had rejected, the transaction would revert immediately and Policy 2 would never run. If Policy 1 had returned
-  Allow, the transaction would succeed immediately and Policy 2 would also be skipped. This is why policy ordering is
-  critical — a policy that makes a final decision prevents all subsequent policies from executing.
+  Any policy in the chain can return Reject or Allow, including the first one. The policies after it then never run.
+  This is why policy ordering is critical.
 </Aside>
 
 ## The policy execution flow
@@ -52,12 +53,15 @@ In this diagram, the user calls a protected function on your contract. The `runP
 The overview above shows the decision logic. Under the hood, the PolicyEngine does more work before and after each policy runs: it extracts named parameters from the raw calldata and maps the right subset to each policy. This section covers the full execution flow.
 
 1. **Invocation** — The `runPolicy` modifier calls `PolicyEngine.run()` with a payload containing the function selector, caller address, calldata, and optional context.
-1. **Extraction** — The PolicyEngine calls the registered Extractor for that function selector. The Extractor parses the raw calldata and returns a list of named parameters (e.g., `to`, `value` for an ERC-20 transfer).
-1. **Parameter mapping** — For each policy in the chain, the engine maps the extracted parameters to the subset that policy needs. This mapping works by name: when a policy is added to a function selector, you specify which parameter names it requires (for example, a sanctions policy might need `from` and `to`, while a volume limit needs only `amount`). The engine provides only those parameters to each policy. See [Worked example: ERC-20 transfer](#worked-example-erc-20-transfer) for a concrete walkthrough.
+1. **Extraction** — The PolicyEngine calls the registered Extractor for that function selector. The Extractor parses the raw calldata and returns a list of named parameters (e.g., `from`, `to`, and `amount` for an ERC-20 transfer).
+1. **Parameter mapping** — For each policy in the chain, the engine maps the extracted parameters to the subset that policy needs. This mapping works by name: when a policy is added to a function selector, you specify which parameter names it requires (for example, a sanctions policy might need `from` and `to`, while a volume limit needs `amount` and the account to track, such as `from`). The engine provides only those parameters to each policy. See [Worked example: ERC-20 transfer](#worked-example-erc-20-transfer) for a concrete walkthrough.
 1. **Policy execution** — The engine calls each policy's `run()` function in order, passing the mapped parameters and context.
 1. **Result processing** — Based on each policy's response, the engine decides whether to continue, allow, or reject.
 
-<ClickToZoom src="/images/ace/policy-management-execution-flow.png" />
+<ClickToZoom
+  src="/images/ace/policy-management-execution-flow.png"
+  alt="Sequence diagram of the policy execution flow. Your contract calls run on the PolicyEngine, which calls the extractor once to get named parameters. For each policy, in order, the engine selects the parameters the policy needs, calls run, and then calls postRun if the policy did not revert. An Allowed result skips the remaining policies; if no policy returns Allowed, the engine applies the default result, and the call proceeds or reverts."
+/>
 
 ### Post-run hooks
 
@@ -117,11 +121,11 @@ A key design principle is the separation between **parsing data** and **enforcin
 
 For most use cases, the process is straightforward:
 
-1. **One Extractor per function selector** — An Extractor is registered for a specific function signature (e.g., `transfer(address,uint256)`). It parses the calldata and returns all relevant parameters as a named list (e.g., `to` and `value`).
+1. **One Extractor per function selector** — An Extractor is registered for a specific function signature (e.g., `transfer(address,uint256)`). It parses the calldata and returns all relevant parameters as a named list (e.g., `from`, `to`, and `amount`).
 1. **Name-based mapping** — When you add a policy to a function selector, you specify which parameter names that policy needs. The PolicyEngine's built-in mapper automatically provides the right subset to each policy.
 1. **Multiple policies, one extraction** — The Extractor runs once per transaction, and the engine distributes the parameters to each policy by name. This keeps gas costs efficient.
 
-For example, an ERC-20 transfer might have an Extractor that produces `to` and `value`. A sanctions policy might only need `to`, while a volume limit policy only needs `value`. Each gets exactly what it asks for.
+For example, the Extractor for ERC-20 transfers produces `from`, `to`, and `amount`. A sanctions policy might only need `from` and `to`, while a volume limit policy needs `amount` and `from`. Each gets exactly what it asks for.
 
 <Aside type="note" title="Extractors: pre-built and custom">
   The platform provides pre-built extractors for ERC-20, ERC-3643, and `CCIP-AdvancedPoolHooks` function signatures. See
@@ -133,16 +137,19 @@ For example, an ERC-20 transfer might have an Extractor that produces `to` and `
 
 ### Worked example: ERC-20 transfer
 
-Consider a protected `transfer(address from, address to, uint256 amount)` function with two policies attached: a [RejectPolicy](/ace/reference/policy-library/reject-policy) for sanctions screening and a [VolumeRatePolicy](/ace/reference/policy-library/volume-rate-policy) for daily transfer limits.
+Consider a protected `transferFrom(address from, address to, uint256 amount)` function with two policies attached: a [RejectPolicy](/ace/reference/policy-library/reject-policy) for sanctions screening and a [VolumeRatePolicy](/ace/reference/policy-library/volume-rate-policy) for daily transfer limits.
 
-<ClickToZoom src="/images/ace/policy-management-extractor-mapper-example.png" />
+<ClickToZoom
+  src="/images/ace/policy-management-extractor-mapper-example.png"
+  alt="Diagram of parameter extraction and mapping for a transferFrom call. The extractor decodes the call once into three parameters: from, to, and amount. One mapper selects from and to for the RejectPolicy, which checks both addresses against its denylist. Another mapper selects amount and from for the VolumeRatePolicy, which checks that the account is within its limit."
+/>
 
 Here is what happens step by step:
 
 1. **Extraction** — The registered Extractor decodes the raw calldata and produces three named parameters: `from`, `to`, and `amount`.
 1. **Mapping for the RejectPolicy** — The RejectPolicy was configured to receive `from` and `to`. The engine provides both addresses to the policy.
-1. **Mapping for the VolumeRatePolicy** — The VolumeRatePolicy was configured to receive `amount`. The engine provides only the transfer size.
-1. **Policy execution** — Each policy receives exactly the parameters it was mapped to, and nothing else. The RejectPolicy sees two addresses; the VolumeRatePolicy sees one `uint256`.
+1. **Mapping for the VolumeRatePolicy** — The VolumeRatePolicy was configured to receive `amount` and `from`. The engine provides the transfer size and the account whose volume the policy tracks.
+1. **Policy execution** — Each policy receives exactly the parameters it was mapped to, and nothing else. The RejectPolicy sees two addresses; the VolumeRatePolicy sees one amount and one address.
 
 The parameters a policy receives are determined by the mapper configuration — not by the policy itself. A RejectPolicy configured to receive only `to` would check only the recipient; configured to receive both `from` and `to`, it checks both.
 
