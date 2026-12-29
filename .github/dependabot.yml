@@ -7,6 +7,9 @@ updates:
       day: "sunday"
       time: "22:00"
       timezone: "UTC"
+    # Skip releases younger than 7 days. Does not delay security updates.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     versioning-strategy: auto
     labels:
@@ -22,168 +25,42 @@ updates:
         versions: ["*"]
       - dependency-name: "@openzeppelin/contracts"
         versions: ["*"]
+      # Newer 0.x minors require @solana/kit 8. Remove once we migrate from @solana/kit 5.
+      - dependency-name: "@solana-program/*"
+        update-types: ["version-update:semver-minor"]
       # For all deps
       - dependency-name: "*"
         # ignore all major updates
         update-types: ["version-update:semver-major"]
     groups:
-      # Framework & Core Dependencies
-      astro-framework:
+      # One weekly PR for all minor and patch updates
+      npm-minor-and-patch:
+        applies-to: version-updates
         patterns:
-          - "astro"
-          - "@astrojs*"
-          - "@astro-community*"
-        exclude-patterns:
-          - "@astrojs/vercel"  # Keep deployment-specific packages separate
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
-      # Deployment & Infrastructure
-      deployment:
-        patterns:
-          - "@astrojs/vercel"
-          - "vite"
-          - "dotenv"
-
-      # Chainlink Ecosystem
-      chainlink-packages:
-        patterns:
-          - "@chainlink*"
-
-      # Web3 & Blockchain
-      blockchain:
-        patterns:
-          - "ethers"
-          - "@metamask*"
-          - "@openzeppelin*"
-          - "@project-serum*"
-          - "hardhat*"
-          - "@nomicfoundation*"
-          - "solhint*"
-          - "bignumber.js"
-
-      # UI & Frontend
-      ui-frameworks:
-        patterns:
-          - "preact*"
-          - "react*"
-          - "@nanostores*"
-          - "nanostores"
-          - "focus-trap-react"
-          - "clipboard"
-          - "swagger-ui*"
-          - "rehype*"
-          - "remark*"
-          - "github-slugger"
-          - "marked"
-
-      # Testing & Quality
-      testing-tools:
-        patterns:
-          - "jest*"
-          - "@jest*"
-          - "@types/jest"
-          - "ts-jest"
-          - "jest-yaml-transform"
-      
-      # Linting & Formatting
-      linting-tools:
-        patterns:
-          - "eslint*"
-          - "@typescript-eslint*"
-          - "prettier*"
-          - "lint-staged"
-          - "husky"
-          - "solhint*"
-          - "solhint-plugin-*"
-          - "knip"
-
-      # TypeScript & Types
-      typescript:
-        patterns:
-          - "typescript"
-          - "tsx"
-          - "tsconfig-paths"
-          - "@types/*"
-          - "@rollup/plugin-yaml"
-
-      # GraphQL
-      graphql:
-        patterns:
-          - "graphql"
-          - "graphql-request"
-          - "@graphql-codegen*"
-          - "@graphql-typed-document-node*"
-          - "lru-cache"
-          - "p-limit"
-
-      # Documentation & API
-      documentation:
-        patterns:
-          - "swagger*"
-          - "@apidevtools*"
-          - "openapi-types"
-          - "chainlink-algolia-search"
-          - "react-instantsearch"
-
-      # Utilities
-      utilities:
-        patterns:
-          - "lodash"
-          - "uuid"
-          - "pino"
-          - "pino-pretty"
-
-      # Solana Ecosystem
-      solana-ecosystem:
-        patterns:
-          - "@solana*"
-          - "@solana-program*"
-          - "bs58"
-          - "tweetnacl"
-
-      # Security updates (specifically for security vulnerabilities)
-      security-blockchain:
+      # Security fixes, opened as soon as an alert has a compatible fix.
+      # Fixes that need a major update get their own PR.
+      npm-security:
         applies-to: security-updates
         patterns:
-          - "@chainlink*"
-          - "ethers"
-          - "@openzeppelin*"
-          - "@metamask*"
-          - "hardhat*"
-          - "@nomicfoundation*"
-
-      security-frontend:
-        applies-to: security-updates
-        patterns:
-          - "astro*"
-          - "@astrojs*"
-          - "preact*"
-          - "react*"
-          - "nanostores*"
-          - "@nanostores*"
-          - "swagger-ui*"
-
-      security-infrastructure:
-        applies-to: security-updates
-        patterns:
-          - "vite"
-          - "dotenv"
-          - "@astrojs/vercel"
-          - "pino"
-
-      security-data:
-        applies-to: security-updates
-        patterns:
-          - "@11ty/eleventy-fetch"
-          - "lodash"
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # GitHub Actions configuration
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "sunday"
+      interval: "monthly"
       time: "22:00"
       timezone: "UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
