@@ -427,6 +427,10 @@ For best practices regarding stock splits and reverse splits for tokenized asset
 
 Each report applies to a span of time defined by `validFromTimestamp` and `observationsTimestamp`, and that span can vary in width. Read both fields from each report rather than assuming a fixed cadence or deriving the window from your own clock. See [How Report Timestamps Work](/data-streams/how-report-timestamps-work) for report windows and gap absorption, and [TWAP Streams](/data-streams/concepts/twap-streams) for how TWAP windows are built.
 
+## Report History
+
+The REST API returns reports from the last 30 days only. If you need report history for longer than that, store the reports on your side. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+
 ## Rate Limits
 
 Rely on the WebSocket stream for report delivery rather than polling a REST endpoint in a tight loop, and implement exponential backoff on reconnect logic. See the [Rate Limits and Fair Use Policy](/data-streams/rate-limits) page for applicable limits and how to avoid HTTP 429 responses.
@@ -4647,6 +4651,8 @@ import streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
   StreamWithStatusCallback(ctx context.Context, feedIDs []feed.ID, connStatusCallback func(isConnected bool, host string, origin string)) (Stream, error)
   ```
 
+**Note**: Report retrieval by timestamp (`GetReports`, `GetReportPage`) is limited to reports from the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+
 #### `Config` struct
 
 Configuration struct for the client. `Config` specifies the client configuration and dependencies. If you specify the `Logger` function, informational client activity is logged.
@@ -5125,6 +5131,12 @@ All routes require the following three headers for user authentication:
 ## API endpoints
 
 Report responses include `validFromTimestamp` and `observationsTimestamp`, which together define the span of time the report's price applies to rather than a single instant. See [How Report Timestamps Work](/data-streams/how-report-timestamps-work) for details, including what happens when no report exists for a given moment.
+
+> **NOTE: Historical data is limited to 30 days**
+>
+> The REST API returns reports from the last 30 days only. This applies to every endpoint that accepts a timestamp
+> (`/api/v1/reports`, `/api/v1/reports/bulk`, and `/api/v1/reports/page`), including requests made through the SDKs. If
+> you need report history for longer than that, store the reports on your side.
 
 ### Discover data streams
 
@@ -5789,6 +5801,8 @@ The [Data Streams SDK for Rust](https://github.com/smartcontractkit/data-streams
 - **Tracing Support**: Optional logging via the [`tracing`](https://crates.io/crates/tracing) crate
 - **Async/Await**: Built on Tokio for efficient async operations
 
+**Note**: Historical (point-in-time) report retrieval through the REST API is limited to the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+
 ## Installation
 
 Add the SDK to your project by including it in your `Cargo.toml`:
@@ -6169,7 +6183,7 @@ The Data Streams SDK for accessing Chainlink Data Streams with real-time streami
 
 - **[Real-time streaming](#streaming)** via WebSocket connections
 - **[High Availability mode](#high-availability-mode)** with multiple connections and automatic failover
-- **Historical data access** via [REST API](#rest-api)
+- **Historical data access** via [REST API](#rest-api), limited to the last 30 days
 - **[Automatic report decoding](#schema-auto-detection)** for all supported formats (V2 through V14)
 - **[Metrics](#observability-logs--metrics)** for monitoring and observability
 - **Type-safe** with full TypeScript support
@@ -6299,6 +6313,8 @@ interface StreamOptions {
 ```
 
 ### REST API
+
+The REST API returns reports from the last 30 days only. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 ```typescript
 // Get feeds
@@ -11274,6 +11290,7 @@ The SDK provides two main methods to fetch reports:
    - Takes context, feed IDs array, and Unix timestamp
    - Returns array of `ReportResponse`, one per feed ID
    - Timestamp determines the point in time for the reports
+   - Report retrieval by timestamp is limited to the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
    - Efficient for monitoring multiple assets simultaneously
 
 Each API request automatically:
@@ -12105,7 +12122,7 @@ The SDK provides several methods to fetch reports through the REST API:
 2. Historical report: [`get_report`](https://github.com/smartcontractkit/data-streams-sdk/blob/main/rust/crates/sdk/src/client.rs#L242) fetches a report at a specific timestamp:
    - Takes both feed ID and timestamp
    - Returns the report closest to the requested timestamp
-   - Helpful for historical analysis or verification
+   - Helpful for historical analysis or verification, but limited to reports from the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 Each API request automatically:
 
