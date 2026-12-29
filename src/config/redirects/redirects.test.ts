@@ -164,8 +164,10 @@ describe("Site redirects", () => {
     const linkPattern =
       /(?:(?:[\w-]+\s*[:=]\s*\{?["'`]|["'`]:\s*["'`]|\]\(|https:\/\/docs\.chain\.link)(\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)|\burl:\s*["'`]\/?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)|\[\s*["'`][A-Z][^"'`]*["'`],\s*["'`]\/?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?=\/?["'`]\s*\]))\/?(?=[#?"'`)\s\]\\]|$)/g
     // Generated files, tests, redirect tables and productContext.ts (CSS selectors, not links) are skipped, and so
-    // are READMEs outside src/pages, which are not served.
-    const skip = /(llms[^/]*\.txt$|\.test\.tsx?$|\.snap$|\/config\/redirects\/|\/generated\/|\/productContext\.ts$)/
+    // are READMEs outside src/pages, which are not served. node-docs/overrides.ts holds the legacy links to replace in
+    // the upstream node docs; the pages generated from it are still checked.
+    const skip =
+      /(llms[^/]*\.txt$|\.test\.tsx?$|\.snap$|\/config\/redirects\/|\/generated\/|\/productContext\.ts$|\/node-docs\/overrides\.ts$)/
     const isUnservedReadme = (path: string) =>
       /README\.md$/.test(path) && !relative(ROOT, path).startsWith("src/pages/")
 
