@@ -562,7 +562,7 @@ Both modes use your organization's onboarding, your [CRE Connect Wallet](/ace/co
 
 # Key Terms and Concepts
 Source: https://docs.chain.link/ace/concepts/key-terms
-Last Updated: 2026-12-21
+Last Updated: 2026-12-29
 
 > **NOTE: Private Beta**
 >
@@ -601,7 +601,7 @@ A `bytes` field passed through the policy execution flow, used to supply arbitra
 
 ### Coordinator API
 
-The management API for creating, configuring, and deploying ACE resources (policy engines, policies, identities, credentials). Part of the [ACE Platform](#ace-platform). Everything available in the [Platform UI](#platform-ui) is also available through this API. See the [interactive API reference](/api/ace/coordinator/docs) for details.
+The management API for creating, configuring, and deploying ACE resources (policy engines, policies, identities, credentials). Part of the [ACE Platform](#ace-platform). Most Platform UI operations are also available through this API. See the [API reference](/api/ace/coordinator/docs) for details.
 
 ### CRE Connect
 
@@ -669,7 +669,7 @@ A regulated token standard (also known as T-REX) designed for securities and per
 
 ### Evaluation API
 
-The MVP runtime API for requesting and monitoring managed offchain policy evaluations. An application submits a transaction intent, receives a deterministic permit ID, and polls until the permit is ready onchain or the evaluation is rejected or fails. Contact your Chainlink representative for help with setup, and see [Requesting Offchain Permits](/ace/guides/policy-manager/offchain-policies/request-offchain-permits) and the [interactive API reference](/api/ace/evaluation/docs).
+The MVP runtime API for requesting and monitoring managed offchain policy evaluations. An application submits a transaction intent, receives a deterministic permit ID, and polls until the permit is ready onchain or the evaluation is rejected or fails. Contact your Chainlink representative for help with setup, and see [Requesting Offchain Permits](/ace/guides/policy-manager/offchain-policies/request-offchain-permits) and the [API reference](/api/ace/evaluation/docs).
 
 ### External registry
 
@@ -713,7 +713,7 @@ Information that can identify an individual, such as a name, address, or nationa
 
 ### Platform UI
 
-The web interface at [app.chain.link](https://app.chain.link) for managing ACE resources visually — deploying policy engines, configuring policies, registering identities, and issuing credentials. Part of the [ACE Platform](#ace-platform). Everything available in the UI is also available through the [Coordinator API](#coordinator-api).
+The web interface at [app.chain.link](https://app.chain.link) for managing ACE resources visually — deploying policy engines, configuring policies, registering identities, and issuing credentials. Part of the [ACE Platform](#ace-platform). Most operations are also available through the [Coordinator API](#coordinator-api).
 
 ### Policy
 
@@ -757,7 +757,7 @@ A function on your smart contract that is guarded by the `runPolicy` modifier. W
 
 ### Reporting API
 
-The API for querying onchain state, transaction history, and policy run results. Chainlink's indexing infrastructure monitors onchain events emitted by your PolicyEngines and makes the data available through this API. Part of the [ACE Platform](#ace-platform). See the [interactive API reference](/api/ace/reporting/docs) for details.
+The API for querying onchain state, transaction history, and policy run results. Chainlink's indexing infrastructure monitors onchain events emitted by your PolicyEngines and makes the data available through this API. Part of the [ACE Platform](#ace-platform). See the [API reference](/api/ace/reporting/docs) for details.
 
 ### Reporting Manager
 
@@ -1543,7 +1543,7 @@ Separate registries and validators allow:
 
 # Reporting Manager
 Source: https://docs.chain.link/ace/concepts/reporting
-Last Updated: 2026-12-22
+Last Updated: 2026-12-29
 
 This page explains what the Reporting Manager provides, why it matters for compliance, and how the data pipeline works. For a high-level overview of how the Reporting Manager fits into the ACE architecture, see the [Architecture page](/ace/concepts/architecture#reporting-manager).
 
@@ -1650,7 +1650,7 @@ The API provides read-only access. All compliance configuration changes (deployi
 
 ## Next steps
 
-- **[Interactive API Reference](/api/ace/reporting/docs)** — Try API calls directly in the browser with full request/response schemas.
+- **[API Reference](/api/ace/reporting/docs)** — Browse every endpoint with full request and response schemas.
 - **[Architecture](/ace/concepts/architecture#how-ace-observes-onchain-activity-read-path)** — How the indexing pipeline connects onchain events to the Reporting API.
 
 ---
@@ -1814,7 +1814,7 @@ Before diving in, these pages provide essential context:
 
 # Account Setup
 Source: https://docs.chain.link/ace/getting-started/account-setup
-Last Updated: 2026-12-07
+Last Updated: 2026-12-29
 
 > **NOTE: Private Beta**
 >
@@ -1887,7 +1887,7 @@ Once your account has been provisioned for the ACE service, create an API key.
 > The API key is only shown once at creation time. Copy it immediately — if you lose it, you will need to generate a new
 > one. Never share your API key. Each user in your organization should create and manage their own key.
 
-You will use this key in the `Authorization` header for all [Coordinator API](/api/ace/coordinator/docs) and [Reporting API](/api/ace/reporting/docs) calls:
+You will use this key in the `Authorization` header for all [Coordinator API](/api/ace/coordinator/docs), [Evaluation API](/api/ace/evaluation/docs), and [Reporting API](/api/ace/reporting/docs) calls:
 
 ```bash
 curl https://ace.api.chain.link/v1/<endpoint> \
@@ -8780,7 +8780,7 @@ The [cross-chain-identity docs](https://github.com/smartcontractkit/chainlink-ac
 
 # ACE API Overview
 Source: https://docs.chain.link/ace/reference/apis
-Last Updated: 2026-12-21
+Last Updated: 2026-12-29
 
 > **NOTE: Private Beta**
 >
@@ -8797,7 +8797,7 @@ ACE exposes three APIs. They share the same host and authentication model, but s
 
 ## Authentication
 
-All API requests require an API key passed in the `Authorization` header. Create your API key in the [Chainlink App](https://app.chain.link) — see [Account Setup](/ace/getting-started/account-setup#3-create-an-api-key) for instructions.
+All API requests require an API key passed in the `Authorization` header, except the health check endpoints. Create your API key in the [Chainlink App](https://app.chain.link) — see [Account Setup](/ace/getting-started/account-setup#3-create-an-api-key) for instructions.
 
 ```bash
 curl https://ace.api.chain.link/v1/<endpoint> \
@@ -8818,17 +8818,36 @@ The APIs use different base paths on the same host:
 | Evaluation API (MVP) | `https://ace.api.chain.link/v1/evaluation` |
 | Reporting API        | `https://ace.api.chain.link/v1/reporting`  |
 
+## Shared conventions
+
+The three APIs share the host and the `Authorization: Apikey <API_KEY>` header, but they differ in pagination and error bodies. Check the reference for the API you call.
+
+| Convention   | Coordinator API                                                                                                                      | Evaluation API (MVP) | Reporting API                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Pagination   | `page` (1-based, default `1`) and `page_size` (1–100, default `10`). Most list responses include `total`, `total_pages`, and `page`. | None                 | `page_size` (1–100, default `20`) and `page_token`. Responses include `next_page_token`; `null` means there are no more results. |
+| Error body   | `{ "error": "...", "message": "..." }`                                                                                               | Same as Coordinator  | `{ "message": "...", "code": "...", "request_id": "..." }`                                                                       |
+| Health check | `GET /health-check`                                                                                                                  | `GET /health-check`  | `GET /health`                                                                                                                    |
+
+Health checks do not require an API key. For the Reporting API, include `request_id` when you contact support: it is the trace ID that locates the request in Chainlink's logs.
+
 ## Coordinator API
 
-The Coordinator API is the management interface for all ACE resources. Everything available in the [Platform UI](https://app.chain.link) is also available through this API.
+The Coordinator API is the management interface for all ACE resources. Most Platform UI operations are also available through this API. The exceptions are noted in the relevant guide — for example, resolving and enforcing a flagged Active Monitoring decision require a signed-in user.
+
+**Core operations:**
+
+- List supported networks
+- Read your organization profile and signing model
+- Create and manage CRE Connect Wallets
 
 **Policy Manager operations:**
 
-- Create and manage CRE Connect Wallets
 - Deploy and configure PolicyEngine instances
 - Create and configure policy instances (from the [Policy Library](/ace/reference/policy-library))
 - Register targets and attach policy protections to function selectors
 - Manage extractors
+- Declare [custom contract types](/ace/guides/policy-manager/contracts/custom-contract-types) with your own function ABIs
+- Register policy implementations (policy type blueprints and their config schemas)
 - Create and configure [Data Validators](/ace/guides/policy-manager/manage-data-validators) for credential-data checks
 
 **Identity Manager operations:**
@@ -8885,7 +8904,7 @@ The Reporting API provides read-only access to onchain state indexed by Chainlin
 - **Permits** — off-chain policy permits delivered on-chain (from off-chain policy evaluation).
 - **Registry usage** — registry usage events, for metering and monitoring.
 
-The Policies, Targets, and Identities endpoints accept an `as_of` timestamp for point-in-time historical queries. The Transactions endpoint uses `from`/`to` time range filters.
+The Policies, Targets, and Identities endpoints accept an `as_of` timestamp for point-in-time historical queries. The Transactions, Permits, and Registry usage endpoints use `from`/`to` time range filters. All list endpoints are paginated with `page_size` and `page_token`.
 
 > **NOTE: API-only reporting**
 >
@@ -10939,7 +10958,7 @@ Each card has its own **Enforced action** fields, so the two cards can use diffe
 
 # Active Monitoring API
 Source: https://docs.chain.link/ace/active-monitoring/reference/api
-Last Updated: 2026-11-10
+Last Updated: 2026-12-29
 
 > **NOTE: Private Beta**
 >
@@ -10984,6 +11003,10 @@ Owner has every permission, but each key is limited to the permissions selected 
 Resolving and enforcing a flagged decision are not available with an API key: they require a signed-in user. Use the Platform UI. See [Review Decisions](/ace/active-monitoring/guides/review-decisions).
 
 The API uses the names `contract group` for a monitored token, `rule group` for a monitoring rule, `monitored address` for a watchlist address, and `decision log` for a decision.
+
+## Pagination
+
+The list endpoints (`GET /contract-groups`, `/rule-groups`, `/monitored-addresses`, `/action-variables`, and `/decision-logs`) accept `page` (1-based, default `1`) and `page_size` (1–100, default `10`). Responses include `total`, `total_pages`, and `page`. `GET /decision-logs` also filters by `chain_selector`, `rule_group_id`, `primary_token`, `decision_output`, `onchain_action_status`, and `trm_risk_level`.
 
 ## Identifiers to carry between requests
 
