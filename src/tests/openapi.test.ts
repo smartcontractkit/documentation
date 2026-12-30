@@ -67,3 +67,62 @@ describe("OpenAPI Specification", () => {
     expect(responses?.["500"]).toBeDefined()
   })
 })
+
+describe("CRE Connect OpenAPI specification", () => {
+  const specPath = path.join(process.cwd(), "public/api/crec/openapi.json")
+  let openApiDoc: OpenAPIV3.Document
+
+  beforeAll(() => {
+    openApiDoc = JSON.parse(fs.readFileSync(specPath, "utf-8"))
+  })
+
+  it("should be a valid OpenAPI 3.0 specification", async () => {
+    await expect(SwaggerParser.validate(openApiDoc)).resolves.toBeDefined()
+  })
+
+  it("should describe the CRE Connect API and its servers", () => {
+    expect(openApiDoc.info.title).toBe("CRE Connect API")
+    expect(openApiDoc.info.version).toBeDefined()
+    expect(openApiDoc.servers?.map((server) => server.url)).toContain("https://cre-connect.api.chain.link/v1")
+  })
+
+  it("should declare the Apikey authorization scheme", () => {
+    const scheme = openApiDoc.components?.securitySchemes?.ApiKeyAuth as OpenAPIV3.ApiKeySecurityScheme
+    expect(scheme).toBeDefined()
+    expect(scheme.type).toBe("apiKey")
+    expect(scheme.in).toBe("header")
+    expect(scheme.name).toBe("Authorization")
+  })
+
+  it("should document the core resource paths", () => {
+    const requiredPaths = [
+      "/networks",
+      "/wallets",
+      "/channels",
+      "/channels/{channel_id}/watchers",
+      "/channels/{channel_id}/operations",
+      "/channels/{channel_id}/queries",
+      "/channels/{channel_id}/events",
+    ]
+    requiredPaths.forEach((requiredPath) => {
+      expect(openApiDoc.paths?.[requiredPath]).toBeDefined()
+    })
+  })
+})
+
+describe("CRE Connect OpenAPI discoverability", () => {
+  const read = (relativePath: string) => fs.readFileSync(path.join(process.cwd(), relativePath), "utf-8")
+
+  it("links the machine-readable spec from the REST reference and overview", () => {
+    expect(read("src/content/crec/reference/rest-api.mdx")).toContain("(/api/crec/openapi.json)")
+    expect(read("src/content/crec/overview.mdx")).toContain("(/api/crec/openapi.json)")
+  })
+
+  it("exposes the spec in the CRE Connect sidebar", () => {
+    expect(read("src/config/sidebar.ts")).toContain('url: "api/crec/openapi.json"')
+  })
+
+  it("lists the spec in the agent-facing llms index", () => {
+    expect(read("public/llms.txt")).toContain("https://docs.chain.link/api/crec/openapi.json")
+  })
+})
