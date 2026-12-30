@@ -44,6 +44,12 @@ Data Streams enables seamless offchain price updates through a mechanism designe
 
 6. The Client updates its cache to backfill any missing reports, ensuring the data set remains complete and current.
 
+> **NOTE: Report history is limited to 30 days**
+>
+> REST API backfills are limited to the last 30 days. To retain report history beyond 30 days, store copies of the
+> reports in your own storage. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for
+> details.
+
 ![Chainlink Data Streams - Off-Chain Price Updates](/images/data-streams/streams-direct-offchain-price-updates.webp)
 
 ### Key benefits of the Standard API Implementation
@@ -429,7 +435,7 @@ Each report applies to a span of time defined by `validFromTimestamp` and `obser
 
 ## Report History
 
-The REST API returns reports from the last 30 days only. If you need report history for longer than that, store the reports on your side. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+The REST API returns only reports from the last 30 days. To retain report history beyond 30 days, store copies of the reports in your own storage. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 ## Rate Limits
 
@@ -1040,7 +1046,7 @@ Developers implementing Chainlink Data Streams are solely responsible for instit
   - Implementing the [Data Streams Architecture](/data-streams/architecture),
   - Adopting an [active-active](/data-streams/architecture#active-active-multi-site-deployment) deployment strategy and [configuring the SDK](/data-streams/reference/data-streams-api/go-sdk#config-struct) to support multiple concurrent WebSocket connections,
   - Implementing retry logic with exponential backoff for REST requests, per the [Retry Guidance](/data-streams/architecture#retry-guidance-for-rest-requests),
-  - Retrieving any potentially missing reports via the [REST API](/data-streams/reference/data-streams-api/interface-api).
+  - Retrieving any potentially missing reports from the last 30 days via the [REST API](/data-streams/reference/data-streams-api/interface-api).
 
 ### Additional Considerations on Data Usage and Verification
 
@@ -4651,7 +4657,10 @@ import streams "github.com/smartcontractkit/data-streams-sdk/go/v2"
   StreamWithStatusCallback(ctx context.Context, feedIDs []feed.ID, connStatusCallback func(isConnected bool, host string, origin string)) (Stream, error)
   ```
 
-**Note**: Report retrieval by timestamp (`GetReports`, `GetReportPage`) is limited to reports from the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+> **NOTE: Report history is limited to 30 days**
+>
+> The `GetReports` and `GetReportPage` methods return only reports from the last 30 days. See the [REST API
+> reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 #### `Config` struct
 
@@ -5132,11 +5141,11 @@ All routes require the following three headers for user authentication:
 
 Report responses include `validFromTimestamp` and `observationsTimestamp`, which together define the span of time the report's price applies to rather than a single instant. See [How Report Timestamps Work](/data-streams/how-report-timestamps-work) for details, including what happens when no report exists for a given moment.
 
-> **NOTE: Historical data is limited to 30 days**
+> **NOTE: Report history is limited to 30 days**
 >
-> The REST API returns reports from the last 30 days only. This applies to every endpoint that accepts a timestamp
-> (`/api/v1/reports`, `/api/v1/reports/bulk`, and `/api/v1/reports/page`), including requests made through the SDKs. If
-> you need report history for longer than that, store the reports on your side.
+> The REST API returns only reports from the last 30 days. This limit applies to every endpoint that accepts a timestamp
+> (`/api/v1/reports`, `/api/v1/reports/bulk`, and `/api/v1/reports/page`), whether you call the API directly or use the
+> Data Streams SDKs. To retain report history beyond 30 days, store copies of the reports in your own storage.
 
 ### Discover data streams
 
@@ -5801,7 +5810,10 @@ The [Data Streams SDK for Rust](https://github.com/smartcontractkit/data-streams
 - **Tracing Support**: Optional logging via the [`tracing`](https://crates.io/crates/tracing) crate
 - **Async/Await**: Built on Tokio for efficient async operations
 
-**Note**: Historical (point-in-time) report retrieval through the REST API is limited to the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+> **NOTE: Report history is limited to 30 days**
+>
+> Historical (point-in-time) report retrieval through the REST API returns only reports from the last 30 days. See the
+> [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 ## Installation
 
@@ -6314,7 +6326,10 @@ interface StreamOptions {
 
 ### REST API
 
-The REST API returns reports from the last 30 days only. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+> **NOTE: Report history is limited to 30 days**
+>
+> The REST API returns only reports from the last 30 days. See the [REST API
+> reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 ```typescript
 // Get feeds
@@ -11290,8 +11305,12 @@ The SDK provides two main methods to fetch reports:
    - Takes context, feed IDs array, and Unix timestamp
    - Returns array of `ReportResponse`, one per feed ID
    - Timestamp determines the point in time for the reports
-   - Report retrieval by timestamp is limited to the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
    - Efficient for monitoring multiple assets simultaneously
+
+> **NOTE: Report history is limited to 30 days**
+>
+> The `GetReports` method returns only reports from the last 30 days. See the [REST API
+> reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 Each API request automatically:
 
@@ -12122,7 +12141,12 @@ The SDK provides several methods to fetch reports through the REST API:
 2. Historical report: [`get_report`](https://github.com/smartcontractkit/data-streams-sdk/blob/main/rust/crates/sdk/src/client.rs#L242) fetches a report at a specific timestamp:
    - Takes both feed ID and timestamp
    - Returns the report closest to the requested timestamp
-   - Helpful for historical analysis or verification, but limited to reports from the last 30 days. See the [REST API reference](/data-streams/reference/data-streams-api/interface-api) for details.
+   - Helpful for historical analysis or verification
+
+> **NOTE: Report history is limited to 30 days**
+>
+> The `get_report` method returns only reports from the last 30 days. See the [REST API
+> reference](/data-streams/reference/data-streams-api/interface-api) for details.
 
 Each API request automatically:
 
