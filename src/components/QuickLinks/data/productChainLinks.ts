@@ -134,7 +134,6 @@ export const productChainLinks: ProductChainLinks = {
       plasma: "/cre/supported-networks",
       polygon: "/cre/supported-networks",
       robinhood: "/cre/supported-networks",
-      scroll: "/cre/supported-networks",
       solana: "/cre/supported-networks",
       sonic: "/cre/supported-networks",
       stable: "/cre/supported-networks",
