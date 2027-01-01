@@ -1,0 +1,131 @@
+name: Sync Chainlink Node documentation
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional stable Chainlink Node tag (defaults to the latest release)
+        required: false
+        type: string
+      create_pr:
+        description: Create or update the review PR when changes are found
+        required: true
+        default: false
+        type: boolean
+
+  schedule:
+    # Every day, 05:17 UTC
+    - cron: "17 5 * * *"
+
+concurrency:
+  group: sync-chainlink-node-documentation
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    name: Detect and prepare Node documentation updates
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout documentation
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Run Node sync unit tests
+        run: npm run test:node-docs-sync
+
+      - name: Synchronize release-tagged Node documentation
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ inputs.tag }}
+        run: |
+          args=()
+          if [[ -n "$TARGET_TAG" ]]; then
+            args+=(--tag "$TARGET_TAG")
+          fi
+          npm run sync:node-docs -- "${args[@]}"
+
+      - name: Regenerate Chainlink Nodes LLM artifact
+        if: steps.sync.outputs.changed == 'true'
+        run: npm run generate:llms -- --section chainlink-nodes
+
+      - name: Check generated file allowlist
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          changed_files="$({ git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)"
+          unexpected_files="$(printf '%s\n' "$changed_files" | grep -Ev '^(src/content/chainlink-nodes/(llms-full\.txt|.+\.mdx)|src/scripts/node-docs/state\.json)$' || true)"
+          if [[ -n "$unexpected_files" ]]; then
+            echo "Unexpected files changed by Node docs sync:"
+            printf '%s\n' "$unexpected_files"
+            exit 1
+          fi
+
+      - name: Validate generated content
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git diff --name-only -z -- '*.mdx' '*.json' | xargs -0 npx prettier --check
+          npx astro sync
+          npm run typecheck
+          npm run check:llms
+          git diff --check
+
+      - name: Save dry-run patch
+        if: steps.sync.outputs.changed == 'true' && github.event_name == 'workflow_dispatch' && (inputs.create_pr != true || github.ref != 'refs/heads/main')
+        run: git diff --binary > temp/node-docs-sync.patch
+
+      # Only main publishes. A manual run on another branch is a dry run.
+      - name: Create or update review pull request
+        if: steps.sync.outputs.changed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.create_pr == true)
+        id: create_pr
+        uses: peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0 # v8.1.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/sync-node-docs
+          base: main
+          delete-branch: true
+          sign-commits: true
+          commit-message: "docs(nodes): sync documentation through ${{ steps.sync.outputs.target_tag }}"
+          title: "docs(nodes): sync documentation through ${{ steps.sync.outputs.target_tag }}"
+          body-path: ${{ steps.sync.outputs.report_path }}
+          add-paths: |
+            src/content/chainlink-nodes/llms-full.txt
+            src/content/chainlink-nodes/*.mdx
+            src/scripts/node-docs/state.json
+          labels: |
+            automation
+            documentation
+          assignees: khadni
+          reviewers: khadni
+          draft: false
+
+      - name: Add pull request to job summary
+        if: steps.create_pr.outputs.pull-request-url != ''
+        run: |
+          echo "Node documentation PR: ${{ steps.create_pr.outputs.pull-request-url }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload sync report and dry-run patch
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: node-docs-sync-${{ github.run_id }}
+          path: |
+            temp/node-docs-sync-report.md
+            temp/node-docs-sync.patch
+          retention-days: 14
+          if-no-files-found: ignore
+
