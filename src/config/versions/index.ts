@@ -6,6 +6,18 @@ export interface VersionConfig {
   RELEASE_DATES: {
     [version: string]: string // ISO date strings
   }
+  /**
+   * URL path segment that sits before the chain family for each version, e.g. "v1" in
+   * `/ccip/v1/evm/api-reference/v1.6.1/client`. Omit (or use "") for versions served at the
+   * canonical URL, e.g. `/ccip/evm/api-reference/v2.0.0/overview`.
+   *
+   * Versions sharing a prefix form one selectable set: the API version selector only offers
+   * versions from the set the current URL belongs to, so switching never crosses a docs-version
+   * boundary (that is the CCIP version toggle's job).
+   */
+  URL_PREFIXES?: {
+    [version: string]: string
+  }
 }
 
 // Add VM-specific version configuration type
@@ -22,15 +34,31 @@ export const VERSIONS = {
   ccip: {
     // Split versions by VM type
     evm: {
-      LATEST: "v1.6.1",
-      ALL: [/* "v1.6.3", "v1.6.2", */ "v1.6.1", "v1.6.0", "v1.5.1", "v1.5.0"] as const,
+      LATEST: "v2.0.0",
+      ALL: [/* "v1.6.3", "v1.6.2", */ "v2.0.0", "v1.6.1", "v1.6.0", "v1.5.1", "v1.5.0"] as const,
       RELEASE_DATES: {
         // "v1.6.3": "2025-11-05T00:00:00Z", // 5 November 2025
         // "v1.6.2": "2025-10-06T00:00:00Z", // 6 October 2025
+        "v2.0.0": "2026-09-28T00:00:00Z", // 28 September 2026
         "v1.6.1": "2025-09-08T00:00:00Z", // 8 September 2025
         "v1.6.0": "2025-05-19T00:00:00Z", // 19 May 2025
         "v1.5.0": "2023-10-04T00:00:00Z", // 4 October 2023
         "v1.5.1": "2023-12-04T00:00:00Z", // 4 December 2023
+      },
+      // v2.0.0 is served at the canonical /ccip/evm/api-reference/... URL; the v1.x API
+      // references live under the /ccip/v1/... docs version.
+      //
+      // v1.6.2 and v1.6.3 are published but deliberately absent from ALL (their sidebar entries
+      // are commented out), so they are not offered in the selector. They still need a prefix:
+      // their pages build and are linked from the version alternates.
+      URL_PREFIXES: {
+        "v2.0.0": "",
+        "v1.6.3": "v1",
+        "v1.6.2": "v1",
+        "v1.6.1": "v1",
+        "v1.6.0": "v1",
+        "v1.5.1": "v1",
+        "v1.5.0": "v1",
       },
     },
     svm: {
@@ -39,6 +67,9 @@ export const VERSIONS = {
       RELEASE_DATES: {
         "v1.6.0": "2025-05-19T00:00:00Z", // 19 May 2025
       },
+      URL_PREFIXES: {
+        "v1.6.0": "v1",
+      },
     },
     aptos: {
       LATEST: "v1.6.0",
@@ -46,12 +77,18 @@ export const VERSIONS = {
       RELEASE_DATES: {
         "v1.6.0": "2025-06-30T00:00:00Z", // 30 June 2025
       },
+      URL_PREFIXES: {
+        "v1.6.0": "v1",
+      },
     },
     ton: {
       LATEST: "v1.6.0",
       ALL: ["v1.6.0"] as const,
       RELEASE_DATES: {
         "v1.6.0": "2026-04-07T00:00:00Z", // 7 April 2026
+      },
+      URL_PREFIXES: {
+        "v1.6.0": "v1",
       },
     },
     // Default for backward compatibility

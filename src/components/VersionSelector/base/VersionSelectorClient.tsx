@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { getVersionLabel, buildVersionUrl } from "../utils/versions.ts"
-import { PAGE_AVAILABILITY } from "@config/versions/page-availability.ts"
+import { getVersionLabel, buildVersionUrl, parseApiReferencePath } from "../utils/versions.ts"
+import { PAGE_AVAILABILITY, isPageAvailableInVersion } from "@config/versions/page-availability.ts"
 import styles from "../styles/components/VersionSelector.module.css"
 import { Collection } from "../types/index.ts"
 
@@ -98,18 +98,9 @@ export const VersionSelectorClient = <T extends string>({
       setIsChanging(true)
 
       try {
-        // Extract the page path from current URL with improved regex that handles both patterns
-        // Handle both patterns:
-        // 1. Standard: /{product}/api-reference/v{version}/{page}
-        // 2. Extended: /{product}/api-reference/{vm_type}/v{version}/{page}
-        const standardPathMatch = currentPath.match(new RegExp(`/${config.product.name}/api-reference/v[^/]+/(.+?)/?$`))
-        const extendedPathMatch = currentPath.match(
-          new RegExp(`/${config.product.name}/api-reference/(?:evm|svm|aptos|ton)/v[^/]+/(.+?)/?$`)
-        )
-
-        const pagePath = extendedPathMatch?.[1] || standardPathMatch?.[1]
+        // Page slug after the version, e.g. "client" in /ccip/v1/evm/api-reference/v1.6.1/client
+        const pagePath = parseApiReferencePath(currentPath)?.page
         const hasTrailingSlash = currentPath.endsWith("/")
-        const productAvailability = PAGE_AVAILABILITY[config.product.name]
 
         // If no specific page (e.g., index), proceed normally
         if (!pagePath) {
@@ -122,25 +113,15 @@ export const VersionSelectorClient = <T extends string>({
           return
         }
 
-        if (productAvailability) {
-          const pageConfig = productAvailability[pagePath]
-
-          // Check version-specific availability
-          if (pageConfig) {
-            // Check if page is only available in specific versions
-            if (pageConfig.onlyAvailableIn && !pageConfig.onlyAvailableIn.includes(newVersion)) {
-              setIsChanging(false)
-              setError(`This page is only available in versions: ${pageConfig.onlyAvailableIn.join(", ")}`)
-              return
-            }
-
-            // Check if page is not available in target version
-            if (pageConfig.notAvailableIn && pageConfig.notAvailableIn.includes(newVersion)) {
-              setIsChanging(false)
-              setError(`This page is not available in version ${newVersion}`)
-              return
-            }
-          }
+        if (!isPageAvailableInVersion(config.product.name, pagePath, newVersion)) {
+          setIsChanging(false)
+          const pageConfig = PAGE_AVAILABILITY[config.product.name]?.[pagePath]
+          setError(
+            pageConfig?.onlyAvailableIn
+              ? `This page is only available in versions: ${pageConfig.onlyAvailableIn.join(", ")}`
+              : `This page is not available in version ${newVersion}`
+          )
+          return
         }
 
         // If we get here, either:

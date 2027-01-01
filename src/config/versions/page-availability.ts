@@ -57,3 +57,23 @@ export const PAGE_AVAILABILITY: Record<string, Record<string, PageAvailability>>
     },
   },
 }
+
+/**
+ * Whether `version` documents `pagePath` for `product`.
+ *
+ * Pages with no entry are assumed to exist in every version.
+ *
+ * @param product - Product collection
+ * @param pagePath - Page slug after the version, e.g. "client"
+ * @param version - API version string
+ */
+export function isPageAvailableInVersion(product: string, pagePath: string | undefined, version: string): boolean {
+  if (!pagePath) return true
+
+  const pageConfig = PAGE_AVAILABILITY[product]?.[pagePath]
+  if (!pageConfig) return true
+
+  if (pageConfig.onlyAvailableIn) return pageConfig.onlyAvailableIn.includes(version)
+  if (pageConfig.notAvailableIn) return !pageConfig.notAvailableIn.includes(version)
+  return true
+}

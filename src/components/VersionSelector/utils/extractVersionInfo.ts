@@ -20,10 +20,14 @@
 import type { Collection } from "~/content.config.ts"
 import {
   validateVersion,
-  sortVersions,
   buildVersionUrl,
   getProductVersionConfig,
   getVersionReleaseDate,
+  getSelectableVersions,
+  getAvailableVersionsForPage,
+  parseApiReferencePath,
+  API_REFERENCE_VM_TYPES,
+  API_REFERENCE_VM_TYPE_ALIASES,
 } from "./versions.ts"
 import type { VersionInfo } from "~/utils/structuredData.ts"
 
@@ -31,23 +35,14 @@ import type { VersionInfo } from "~/utils/structuredData.ts"
  * Supported VM types for API reference paths
  * Add new VMs here as they become available
  */
-export const SUPPORTED_VM_TYPES = [
-  "evm", // Ethereum Virtual Machine
-  "svm", // Solana Virtual Machine
-  "solana", // Alternative name for Solana
-  "aptos", // Aptos blockchain
-  "sui", // Sui blockchain
-  "ton", // TON blockchain
-] as const
+export const SUPPORTED_VM_TYPES = API_REFERENCE_VM_TYPES
 
 export type VMType = (typeof SUPPORTED_VM_TYPES)[number]
 
 /**
  * VM type aliases for backward compatibility and alternative naming
  */
-export const VM_TYPE_ALIASES: Record<string, VMType> = {
-  solana: "svm", // Map solana to svm for consistency
-} as const
+export const VM_TYPE_ALIASES: Record<string, VMType> = API_REFERENCE_VM_TYPE_ALIASES as Record<string, VMType>
 
 /**
  * Utility functions for VM type management
@@ -101,6 +96,10 @@ export interface ExtractedVersionInfo {
     DEPRECATED?: readonly string[]
   }
   sortedVersions: string[]
+  /** Subset of `sortedVersions` that actually documents the current page. */
+  availableVersions: string[]
+  /** Newest version that documents this page; the canonical target for SEO. */
+  canonicalVersion: string
 
   // URL building
   basePath: string
@@ -122,49 +121,35 @@ export interface ExtractedVersionInfo {
  * @returns Complete version information or null if not a versioned API reference
  */
 export function extractVersionInfo(product: Collection, currentPath: string): ExtractedVersionInfo | null {
-  // Create dynamic regex pattern for all supported VM types
-  const vmTypesPattern = SUPPORTED_VM_TYPES.join("|")
-
-  // Pattern matching for version detection
-  const standardPathMatch = currentPath.match(new RegExp(`/${product}/api-reference/(v[^/]+)`))
-  const extendedPathMatch = currentPath.match(new RegExp(`/${product}/api-reference/(?:${vmTypesPattern})/(v[^/]+)`))
-  let pathVersion = extendedPathMatch?.[1] || standardPathMatch?.[1]
-
-  // Extract VM type from the path (scalable for all supported VMs)
-  let vmType: string | undefined
-  if (extendedPathMatch) {
-    const vmTypeMatch = currentPath.match(new RegExp(`/${product}/api-reference/(${vmTypesPattern})/`))
-    const rawVmType = vmTypeMatch?.[1]
-
-    // Apply aliases if needed (e.g., "solana" -> "svm")
-    vmType = rawVmType && VM_TYPE_ALIASES[rawVmType] ? VM_TYPE_ALIASES[rawVmType] : rawVmType
-  }
+  const parsedPath = parseApiReferencePath(currentPath)
+  const vmType = parsedPath?.vmType
 
   // Get version configuration
   const versionConfig = getProductVersionConfig(product, vmType)
   if (!versionConfig) return null
 
-  // Use latest version as fallback
-  if (!pathVersion) {
-    pathVersion = versionConfig.LATEST
-  }
+  // Only versions sharing this page's URL prefix are selectable (see getSelectableVersions), and
+  // only those that actually document this page are offered (see PAGE_AVAILABILITY).
+  const selectableVersions = getSelectableVersions(product, currentPath, vmType)
+  const availableVersions = getAvailableVersionsForPage(product, currentPath, vmType)
+  const pathVersion = parsedPath?.version ?? availableVersions[0]
+
+  // The canonical target is the newest version that documents this page, which is not always
+  // versionConfig.LATEST (the v1.x API references are their own set, and a page can be restricted
+  // to a single version, e.g. mock-evm2evm-offramp exists only in v0.2.1).
+  const canonicalVersion = availableVersions[0] ?? selectableVersions[0]
 
   // Version computations
-  const validatedVersion = validateVersion(pathVersion, versionConfig.ALL)
-  const sortedVersions = sortVersions(versionConfig.ALL)
-  const isNotLatest = validatedVersion !== versionConfig.LATEST
+  const validatedVersion = validateVersion(pathVersion, availableVersions)
+  const isNotLatest = validatedVersion !== canonicalVersion
   const isDeprecated = versionConfig.DEPRECATED?.includes(validatedVersion) ?? false
   const releaseDate = getVersionReleaseDate(product, validatedVersion, vmType)
 
   // URL building configuration
-  let basePath = `/${product}/api-reference`
-  if (extendedPathMatch && vmType) {
-    basePath = `/${product}/api-reference/${vmType}`
-  }
-
+  const basePath = `/${product}/api-reference`
   const productConfig = { name: product, basePath }
   const canonicalUrl = isNotLatest
-    ? buildVersionUrl(productConfig, currentPath, validatedVersion, versionConfig.LATEST).replace(/\/+$/, "")
+    ? buildVersionUrl(productConfig, currentPath, validatedVersion, canonicalVersion).replace(/\/+$/, "")
     : currentPath
 
   return {
@@ -174,7 +159,9 @@ export function extractVersionInfo(product: Collection, currentPath: string): Ex
     releaseDate,
     vmType,
     versionConfig,
-    sortedVersions,
+    sortedVersions: selectableVersions,
+    availableVersions,
+    canonicalVersion,
     basePath,
     productConfig,
     canonicalUrl,
@@ -186,7 +173,7 @@ export function extractVersionInfo(product: Collection, currentPath: string): Ex
         releaseDate,
         isLatest: !isNotLatest,
         isDeprecated,
-        availableVersions: sortedVersions,
+        availableVersions,
         vmType,
         canonicalUrl,
       }

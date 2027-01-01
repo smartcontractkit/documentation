@@ -9,7 +9,7 @@ import type { MarkdownHeading } from "astro"
 import StickyHeader from "~/components/StickyHeader/StickyHeader"
 import BaseLayout from "./BaseLayout.astro"
 import { VersionSelector } from "~/components/VersionSelector/index.js"
-import { detectApiReference } from "@components/VersionSelector/utils/versions"
+import { detectApiReference, getAvailableVersionsForPage } from "@components/VersionSelector/utils/versions"
 import CardsWrapper from "~/components/Cards/CardsWrapper.astro"
 import { LanguageSwitcherDropdown } from "~/components/LanguageSwitcherDropdown"
 import { ChainTypeSelector } from "~/components/ChainSelector"
@@ -65,6 +65,11 @@ const formattedContentTitle = `${frontmatter.title} | ${CONFIG.SITE.title}`
 const includeLinkToWalletScript = !!Astro.props.frontmatter.metadata?.linkToWallet
 
 const { isApiReference, product, isVersioned } = detectApiReference(currentPage)
+// Only offer the API version selector when the page's docs version actually has more than one
+// API version that documents it. A single-version set (e.g. /ccip/v1/svm/api-reference/v1.6.0)
+// has nothing to pick.
+const showVersionSelector =
+  isApiReference && product && isVersioned && getAvailableVersionsForPage(product, currentPage).length > 1
 const showChainSelector = isChainAwareSection(frontmatter.section)
 
 const howToSteps = initialHeadings
@@ -127,7 +132,7 @@ const howToSteps = initialHeadings
           )
         }
 
-        {isApiReference && product && isVersioned && <VersionSelector product={product} currentPath={currentPage} />}
+        {showVersionSelector && <VersionSelector product={product} currentPath={currentPage} />}
 
         <PageContent {titleHeading}>
           {frontmatter.section === "chainlinkFunctions" && <CLFShutdownCallout />}
