@@ -458,7 +458,7 @@ export const REDIRECTS: Record<string, string> = {
   "/ccip/tools-resources/network-specific/tempo-integration-guide":
     "/ccip/v1/evm/tools-resources/network-specific/tempo-integration-guide",
   "/ccip/tools-resources/sdk": "https://docs.chain.link/ccip/tools/sdk/",
-  "/ccip/tools-resources/token-manager": "/ccip/evm/getting-started/tools-cheatsheet",
+  "/ccip/tools-resources/token-manager": "/ccip/evm/tools-resources/token-manager",
   "/ccip/tools-resources/tools": "https://docs.chain.link/ccip/tools/",
   "/ccip/tutorials": "/ccip/evm/tutorials",
   "/ccip/tutorials/aptos": "/ccip/v1/aptos/tutorials",
@@ -514,6 +514,7 @@ export const REDIRECTS: Record<string, string> = {
     "/ccip/evm/tutorials/cross-chain-tokens/update-rate-limiters-foundry",
   "/ccip/tutorials/cross-chain-token/update-rate-limiters-hardhat":
     "/ccip/evm/tutorials/cross-chain-tokens/update-rate-limiters-hardhat",
+  "/ccip/tutorials/cross-chain-tokens": "/ccip/evm/tutorials/cross-chain-tokens",
   "/ccip/tutorials/evm": "/ccip/evm/tutorials",
   "/ccip/tutorials/evm/ccipreceive-gaslimit": "/ccip/evm/tutorials/ccipreceive-gaslimit",
   "/ccip/tutorials/evm/cross-chain-tokens": "/ccip/evm/tutorials/cross-chain-tokens",

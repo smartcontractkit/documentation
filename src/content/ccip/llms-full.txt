@@ -3339,13 +3339,14 @@ For a high-level summary of the CCT standard and its benefits, see the [Overview
 
 # Cross-Chain Token Standard - Overview
 Source: https://docs.chain.link/ccip/v1/concepts/cross-chain-token/overview
-Last Updated: 2025-05-19
+Last Updated: 2026-12-18
 
-> **NOTE: Launch or upgrade your cross-chain token in just a few clicks**
+> **NOTE: Launch or upgrade your cross-chain token without code**
 >
-> Did you know about the [Token Manager](https://tokenmanager.chain.link/). This newly released app gives you the
-> ability to launch new tokens or upgrade existing tokens into CCTs, no code required. Read more about it
-> [here](/ccip/v1/evm/tools-resources/token-manager).
+> [Token Manager Expert Mode](https://expert.tokenmanager.chain.link/) lets you launch new tokens or upgrade existing
+> tokens into CCTs, no code required. After setup, you can view and manage your tokens in [Token
+> Manager](https://tokenmanager.chain.link/). Read more about both apps on the [CCIP Token Manager
+> page](/ccip/v1/evm/tools-resources/token-manager).
 
 The Cross-Chain Token (CCT) standard offers a streamlined and decentralized approach to enabling token transfers across blockchains using Chainlink's Cross-Chain Interoperability Protocol (CCIP). Traditionally, token developers had a friction-laden and manual process to enable their tokens for cross-chain operations. This process required manual deployment of token pools, making it time-consuming. With the introduction of CCTs, token developers now have the power to deploy, configure, and manage their own token pools in CCIP via a simple interface. This self-service model not only accelerates the deployment process but also empowers token developers with greater autonomy and control over their cross-chain token operations. This guide will explore the motivations behind Cross-Chain Token (CCT) and provide an overview of the architectural components in enabling a compatible token in CCIP.
 
@@ -6063,7 +6064,7 @@ Together, these values determine whether a transfer can proceed when evaluated b
 
 To inspect rate limits, you first need the **token pool contract address** for the token you are managing.
 
-You can find token pool addresses using the Token Manager or by searching for the token contract address in the token manager search interface.
+You can find token pool addresses in [Token Manager](/ccip/v1/evm/tools-resources/token-manager): search for the token contract address and open the token's dashboard, which lists the pool address on each network.
 
 ## Select the remote chain
 
@@ -10099,220 +10100,103 @@ This function showcases a graceful asset recovery solution, protecting user valu
 
 # Using the Token Manager
 Source: https://docs.chain.link/ccip/v1/evm/tutorials/token-manager
-Last Updated: 2025-05-19
+Last Updated: 2026-12-19
 
 > **NOTE: Talk to a CCIP expert**
 >
-> If you require technical advice or wish to consult on your project's implementation, please contact a CCIP expert. Our
-> dedicated team is ready to support your projects and ensure their success. For expert guidance, visit the [Chainlink
-> CCIP Contact form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
+> For technical advice on your implementation, contact a CCIP expert through the [CCIP contact
+> form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
 
-The Token Manager allows token developers to deploy, configure, and manage Cross-Chain Tokens (CCTs) in a simplified web interface. The process involves deploying tokens and token pools, registering administrative roles, and configuring token pools to enable secure token transfers using CCIP.
+This tutorial covers Cross-Chain Tokens (CCTs) whose token pools run on CCIP 1.5 or 1.6. You manage them with two apps:
 
-The Token Manager guides you through two workflows:
+- **Token Manager Expert Mode** changes your token pools' CCIP settings.
+- **Token Manager** shows your token's networks, lanes, and rate limits, and handles verification.
 
-- **Deploy a new token from scratch**: This is the more beginner-friendly workflow that guides you through the entire process step-by-step, starting by creating a token from scratch.
-- **Enable an existing token to go cross-chain**: This is a more advanced workflow for token developers who have already deployed their token and want to add cross-chain capabilities.
+For an overview of both apps, see [CCIP Token Manager](/ccip/v1/evm/tools-resources/token-manager).
 
-If you prefer to manage your deployments and configurations programmatically, refer to the [Cross-Chain Tokens](/ccip/v1/evm/tutorials/cross-chain-tokens) guides available for Remix, Hardhat and Foundry.
+> **NOTE: New tokens use CCIP 2.0**
+>
+> - Neither app can deploy CCIP 1.5 or 1.6 token pools.
+> - To launch a new token, follow the [CCIP 2.0 version of this tutorial](/ccip/evm/tutorials/token-manager). CCIP 2.0 pools work alongside 1.5 and 1.6 pools on the same lane ([V1 Compatibility](/ccip/concepts/cross-chain-token/token-issuer-guide#v1-compatibility)).
+> - To move an existing token to CCIP 2.0, follow the migration guide for [burn and mint](/ccip/evm/tutorials/cross-chain-tokens/migrate-from-v1-to-v2-burn-mint-foundry) or [lock and mint](/ccip/evm/tutorials/cross-chain-tokens/migrate-from-v1-to-v2-lock-mint-foundry) tokens.
 
-After enabling your tokens, you can perform transfers and import tokens with the contract address using Transporter ([test.transporter.io](https://test.transporter.io) for testnet or [transporter.io](https://transporter.io) for mainnet) or the [CCIP CLI](https://docs.chain.link/ccip/tools/cli/).
+## Before you begin
 
-## Limitations
+- Use the mainnet apps for live tokens:
 
-Currently, the following advanced features are not yet supported in Token Manager:
+* [Expert Mode](https://expert.tokenmanager.chain.link/): expert.tokenmanager.chain.link
+* [Token Manager](https://tokenmanager.chain.link/): tokenmanager.chain.link
 
-- **Token pool replacements and upgrades for existing tokens**. This capability will be added in a subsequent update.
-- **Deployment of token pools that use the [Lock and Unlock mechanism](/ccip/v1/concepts/cross-chain-token/overview#token-handling-mechanisms)**. The Token Manager Wizard automatically configures all tokens with the Burn & Mint mechanism. (Refer to the [Burn & Mint token contract](https://github.com/smartcontractkit/chainlink/blob/contracts-ccip/v1.6.0-beta.0/contracts/src/v0.8/ccip/tokenAdminRegistry/TokenPoolFactory/FactoryBurnMintERC20.sol) and [Burn & Mint token pool contract](https://github.com/smartcontractkit/chainlink/blob/contracts-ccip/v1.6.0-beta.0/contracts/src/v0.8/ccip/pools/BurnMintTokenPool.sol) for the Burn & Mint mechanism.)
-- Deployment or enablement of custom token pools is not yet supported.
+- To practice first, use the testnet apps:
 
-## Getting started
+* [Expert Mode](https://test.expert.tokenmanager.chain.link/): test.expert.tokenmanager.chain.link
+* [Token Manager](https://test.tokenmanager.chain.link/): test.tokenmanager.chain.link
 
-The Token Manager includes both testnet and mainnet functionality. It is highly recommended to test and perform any operations on testnet before mainnet.
+- Connect the wallet that holds the role for your task:
+  - **Pool owner**: networks, rate limits, the rate limit admin, the allowlist, and pool ownership.
+  - **Rate limit admin**: rate limits.
+  - **Token admin**: the token admin role and verification.
+- To check your pool's version, connect your wallet in Expert Mode, go to `Rate Limit Admin`, select the network, and enter the pool address. On `Set rate limit admin`, the `Pool type` row shows the version, such as `BurnMintTokenPool 1.5.1`.
 
-Before you can deploy a new token or add an existing token, you need to connect and authorize your wallet.
+## View your token in Token Manager
 
-1. Open the Token Manager using the appropriate link for your use case:
-   - For testnet, use [https://test.tokenmanager.chain.link](https://test.tokenmanager.chain.link).
-   - For mainnet, use [https://tokenmanager.chain.link/](https://tokenmanager.chain.link/)
+1. Open [Token Manager](https://tokenmanager.chain.link/) and connect the token admin wallet. Your token appears under `My tokens`. To open any other token, search for its address on the [search page](https://tokenmanager.chain.link/search).
+2. Open the token. Its dashboard lists each network the token is configured on, with the token and pool addresses, token admin, minted supply, and mechanism.
+3. Select `View` on a network to open `Token details`, which shows the inbound and outbound lanes and their rate limits.
 
-2. Connect your wallet using the **Connect wallet** button in the upper right corner. The following wallets are supported:
-   - Metamask (EOA)
-   - Coinbase wallet (EOA)
-   - WalletConnect (EOA & Safe)
-   - Rabby wallet (EOA & Safe)
+Pool owners and token admins also see an `Actions` menu in `Token details`, which can make some of the changes below.
 
-3. After your wallet is connected, authorize the use of your wallet by clicking **Authorize** and complete the subsequent authorization flow for your wallet type. If you are connecting a Safe wallet, authorization is key to enabling permissioned actions on a per user basis; such as initiating transactions, updating off-chain data, and inviting collaborators.
+## Change rate limits
 
-## Deploy a new token
+1. **Open the form**
+   - In Expert Mode, go to `Rate Limit Admin`, select the network, and enter your pool address.
+   - Open `Edit rate limits`. The pool owner or the rate limit admin can submit it.
 
-> **CAUTION: Token status**
+2. **Set the limits**
+
+   - Select the `Destination chain` and turn on `Enable rate limits`.
+   - Enter each capacity and refill rate in whole tokens. Each refill rate must be above zero and below its capacity.
+   - On a CCIP 1.5 pool, you can change one lane per transaction. On a 1.6 pool, add more lanes with `Edit additional lane pair`.
+
+   ![Edit rate limits on a CCIP 1.5 pool in Expert Mode](/images/ccip/token-manager/tkex-v1-1.png)
+
+3. **Match the remote pool**
+   - On the other network, set the remote pool's inbound limits for this lane a little higher than the outbound limits you set here. See the [inbound and outbound guidance](/ccip/v1/concepts/rate-limit-management/update-rate-limits#inbound-and-outbound-configuration-guidance).
+
+You can also:
+
+- **Pause a lane:** `Pause outbound` and `Pause inbound` set that direction to the smallest limits a 1.5 or 1.6 pool accepts. See [emergency actions](/ccip/v1/concepts/rate-limit-management/emergency-actions).
+- **Change the rate limit admin:** the pool owner uses `Rate Limit Admin` → `Set rate limit admin`.
+- **Use Token Manager:** pool owners can select `Actions` → `Edit rate limits` in `Token details`, one lane at a time.
+- **Use code:** follow the rate limiter tutorial for [Hardhat](/ccip/v1/evm/tutorials/cross-chain-tokens/update-rate-limiters-hardhat) or [Foundry](/ccip/v1/evm/tutorials/cross-chain-tokens/update-rate-limiters-foundry).
+
+## Change other settings
+
+- **Roles:**
+  - Propose a new token admin with `Token Admin` → `Propose admin`, or a new pool owner with `Pool Owner` → `Propose owner`. In Token Manager, use `Actions` → `Propose new admin` or `Propose new pool owner`.
+  - The new address accepts with `Accept admin` or `Accept owner` in the same Expert Mode section. It can also accept in Token Manager: select `Authorize`, then the bell icon.
+- **Networks:**
+  - To remove a network, use `Pool Owner` → `Chain update` → `Remove a network`.
+  - To add a network, follow [Add a network](/ccip/evm/tutorials/token-manager#add-a-network) in the CCIP 2.0 tutorial. The new network gets a CCIP 2.0 pool, which you add to your 1.5 and 1.6 pools with `Chain update`.
+- **Allowlist:** if your pool has an allowlist, the pool owner edits it in Token Manager with `Actions` → `Manage allow list`. Expert Mode can't edit the allowlist of a 1.5 or 1.6 pool.
+
+## Verifying your token
+
+Verified tokens get a `Verified` badge in Token Manager and appear in the [CCIP Directory](/ccip/directory/mainnet). You can request verification once per token, for mainnet tokens only.
+
+> **CAUTION**
 >
 > CCIP allows users to register and manage tokens in a permissionless manner. A "Verified" status of a token indicates
 > only that the Token Creator has signed transactions evidencing their ownership. Users should conduct their own
 > research before engaging with any tokens.
 
-1. Once wallet connection and authorization is complete, click **Add new token** under the **My tokens** section of the Token Manager Dashboard.
-
-2. In the Token Manager Wizard, select **Deploy a new token** and click **Continue** in the lower right corner.
-
-![Select deploy a new token](/images/ccip/token-manager/new/start-0.png)
-
-1. On the **Details** page, enter the details for the first network you're configuring for your token deployment:
-
-   - Select the network in the **Network** dropdown field.
-   - Fill in the **Name** and **Symbol** fields to give your token its name and ticker symbol. For example, "Your Token" and "YOURS" respectively.
-   - Click **Continue**.
-
-   ![Naming your new token](/images/ccip/token-manager/new/details-1.png)
-
-2. On the **Settings** page, configure your token's supply:
-
-   - Setting a supply cap is optional — toggle the button to enable it and specify an amount. The supply cap sets a maximum limit for the total number of tokens that can ever be minted for the token you're creating.
-   - Specify an amount of tokens to mint during this initial deployment step.
-   - Click **Continue**.
-
-   ![Setting token supply cap and amount to mint](/images/ccip/token-manager/new/settings-2.png)
-
-3. On the **Networks** page, select the additional blockchain network(s) where you'd like to deploy your new token and click **Continue**.
-
-   ![Selecting blockchain networks](/images/ccip/token-manager/new/networks-3.png)
-
-4. On the **Owners** page, confirm the accounts that will be taking actions on each network. Click **Continue**.
-
-   ![Confirming network accounts](/images/ccip/token-manager/new/owners-4.png)
-
-   The default account is the currently connected wallet. However, you can have different accounts for each network depending on who you want to be the owner.
-
-5. On the **Summary** page, you can review your upcoming deployments and transactions. Each network you've selected appears along with an expandable list of the transactions the Token Manager will guide you through to deploy your token for each network:
-
-   ![Summary of upcoming deployments](/images/ccip/token-manager/new/summary-5.png)
-
-   Make sure that your wallet contains gas tokens for each network where you're deploying your token, in order to pay for the deployment transactions.
-
-   If you selected more than two networks during the previous step, the *Remove* links are active, allowing you to remove a network before proceeding. If you only have two networks selected, the *Remove* links are intentionally not active. If you need to add more networks, navigate back to the **Networks** page.
-
-6. The **Deploy** page displays the steps that you need to complete for each network:
-
-   - Deploy token and pool
-   - Accept admin role
-   - Accept token ownership
-   - Accept pool ownership
-
-   ![Deployment steps](/images/ccip/token-manager/new/deployment-6.png)
-
-   After the **Deploy token and pool** step is completed, you can initiate the other steps all at the same time by clicking **Accept** under each step. While these steps run concurrently, each step separately prompts you to confirm the corresponding transactions in your wallet.
-
-   Once all of the steps for one network have been initiated, you can switch to the other network and repeat the same process. You do not have to wait for the first network deploy process to be complete before initiating the second network deploy process.
-
-   When the deploy process is complete for all the networks you selected, the Token Manager marks them all as **Done**:
-
-   ![Steps complete for all networks](/images/ccip/token-manager/new/done-7.png)
-
-   Click **Continue**. The Token Manager displays a message showing that your configuration was successful:
-
-   ![Success message](/images/ccip/token-manager/new/7-success-message.png)
-
-When everything is successfully set up for your token, you can view your new Token Page from the Token Manager Dashboard. It displays information about your CCT, enables configuration changes, and allows expansion to additional networks where you can deploy the token.
-
-## Add an existing token
-
-If you have existing token(s) that you've already deployed, you can use the Token Manager to create and configure a token pool for the token, and optionally deploy your token on additional networks. Note that tokens deployed to additional networks are automatically configured to use the Burn and Mint mechanism.
-
-1. On the **Details** page, enter the details for your token on each network where it has already been deployed. As you add each token contract address, the Token Manager displays validation checks for the token and the required admin registration functions in the contract.
-
-   Use the *+ Add New Address* link to add additional token deployments. When you've added all the token deployments that you want to add at this time, select the checkbox to confirm *These are all of the tokens I currently want to enable on CCIP*.
-
-2. On the **Pools** page, you're prompted to select the token pool mechanism that's used to transfer value between networks — *Burn / Mint* or *Lock / Release*. Depending on your token contract, you may have more than one option for *Burn / Mint*:
-
-   ![Selecting token pool types](/images/ccip/token-manager/existing/2-token-pool-type.png)
-
-   Before selecting a token pool type, be sure to review [CCIP token handling mechanisms](/ccip/v1/concepts/cross-chain-token/overview#token-handling-mechanisms).
-
-3. On the **Networks** page, select the additional blockchain networks where you'd like to deploy your new token. For additional networks, Token Manager Wizard workflow automatically configures all tokens with the Burn & Mint mechanism. (Refer to the [token contract](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v1.4.0/contracts/src/v0.8/shared/token/ERC20/BurnMintERC20.sol) and [token pool contract](https://github.com/smartcontractkit/chainlink-ccip/tree/contracts-ccip-v1.6.1/chains/evm/contracts/pools/BurnMintTokenPool.sol) for the Burn & Mint mechanism.)
-
-4. On the **Summary** page, each network you've selected appears along with an expandable list of the transactions the Token Manager will guide you through to deploy your token for each network.
-
-   If you selected more than two networks during the previous step, the *Remove* links are active, allowing you to remove a network before proceeding. If you only have two networks selected, the *Remove* links are intentionally not active. If you need to add more networks, navigate back to the **Networks** page.
-
-5. The **Deploy** page displays the steps that you need to complete.
-
-   For the tokens you're adding, the Token Manager guides you through each of these steps per network:
-
-   - Deploy token pool for existing token
-   - Grant Burn / Mint privileges (**manual step**)
-   - Register admin
-   - Accept admin role of your token pool
-   - Set the token pool address
-   - Accept ownership of the new token pool
-
-   > **CAUTION: Manually granting Burn/Mint privileges**
-   >
-   > Unlike the other steps where you're simply prompted to confirm transactions in your wallet, the Token Manager
-   > prompts you to grant Burn/Mint privileges manually, and then confirm that you've done so before proceeding with
-   > further steps. It's crucial to complete this manual step to ensure your CCIP transactions will work properly.
-   > Review the [CCT requirements](/ccip/v1/evm/concepts/cross-chain-token/tokens) to understand the requirements your
-   > token must fulfill.
-
-   For the other tokens in your network, the Token Manager also guides you through updating existing token pools to incorporate the tokens you're adding.
-
-   At each step, you are prompted to confirm the corresponding transactions in your wallet. When each step is complete for all the networks you selected, the Token Manager displays a message showing that your configuration was successful.
-
-When everything is successfully set up for your token, you can view your new Token Page from the Token Manager Dashboard. It displays information about your CCT, enables configuration changes, and allows expansion to additional networks.
-
-## Token Manager Dashboard
-
-After you connect your wallet, you can see the Token Manager Dashboard:
-
-![Token dashboard](/images/ccip/token-manager/settings/dashboard.png)
-
-- If you click **Add new token**, you enter the Token Manager Wizard which prompts you to deploy a new token or to add an existing token.
-- If the wallet you connected to the dashboard is a Token Admin address, the Token Manager automatically populates your tokens in the dashboard.
-- If you have saved partial progress in the Token Manager Wizard, your token displays in a draft state so you can return and finish deploying it later.
-
-After you have deployed a new token or added an existing one, each token has its own page:
-
-![Token page](/images/ccip/token-manager/settings/token-page.png)
-
-The token page shows both the configured and unconfigured networks.
-
-- When you select any of the listed unconfigured networks, you can use the Token Manager Wizard to expand your token to those networks, either by deploying a new token or by adding an existing token and deploying a token pool.
-- For configured networks, you can view details for each network-specific token, and you can expand a **Token Details** side panel with more information and admin actions. To expand the **Token Details** panel, click the *View* link next to the configured network.
-
-When expanded, the **Token Details** side panel provides more details about the inbound and outbound lanes for your token. If the connected wallet is a token admin or has permissions to update the token pool, the **Token Details** side panel also displays an **Actions** menu:
-
-![Token details actions menu](/images/ccip/token-manager/settings/token-details-actions-menu.png)
-
-If you have the appropriate permissions, you can edit your token's inbound and outbound rate limits, edit the router contract address, and propose a new token administrator.
-
-### Managing token settings
-
-1. Connect your wallet and select your token in the Token Manager home page. A detailed page for your token displays, showing both configured and unconfigured networks.
-2. To access the **Settings** page, select the gear icon next to your token's name:
-
-   ![Token settings icon](/images/ccip/token-manager/settings/1-gear-icon.png)
-
-### Verifying your token
-
-You can request token verification through the Token Manager; when verification is granted, it allows the token to be listed on the CCIP Directory and ensures information is consistent across other CCIP apps, like CCIP Explorer.
-
-> **CAUTION**
->
-> CCIP allows users to register and manage tokens in a permissionless manner. A 'Verified' status of a token indicates
-> only that the Token Creator has signed transactions evidencing their ownership. Users should conduct their own
-> research before engaging with any tokens.
-
-If your token is unverified, an **Unverified** badge displays underneath the token's name at the top of the page. Be sure that all information is correct before your submission, as it requires a manual review process. If you need to make any further changes after submitting your request, you must use the [CCIP Contact Form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
-
-You can send a request for verification from the **Settings** page:
-
-![Token settings page](/images/ccip/token-manager/settings/2-settings-page.png)
-
-1. The *Token Details* tab allows you to modify your token's name and ticker symbol with an off-chain transaction. You can also specify an avatar for your token. If you have made any changes in this tab, click **Save Changes**.
-2. The *Project Details* tab prompts you to fill in your project's name and URL, and a contact email address. This information is kept private. It's optional to fill out, but required if you're requesting token verification.
-3. The *Verification* tab has a **Verify my token** button that submits a verification request with the information you provided in the previous two tabs.
-
-When your verification request is granted, the Token Manager will display a **Verified** badge on the token page.
+1. In [Token Manager](https://tokenmanager.chain.link/), connect the token admin wallet and select `Authorize`. If the token admin is a Safe, one of the Safe's owners signs instead.
+2. Open your token and select the settings icon next to its name. Only the token admin sees it.
+3. On `Token details`, add a link to your token's avatar (SVG, JPG, or PNG), check the name and symbol, and select `Save changes`.
+4. On `Project details`, enter your project's name, URL, and a contact email, and select `Save changes`. This information isn't shown publicly.
+5. On `Verification`, select `Verify my token`, then `Continue`. The button appears only after you've added the avatar link and all three project details.
+
+Requests are reviewed manually, so check every detail before you submit. To change anything after you submit, use the [CCIP Contact Form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
 
 ---
 
@@ -35299,25 +35183,73 @@ Use the CCIP Explorer to gain insights into message processing times, monitor ne
 
 # CCIP Token Manager
 Source: https://docs.chain.link/ccip/v1/evm/tools-resources/token-manager
-Last Updated: 2025-05-19
+Last Updated: 2026-12-18
 
-The CCIP Token Manager is a web interface designed to simplify the deployment, configuration, and management of Cross-Chain Tokens for use with Chainlink CCIP.
+The CCIP Token Manager has two web apps for deploying, configuring, and managing Cross-Chain Tokens (CCTs) without writing code.
 
-It provides guided workflows for token developers, abstracting away much of the complexity involved in setting up tokens for cross-chain transfers.
+- **Token Manager Expert Mode** is where you deploy tokens and token pools and change their CCIP settings.
+- **Token Manager** is a dashboard for your existing tokens.
 
-**Access the Token Manager:**
+> **NOTE: Deployments have moved to Expert Mode**
+>
+> New token and token pool deployments are no longer available in Token Manager. Use Expert Mode to deploy on the latest
+> version of CCIP.
 
-- **Mainnet:** [https://tokenmanager.chain.link/](https://tokenmanager.chain.link/)
-- **Testnet:** [https://test.tokenmanager.chain.link/](https://test.tokenmanager.chain.link/)
+## Access the Token Manager
 
-## Key Features & Workflows
+Test your setup on testnet before you use mainnet.
 
-- **Deploy New Tokens**: Guides users through deploying a new token contract from scratch and configuring it for CCIP, primarily using the Burn & Mint mechanism.
-- **Enable Existing Tokens**: Assists in making already-deployed tokens cross-chain capable by deploying and configuring the necessary CCIP token pool contracts.
-- **Configuration Management**: Allows token administrators (once connected via wallet) to manage certain token pool settings, such as rate limits.
-- **Admin Role Management**: Facilitates the process of registering and accepting administrative roles for token pools.
-- **Token Verification**: Provides a process to request token verification for listing in the CCIP Directory.
-- **Dashboard View**: Offers a dashboard to view and manage tokens associated with the connected wallet.
+- [Expert Mode (Mainnet)](https://expert.tokenmanager.chain.link/): expert.tokenmanager.chain.link
+- [Expert Mode (Testnet)](https://test.expert.tokenmanager.chain.link/): test.expert.tokenmanager.chain.link
+- [Token Manager (Mainnet)](https://tokenmanager.chain.link/): tokenmanager.chain.link
+- [Token Manager (Testnet)](https://test.tokenmanager.chain.link/): test.tokenmanager.chain.link
+
+## Which app to use
+
+| Task                                                                  | App           |
+| --------------------------------------------------------------------- | ------------- |
+| Deploy a token or token pool                                          | Expert Mode   |
+| Register a token, set its token pool, and add or remove remote chains | Expert Mode   |
+| Change rate limits                                                    | Either app    |
+| Propose or accept a new token admin or pool owner                     | Either app    |
+| View a token's networks, supply, lanes, and rate limits               | Token Manager |
+| Edit your token's name, symbol, and avatar, and request verification  | Token Manager |
+
+## Expert Mode
+
+Pick a role and a network. For most roles, you also enter a token or token pool address, and Expert Mode lists the actions for that contract next to its current onchain settings.
+
+| Role             | What you can do                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deploy new       | Deploy a token or a CCIP 2.0 token pool                                                                                                                                            |
+| Token owner      | Grant or revoke mint and burn roles, and transfer token ownership                                                                                                                  |
+| Token admin      | Register a token, set its token pool, and transfer the token admin role                                                                                                            |
+| Pool owner       | Add or remove remote chains and transfer pool ownership. For `LockReleaseTokenPool` contracts on CCIP 1.5 and 1.6, also set the rebalancer, the address that can provide liquidity |
+| Rate limit admin | Set the rate limit admin and edit rate limits                                                                                                                                      |
+| Fee admin        | Set the fee admin, set token transfer fees, and withdraw fees on CCIP 2.0 token pools                                                                                              |
+
+Sign each action with your connected wallet. If a multisig owns the contract, copy the calldata or export a Safe Transaction Builder file instead. You can also simulate any action on Tenderly and share a link to the filled-in form.
+
+Token pools you deploy in Expert Mode are CCIP 2.0 pools. A CCIP 2.0 pool on one chain and a CCIP 1.5 or 1.6 pool on another can serve the two ends of the same lane, as described in [V1 Compatibility](/ccip/concepts/cross-chain-token/token-issuer-guide#v1-compatibility). For CCIP 2.0 settings such as advanced pool hooks and fees, see the [CCIP 2.0 version of this page](/ccip/evm/tools-resources/token-manager).
+
+## Token Manager
+
+Each token has a dashboard that lists its configured networks with the token and pool addresses, token admin, minted supply, and mechanism. Select **View** on a network to see its inbound and outbound lanes and their rate limits.
+
+Connect your wallet to see the tokens you administer under **My tokens**, or find any token by address on the [mainnet](https://tokenmanager.chain.link/search) or [testnet](https://test.tokenmanager.chain.link/search) search page.
+
+You can also accept a token admin or pool owner role proposed to you. As the token admin, you can edit the token's name, symbol, and avatar, and request verification for a mainnet token. Verified tokens get a **Verified** badge and appear in the [CCIP Directory](/ccip/directory/mainnet). Owners of CCIP 1.5 and 1.6 token pools can edit the pool's rate limits, router address, and allowlist (if it has one) from the **Actions** menu in **Token details**.
+
+## Limitations
+
+- Token Manager's rate limit, router, and allowlist edits don't work on CCIP 2.0 token pools, including those you deploy in Expert Mode. Make those changes in Expert Mode.
+
+## Learn more
+
+- [Using the Token Manager](/ccip/v1/evm/tutorials/token-manager): Manage and verify tokens whose pools run on CCIP 1.5 or 1.6.
+- [Cross-Chain Token Standard](/ccip/v1/concepts/cross-chain-token/overview): How tokens, token pools, and the Token Admin Registry work together.
+- [Cross-Chain Token (CCT) Tutorials](/ccip/v1/evm/tutorials/cross-chain-tokens): Deploy and configure your token with Remix, Hardhat, or Foundry instead of a UI.
+- [Transporter](https://www.transporter.io/): Import your token by its contract address and transfer it across chains.
 
 ---
 
@@ -35471,7 +35403,7 @@ To make a CCIP token tradable on Hyperliquid, follow these high-level steps:
    - This confirms the intent to link the tokens.
 
 6. **Connect the CCIP Token Pool**
-   - Deploy and configure a BurnAndMint Token Pool on HyperEVM using **CCIP Token Manager**.
+   - Deploy and configure a BurnAndMint Token Pool on HyperEVM using [Token Manager Expert Mode](/ccip/v1/evm/tools-resources/token-manager).
 
 ### Bridging Between HyperCore and HyperEVM
 
@@ -35665,11 +35597,6 @@ Source: https://docs.chain.link/ccip/v1/evm/tools-resources/network-specific/tem
 
 CCIP is compatible with Tempo (Moderato Testnet and Mainnet), enabling cross-chain token transfers to and from Tempo using the standard BurnMint mechanism. This guide provides comprehensive information for CCIP users who want to enable a token on Tempo.
 
-> **NOTE: Before You Start**
->
-> **Token Manager Expert Mode** access is required for this integration. Contact [CCIP
-> Support](https://chain.link/ccip-contact) to request access before proceeding.
-
 ## **How Tempo Works**
 
 Tempo is an app-chain that uses any natively issued stablecoin as a gas token through their feeAMM; Tempo does not have a chain native gas token. It introduces a custom token standard (TIP-20) designed for stablecoins and payment tokens, and has a significantly different gas cost structure compared to Ethereum mainnet.
@@ -35717,7 +35644,7 @@ Additional TIP-20 transfer restrictions:
 - Tokens cannot be sent to another TIP-20 token contract address (reverts).
 - All transfers enforce `TIP403_REGISTRY.isAuthorized(transferPolicyId, from)` and `isAuthorized(transferPolicyId, to)` — both must pass.
 
-**ERC-20 alternative:** ERC-20 tokens can also be deployed to Tempo and are supported via Token Manager Expert Mode. Contact CCIP Support for access.
+**ERC-20 alternative:** ERC-20 tokens can also be deployed to Tempo and are supported via Token Manager Expert Mode.
 
 ## **Prerequisites**
 
@@ -35725,7 +35652,7 @@ Before starting:
 
 - Access to [Tempo Moderato Testnet](https://explore.testnet.tempo.xyz)
 - A funded wallet with alphaUSD (see [Add Funds and Set EVM Gas](https://docs.tempo.xyz/guide/use-accounts/add-funds))
-- Token Manager Expert Mode access (request from [CCIP Support](https://chain.link/ccip-contact?v=General%20Technical%20Support))
+- [Token Manager Expert Mode (testnet)](https://test.expert.tokenmanager.chain.link/)
 - All Tempo Moderato Testnet CCIP addresses from the [CCIP Directory](https://docs.chain.link/ccip/directory/testnet/chain/tempo-testnet-moderato)
 
 ## **Integration Steps**
@@ -35831,7 +35758,7 @@ Now that the token pool is active on Tempo, connect it to your existing remote c
 
 In Token Manager Expert Mode:
 
-1. Go to **Token Pool → Chain Update → Apply Chain Updates**
+1. Go to **Pool Owner → Chain update**
 2. Set the network to **Tempo Moderato Testnet**
 3. Enter your **Tempo BurnMintTokenPool address**
 4. Under **Add a new network**, configure each remote chain:
@@ -35875,7 +35802,7 @@ Test transfers in both directions across all connected chains. Your Token Manage
 
 ## **Contact Us**
 
-To request Token Manager Expert Mode access, or if you have questions about your integration or need help validating your configuration, contact the Chainlink CCIP team:
+If you have questions about your integration or need help validating your configuration, contact the Chainlink CCIP team:
 
 - **CCIP Support:** [chain.link/ccip-contact](https://chain.link/ccip-contact?v=General%20Technical%20Support)
 
@@ -105718,7 +105645,7 @@ Changes are applied onchain, take effect immediately, and directly affect transf
 
 # Inspect Current Rate Limits
 Source: https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits
-Last Updated: 2025-06-09
+Last Updated: 2026-12-18
 
 > **NOTE: CCIP 2.0**
 >
@@ -105750,7 +105677,7 @@ To inspect rate limits, you first need the token pool contract address for the t
 
 You can find token pool addresses using:
 
-- the Token Manager
+- [Token Manager](/ccip/evm/tools-resources/token-manager): search for the token address and open its dashboard
 - `TokenAdminRegistry` lookups for your token
 - the CCIP Directory
 
@@ -107730,7 +107657,7 @@ To make a CCIP token tradable on Hyperliquid, follow these high-level steps:
    - This confirms the intent to link the tokens.
 
 6. **Connect the CCIP Token Pool**
-   - Deploy and configure a BurnAndMint Token Pool on HyperEVM using **CCIP Token Manager**.
+   - Deploy and configure a BurnAndMint Token Pool on HyperEVM using [Token Manager Expert Mode](/ccip/evm/tools-resources/token-manager).
 
 ### Bridging Between HyperCore and HyperEVM
 
@@ -107760,25 +107687,72 @@ This section provides guidance on how to integrate with networks that require sp
 
 # CCIP Token Manager
 Source: https://docs.chain.link/ccip/evm/tools-resources/token-manager
-Last Updated: 2025-05-19
+Last Updated: 2026-12-18
 
-The CCIP Token Manager is a web interface designed to simplify the deployment, configuration, and management of Cross-Chain Tokens for use with Chainlink CCIP.
+The CCIP Token Manager has two web apps for deploying, configuring, and managing Cross-Chain Tokens (CCTs) without writing code.
 
-It provides guided workflows for token developers, abstracting away much of the complexity involved in setting up tokens for cross-chain transfers.
+- **Token Manager Expert Mode** is where you deploy tokens and token pools and change their CCIP settings.
+- **Token Manager** is a dashboard for your existing tokens.
 
-**Access the Token Manager:**
+> **NOTE: Deployments have moved to Expert Mode**
+>
+> New token and token pool deployments are no longer available in Token Manager. Use Expert Mode to deploy on the latest
+> version of CCIP.
 
-- **Mainnet:** [https://tokenmanager.chain.link/](https://tokenmanager.chain.link/)
-- **Testnet:** [https://test.tokenmanager.chain.link/](https://test.tokenmanager.chain.link/)
+## Access the Token Manager
 
-## Key Features & Workflows
+Test your setup on testnet before you use mainnet.
 
-- **Deploy New Tokens**: Guides users through deploying a new token contract from scratch and configuring it for CCIP, primarily using the Burn & Mint mechanism.
-- **Enable Existing Tokens**: Assists in making already-deployed tokens cross-chain capable by deploying and configuring the necessary CCIP token pool contracts.
-- **Configuration Management**: Allows token administrators (once connected via wallet) to manage certain token pool settings, such as rate limits.
-- **Admin Role Management**: Facilitates the process of registering and accepting administrative roles for token pools.
-- **Token Verification**: Provides a process to request token verification for listing in the CCIP Directory.
-- **Dashboard View**: Offers a dashboard to view and manage tokens associated with the connected wallet.
+- [Expert Mode (Mainnet)](https://expert.tokenmanager.chain.link/): expert.tokenmanager.chain.link
+- [Expert Mode (Testnet)](https://test.expert.tokenmanager.chain.link/): test.expert.tokenmanager.chain.link
+- [Token Manager (Mainnet)](https://tokenmanager.chain.link/): tokenmanager.chain.link
+- [Token Manager (Testnet)](https://test.tokenmanager.chain.link/): test.tokenmanager.chain.link
+
+## Which app to use
+
+| Task                                                                  | App           |
+| --------------------------------------------------------------------- | ------------- |
+| Deploy a token, token pool, advanced pool hook, or lockbox            | Expert Mode   |
+| Register a token, set its token pool, and add or remove remote chains | Expert Mode   |
+| Change rate limits, fees, and other token pool settings               | Expert Mode   |
+| Propose or accept a new token admin or pool owner                     | Either app    |
+| View a token's networks, supply, lanes, and rate limits               | Token Manager |
+| Edit your token's name, symbol, and avatar, and request verification  | Token Manager |
+
+## Expert Mode
+
+Pick a role and a network. For most roles, you also enter a token or token pool address, and Expert Mode lists the actions for that contract next to its current onchain settings.
+
+| Role             | What you can do                                                                                                                                                                                                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deploy new       | Deploy a token, a token pool, an advanced pool hook, or a lockbox                                                                                                                                                                                                                               |
+| Token owner      | Grant or revoke mint and burn roles, and transfer token ownership                                                                                                                                                                                                                               |
+| Token admin      | Register a token, set its token pool, and transfer the token admin role                                                                                                                                                                                                                         |
+| Pool owner       | Add or remove remote chains, transfer pool ownership, attach an [advanced pool hook](/ccip/concepts/cross-chain-token/advanced-pool-hooks) for an allowlist, Cross-Chain Verifiers, or a policy engine, and enable [faster-than-finality (FTF)](/ccip/concepts/execution-latency/ftf) transfers |
+| Rate limit admin | Set the rate limit admin and edit standard and FTF rate limits                                                                                                                                                                                                                                  |
+| Fee admin        | Set the fee admin, set token transfer fees, and withdraw fees                                                                                                                                                                                                                                   |
+
+Sign each action with your connected wallet. If a multisig owns the contract, copy the calldata or export a Safe Transaction Builder file instead. Export to Safe can't deploy contracts, so deploy the token from a wallet with the multisig as owner. You can also simulate any action on Tenderly and share a link to the filled-in form.
+
+## Token Manager
+
+Each token has a dashboard that lists its configured networks with the token and pool addresses, token admin, minted supply, and mechanism. Select **View** on a network to see its inbound and outbound lanes and their rate limits.
+
+Connect your wallet to see the tokens you administer under **My tokens**, or find any token by address on the [mainnet](https://tokenmanager.chain.link/search) or [testnet](https://test.tokenmanager.chain.link/search) search page.
+
+You can also accept a token admin or pool owner role proposed to you. As the token admin, you can edit the token's name, symbol, and avatar, and request verification for a mainnet token. Verified tokens get a **Verified** badge and appear in the [CCIP Directory](/ccip/directory/mainnet).
+
+## Limitations
+
+- Token Manager's rate limit, router, and allowlist edits don't work on CCIP 2.0 token pools. Make those changes in Expert Mode.
+- Expert Mode can't add liquidity to a lockbox. To fund one, call [`deposit`](/ccip/evm/api-reference/v2.0.0/erc20-lockbox#deposit) on the lockbox from an authorized caller.
+
+## Learn more
+
+- [Using the Token Manager](/ccip/evm/tutorials/token-manager): Deploy a token in Expert Mode, then manage it from the Token Manager dashboard.
+- [Token Issuer Guide](/ccip/concepts/cross-chain-token/token-issuer-guide): The roles and steps that make a token cross-chain.
+- [Cross-Chain Token (CCT) Tutorials](/ccip/evm/tutorials/cross-chain-tokens): Deploy and configure your token with Hardhat or Foundry instead of a UI.
+- [Transporter](https://www.transporter.io/): Import your token by its contract address and transfer it across chains.
 
 ---
 
@@ -131683,220 +131657,216 @@ For users who prefer RemixIDE, these guides will assist you in setting up and te
 
 # Using the Token Manager
 Source: https://docs.chain.link/ccip/evm/tutorials/token-manager
-Last Updated: 2025-05-19
+Last Updated: 2026-12-18
 
 > **NOTE: Talk to a CCIP expert**
 >
-> If you require technical advice or wish to consult on your project's implementation, please contact a CCIP expert. Our
-> dedicated team is ready to support your projects and ensure their success. For expert guidance, visit the [Chainlink
-> CCIP Contact form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
+> For technical advice on your implementation, contact a CCIP expert through the [CCIP contact
+> form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
 
-The Token Manager allows token developers to deploy, configure, and manage Cross-Chain Tokens (CCTs) in a simplified web interface. The process involves deploying tokens and token pools, registering administrative roles, and configuring token pools to enable secure token transfers using CCIP.
+The CCIP Token Manager lets you deploy, configure, and manage Cross-Chain Tokens (CCTs) from your browser. It has two versions:
 
-The Token Manager guides you through two workflows:
+- **Token Manager Expert Mode** deploys tokens and token pools and changes their CCIP settings.
+- **Token Manager** shows your token's networks, lanes, and rate limits, and handles verification.
 
-- **Deploy a new token from scratch**: This is the more beginner-friendly workflow that guides you through the entire process step-by-step, starting by creating a token from scratch.
-- **Enable an existing token to go cross-chain**: This is a more advanced workflow for token developers who have already deployed their token and want to add cross-chain capabilities.
+In Expert Mode, each action is a separate form that runs on one network, so this tutorial gives you the order to run them in.
+For an overview of both apps, see [CCIP Token Manager](/ccip/evm/tools-resources/token-manager).
 
-If you prefer to manage your deployments and configurations programmatically, refer to the [Cross-Chain Tokens](/ccip/evm/tutorials/cross-chain-tokens) guides available for Hardhat and Foundry.
+To accomplish the same results programmatically, follow the [Cross-Chain Token (CCT) tutorials](/ccip/evm/tutorials/cross-chain-tokens).
 
-You can also use the [CCIP SDK](https://docs.chain.link/ccip/tools/sdk/) to interact with CCIP programmatically.
+## Before you begin
 
-After enabling your tokens, you can also use Transporter to perform transfers and import tokens with the contract address. Use [test.transporter.io](https://test.transporter.io) for testnet or [transporter.io](https://transporter.io) for mainnet.
+- Try everything on testnet first, with:
 
-## Limitations
+* [Expert Mode (Testnet)](https://test.expert.tokenmanager.chain.link/): test.expert.tokenmanager.chain.link
+* [Token Manager (Testnet)](https://test.tokenmanager.chain.link/): test.tokenmanager.chain.link
 
-Currently, the following advanced features are not yet supported in Token Manager:
-
-- **Token pool replacements and upgrades for existing tokens**. This capability will be added in a subsequent update.
-- **Deployment of token pools that use the [Lock and Unlock mechanism](/ccip/concepts/cross-chain-token/overview#token-handling-mechanisms)**. The Token Manager Wizard automatically configures all tokens with the Burn & Mint mechanism. (Refer to the [Burn & Mint token contract](https://github.com/smartcontractkit/chainlink/blob/contracts-ccip/v1.6.0-beta.0/contracts/src/v0.8/ccip/tokenAdminRegistry/TokenPoolFactory/FactoryBurnMintERC20.sol) and [Burn & Mint token pool contract](https://github.com/smartcontractkit/chainlink/blob/contracts-ccip/v1.6.0-beta.0/contracts/src/v0.8/ccip/pools/BurnMintTokenPool.sol) for the Burn & Mint mechanism.)
-- Deployment or enablement of custom token pools is not yet supported.
-
-## Getting started
-
-The Token Manager includes both testnet and mainnet functionality. It is highly recommended to test and perform any operations on testnet before mainnet.
-
-Before you can deploy a new token or add an existing token, you need to connect and authorize your wallet.
-
-1. Open the Token Manager using the appropriate link for your use case:
-   - For testnet, use [https://test.tokenmanager.chain.link](https://test.tokenmanager.chain.link).
-   - For mainnet, use [https://tokenmanager.chain.link/](https://tokenmanager.chain.link/)
-
-2. Connect your wallet using the **Connect wallet** button in the upper right corner. The following wallets are supported:
-   - Metamask (EOA)
-   - Coinbase wallet (EOA)
-   - WalletConnect (EOA & Safe)
-   - Rabby wallet (EOA & Safe)
-
-3. After your wallet is connected, authorize the use of your wallet by clicking **Authorize** and complete the subsequent authorization flow for your wallet type. If you are connecting a Safe wallet, authorization is key to enabling permissioned actions on a per user basis; such as initiating transactions, updating off-chain data, and inviting collaborators.
+- Connect a browser wallet, such as MetaMask, or use WalletConnect.
+- Get testnet ETH for gas on Ethereum Sepolia and Arbitrum Sepolia from the [Chainlink faucet](https://faucets.chain.link/).
+- Decide which address holds each role on each network. In this tutorial, we made it so that one wallet holds all three:
+  - **Token owner**: controls the token contract and grants mint and burn roles.
+  - **Token admin**: registers the token for CCIP and sets its token pool.
+  - **Pool owner**: configures the token pool.
 
 ## Deploy a new token
 
-> **CAUTION: Token status**
+This example deploys a token with a burn and mint token pool on Ethereum Sepolia and Arbitrum Sepolia. Before each step, select the network in Expert Mode's Network menu.
+
+Run steps `1` to `5` on Ethereum Sepolia.
+
+1. **Deploy the token**
+
+   - Go to `Deploy new` and select the correct network. Enter a name, a symbol, and decimals, such as `18`.
+   - Leave `Use owner as CCIP admin` & `Use owner as burn/mint role admin` toggles on to follow this tutorial, or tweak them as required. Set `Owner address` to your wallet address.
+   - Also turn on `Enable pre-mint` and mint some tokens to your wallet, so you can test a transfer later. After the transaction confirms, select `View token` and copy the token address from the block explorer.
+   - Expert Mode deploys a `CrossChainToken` contract, which starts with no minters or burners. Step 5 gives those roles to the pool.
+     > **NOTE: Enter amounts in whole tokens**
+     >
+     > Enter `Supply cap` and `Pre-mint amount` in whole tokens. For an 18-decimal token, enter `1` for one token, not
+     > `1000000000000000000`.
+
+   ![Deploy token form in Expert Mode](/images/ccip/token-manager/tkex-1.png)
+
+2. **Deploy the token pool**
+
+   - Go to the `Deploy token pool` tab, and select `BurnMintTokenPool` as the token pool type.
+   - Enter the token address of your newly deployed token. Submit, and wait for the transaction to succeed before closing the dialogue box.
+   - Then copy the pool address from `View token pool`. Your wallet owns the new pool.
+
+   ![Deploy token pool in Expert Mode](/images/ccip/token-manager/tkex-2.png)
+
+3. **Register the token**
+
+   - Navigate back to the Expert Mode home page and select `Token admin`.
+   - Choose the network, and enter the token address. The `Register token` form opens.
+   - Select `Register using owner() function` and click on the `Register token` button. Then submit a transaction and wait for the confirmation.
+   - Your wallet is now the proposed token admin.
+
+   ![Register token in Expert Mode](/images/ccip/token-manager/tkex-3.png)
+
+4. **Accept the admin role**
+
+   - On the same page, open the `Accept admin` tab. The token panel lists your wallet as `Proposed admin`, and `Token admin` is still `None`.
+   - Click on the `Accept admin` button. Then submit a transaction and wait for the confirmation. Your wallet is now the token admin.
+
+   ![Accept admin in Expert Mode](/images/ccip/token-manager/tkex-4.png)
+
+5. **Grant mint and burn roles to the pool**
+
+   - Navigate back to the Expert Mode home page and select `Token owner`.
+   - Enter the token address, and open `Grant burn/mint`.
+   - Enter the pool address in `Role Address` select `Grant Mint and Burn Roles`, and submit. Without these roles, transfers revert.
+
+   ![Grant mint and burn roles in Expert Mode](/images/ccip/token-manager/tkex-5.png)
+
+> You now have a token and token pool deployed on Ethereum Sepolia. Repeat steps `1` to `5` on Arbitrum Sepolia to have a token and token pool on that network as well.
+
+When both networks have a token and a pool, connect them:
+
+6. **Add the other network to each pool**
+
+   - On Ethereum Sepolia, go to `Pool Owner`, select the network, enter the pool address, and open `Chain update`.
+   - Under `Add a new network`, select Arbitrum Sepolia, enter its token address and pool address, and submit.
+   - Then do the same on Arbitrum Sepolia with the Ethereum Sepolia addresses.
+
+   ![Add a new network as pool owner in Expert Mode](/images/ccip/token-manager/tkex-6.png)
+
+> New networks start with rate limits off, and [rate limits](/ccip/concepts/cross-chain-token/overview#token-pool-rate-limits) are **HIGHLY RECOMMENDED**. Set them here or later with `Edit rate limits`.
+
+7. **Set the pool**
+
+   - On each network, go to `Token Admin`, select the network, enter the token address, and open `Set pool`.
+   - Enter the pool address you deployed on this same network in step 2, and submit.
+   - This links the token to its pool in that network's Token Admin Registry. The pools on the two networks were already linked to each other in step 6.
+
+   ![Set pool in Token Admin](/images/ccip/token-manager/tkex-7.png)
+
+8. **Test a transfer.** In [Transporter (testnet)](https://test.transporter.io/), import your token by its Ethereum Sepolia address and send some of your pre-minted tokens to Arbitrum Sepolia. Track the transfer in the [CCIP Explorer](https://ccip.chain.link/).
+
+Next, [view your token in Token Manager](#view-your-token-in-token-manager).
+
+## Add an existing token
+
+Use this path if your token is already deployed. First, check your token:
+
+- It meets the [token requirements](/ccip/concepts/cross-chain-token/token-issuer-guide#step-2-check-token-compatibility): your wallet can register it through its `owner()`, `getCCIPAdmin()`, or `DEFAULT_ADMIN_ROLE`, and for burn and mint, it has a `mint` function and a burn function.
+- `Grant burn/mint` works with Chainlink's `CrossChainToken`, `BurnMintERC677`, and `FactoryBurnMintERC20` contracts. For other tokens, grant the pool mint and burn roles with your token's own functions.
+
+Then:
+
+1. **Register the token**
+   - On each network where your token is deployed, go to `Token Admin` and enter the token address.
+   - Submit `Register token` with the method that matches your token, then submit `Accept admin`.
+
+2. **Deploy a token pool on the same networks**
+   - **Burn and mint:** in `Deploy` → `Deploy token pool`, select the pool type that matches your token's burn function, then grant the pool mint and burn roles.
+     - `burn(amount)`: `BurnMintTokenPool`
+     - `burnFrom(account, amount)`: `BurnFromMintTokenPool`
+     - `burn(account, amount)`: `BurnWithFromMintTokenPool`
+   - **Lock and release:**
+
+     1. Deploy a lockbox for your token with `Deploy` → `Deploy lockbox`. The lockbox holds the locked tokens.
+     2. Go to `Deploy` → `Deploy token pool`, select `LockReleaseTokenPool`, and enter the token address and the lockbox address.
+     3. Go to `Pool Owner`, enter the pool address, and open `Lockbox callers`. Add the pool's address and submit.
+
+     Expert Mode can't add liquidity to a lockbox. If yours needs more tokens to release incoming transfers, add your wallet under `Lockbox callers` and call [`deposit`](/ccip/evm/api-reference/v2.0.0/erc20-lockbox#deposit) on the lockbox.
+
+3. **Deploy on the remaining networks**
+   - On each network where your token isn't deployed yet, run steps 1 to 5 of [Deploy a new token](#deploy-a-new-token). There, your token uses a burn and mint pool.
+
+4. **Connect and set the pools**
+   - On every network, run `Chain update` and `Set pool`, as in steps 6 and 7 of [Deploy a new token](#deploy-a-new-token).
+
+## Add a network
+
+To add a network to a token that is already live:
+
+1. On the new network, deploy the token and its pool with steps 1 to 5 of [Deploy a new token](#deploy-a-new-token). If your token is already deployed there, follow [Add an existing token](#add-an-existing-token) instead.
+2. On the new network, run `Chain update` and add every network your token already uses.
+3. On the new network, run `Set pool`.
+4. On each existing network, run `Chain update` on its pool and add the new network.
+
+Update the existing pools last, so no one can send tokens to the new network before its pool is ready.
+
+## Change settings
+
+- **Rate limits:** set the standard and faster-than-finality (FTF) rate limits for each lane with `Rate Limit Admin` → `Edit rate limits`. The lane must already be added with `Chain update`.
+- **Rate limit admin:** the pool owner sets it with `Rate Limit Admin` → `Set rate limit admin`.
+- **Roles:**
+  - Propose a new address with `Token Admin` → `Propose admin`, `Pool Owner` → `Propose owner`, or `Token Owner` → `Propose owner`.
+  - The new address accepts with `Accept admin` or `Accept owner` in the same section.
+  - A new token admin or pool owner can also accept in [Token Manager](#view-your-token-in-token-manager).
+- **Networks:** remove a network with `Pool Owner` → `Chain update` → `Remove a network`.
+
+### CCIP 2.0 settings
+
+| Setting                                                                                                     | Expert Mode path                                                                                            |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Advanced pool hook](/ccip/concepts/cross-chain-token/advanced-pool-hooks)                                  | `Deploy` → `Deploy hook`, then `Pool Owner` → `Attach pool hook`. To replace a hook, use `Update pool hook` |
+| [Sender allowlist](/ccip/concepts/cross-chain-token/advanced-pool-hooks#restrict-senders-with-an-allowlist) | `Enable allow list` when you deploy the hook. Change the list with `Pool Owner` → `Edit allowlist`          |
+| [Cross-Chain Verifiers](/ccip/concepts/ccvs/overview)                                                       | `Pool Owner` → `Set Verifiers`                                                                              |
+| [Threshold amount](/ccip/concepts/cross-chain-token/advanced-pool-hooks#require-additional-ccvs)            | `Pool Owner` → `Set Threshold Amount`                                                                       |
+| [Policy engine](/ccip/concepts/cross-chain-token/advanced-pool-hooks#enforce-ace-policies)                  | `Pool Owner` → `Policy engine`                                                                              |
+| [Faster-than-finality (FTF) transfers](/ccip/concepts/execution-latency/ftf-token-issuers)                  | `Pool Owner` → `Enable FTF`, then FTF limits in `Rate Limit Admin` → `Edit rate limits`                     |
+| [Token transfer fees](/ccip/concepts/fees-and-billing#token-pool-fee)                                       | `Fee Admin` → `Set fee`. Collect fees with `Withdraw fee`, and change the fee admin with `Set fee admin`    |
+
+`Pool Owner` shows the hook settings only after you attach a hook.
+
+> **CAUTION: Turn on the allowlist when you deploy the hook**
+>
+> A hook enforces an allowlist only if you deploy it with at least one address under `Enable allow list`. You can't turn
+> the allowlist on later. To add one, deploy a new hook and attach it with `Update pool hook`.
+
+## View your token in Token Manager
+
+1. Open [Token Manager (testnet)](https://test.tokenmanager.chain.link/) and connect the token admin wallet. Your token appears under `My tokens`. To open any other token, search for its address on the [search page](https://test.tokenmanager.chain.link/search).
+2. Open the token. Its dashboard lists each network the token is configured on, with the token and pool addresses, token admin, minted supply, and mechanism.
+3. Select `View` on a network to open `Token details`, which shows the inbound and outbound lanes and their rate limits.
+
+To accept a token admin or pool owner role proposed to you:
+
+- Select `Authorize` and sign the message with your wallet.
+- Select the bell icon and accept the role.
+
+The `Actions` menu in `Token details` can't edit CCIP 2.0 token pools. Make those changes in Expert Mode.
+
+## Verifying your token
+
+Verified tokens get a `Verified` badge in Token Manager and appear in the [CCIP Directory](/ccip/directory/mainnet). You can request verification once per token, for mainnet tokens only.
+
+> **CAUTION**
 >
 > CCIP allows users to register and manage tokens in a permissionless manner. A "Verified" status of a token indicates
 > only that the Token Creator has signed transactions evidencing their ownership. Users should conduct their own
 > research before engaging with any tokens.
 
-1. Once wallet connection and authorization is complete, click **Add new token** under the **My tokens** section of the Token Manager Dashboard.
-
-2. In the Token Manager Wizard, select **Deploy a new token** and click **Continue** in the lower right corner.
-
-![Select deploy a new token](/images/ccip/token-manager/new/start-0.png)
-
-1. On the **Details** page, enter the details for the first network you're configuring for your token deployment:
-
-   - Select the network in the **Network** dropdown field.
-   - Fill in the **Name** and **Symbol** fields to give your token its name and ticker symbol. For example, "Your Token" and "YOURS" respectively.
-   - Click **Continue**.
-
-   ![Naming your new token](/images/ccip/token-manager/new/details-1.png)
-
-2. On the **Settings** page, configure your token's supply:
-
-   - Setting a supply cap is optional — toggle the button to enable it and specify an amount. The supply cap sets a maximum limit for the total number of tokens that can ever be minted for the token you're creating.
-   - Specify an amount of tokens to mint during this initial deployment step.
-   - Click **Continue**.
-
-   ![Setting token supply cap and amount to mint](/images/ccip/token-manager/new/settings-2.png)
-
-3. On the **Networks** page, select the additional blockchain network(s) where you'd like to deploy your new token and click **Continue**.
-
-   ![Selecting blockchain networks](/images/ccip/token-manager/new/networks-3.png)
-
-4. On the **Owners** page, confirm the accounts that will be taking actions on each network. Click **Continue**.
-
-   ![Confirming network accounts](/images/ccip/token-manager/new/owners-4.png)
-
-   The default account is the currently connected wallet. However, you can have different accounts for each network depending on who you want to be the owner.
-
-5. On the **Summary** page, you can review your upcoming deployments and transactions. Each network you've selected appears along with an expandable list of the transactions the Token Manager will guide you through to deploy your token for each network:
-
-   ![Summary of upcoming deployments](/images/ccip/token-manager/new/summary-5.png)
-
-   Make sure that your wallet contains gas tokens for each network where you're deploying your token, in order to pay for the deployment transactions.
-
-   If you selected more than two networks during the previous step, the *Remove* links are active, allowing you to remove a network before proceeding. If you only have two networks selected, the *Remove* links are intentionally not active. If you need to add more networks, navigate back to the **Networks** page.
-
-6. The **Deploy** page displays the steps that you need to complete for each network:
-
-   - Deploy token and pool
-   - Accept admin role
-   - Accept token ownership
-   - Accept pool ownership
-
-   ![Deployment steps](/images/ccip/token-manager/new/deployment-6.png)
-
-   After the **Deploy token and pool** step is completed, you can initiate the other steps all at the same time by clicking **Accept** under each step. While these steps run concurrently, each step separately prompts you to confirm the corresponding transactions in your wallet.
-
-   Once all of the steps for one network have been initiated, you can switch to the other network and repeat the same process. You do not have to wait for the first network deploy process to be complete before initiating the second network deploy process.
-
-   When the deploy process is complete for all the networks you selected, the Token Manager marks them all as **Done**:
-
-   ![Steps complete for all networks](/images/ccip/token-manager/new/done-7.png)
-
-   Click **Continue**. The Token Manager displays a message showing that your configuration was successful:
-
-   ![Success message](/images/ccip/token-manager/new/7-success-message.png)
-
-When everything is successfully set up for your token, you can view your new Token Page from the Token Manager Dashboard. It displays information about your CCT, enables configuration changes, and allows expansion to additional networks where you can deploy the token.
-
-## Add an existing token
-
-If you have existing token(s) that you've already deployed, you can use the Token Manager to create and configure a token pool for the token, and optionally deploy your token on additional networks. Note that tokens deployed to additional networks are automatically configured to use the Burn and Mint mechanism.
-
-1. On the **Details** page, enter the details for your token on each network where it has already been deployed. As you add each token contract address, the Token Manager displays validation checks for the token and the required admin registration functions in the contract.
-
-   Use the *+ Add New Address* link to add additional token deployments. When you've added all the token deployments that you want to add at this time, select the checkbox to confirm *These are all of the tokens I currently want to enable on CCIP*.
-
-2. On the **Pools** page, you're prompted to select the token pool mechanism that's used to transfer value between networks — *Burn / Mint* or *Lock / Release*. Depending on your token contract, you may have more than one option for *Burn / Mint*:
-
-   ![Selecting token pool types](/images/ccip/token-manager/existing/2-token-pool-type.png)
-
-   Before selecting a token pool type, be sure to review [CCIP token handling mechanisms](/ccip/concepts/cross-chain-token/overview#token-handling-mechanisms).
-
-3. On the **Networks** page, select the additional blockchain networks where you'd like to deploy your new token. For additional networks, Token Manager Wizard workflow automatically configures all tokens with the Burn & Mint mechanism. (Refer to the [token contract](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v1.4.0/contracts/src/v0.8/shared/token/ERC20/BurnMintERC20.sol) and [token pool contract](https://github.com/smartcontractkit/chainlink-ccip/tree/contracts-ccip-v1.6.1/chains/evm/contracts/pools/BurnMintTokenPool.sol) for the Burn & Mint mechanism.)
-
-4. On the **Summary** page, each network you've selected appears along with an expandable list of the transactions the Token Manager will guide you through to deploy your token for each network.
-
-   If you selected more than two networks during the previous step, the *Remove* links are active, allowing you to remove a network before proceeding. If you only have two networks selected, the *Remove* links are intentionally not active. If you need to add more networks, navigate back to the **Networks** page.
-
-5. The **Deploy** page displays the steps that you need to complete.
-
-   For the tokens you're adding, the Token Manager guides you through each of these steps per network:
-
-   - Deploy token pool for existing token
-   - Grant Burn / Mint privileges (**manual step**)
-   - Register admin
-   - Accept admin role of your token pool
-   - Set the token pool address
-   - Accept ownership of the new token pool
-
-   > **CAUTION: Manually granting Burn/Mint privileges**
-   >
-   > Unlike the other steps where you're simply prompted to confirm transactions in your wallet, the Token Manager
-   > prompts you to grant Burn/Mint privileges manually, and then confirm that you've done so before proceeding with
-   > further steps. It's crucial to complete this manual step to ensure your CCIP transactions will work properly.
-
-   For the other tokens in your network, the Token Manager also guides you through updating existing token pools to incorporate the tokens you're adding.
-
-   At each step, you are prompted to confirm the corresponding transactions in your wallet. When each step is complete for all the networks you selected, the Token Manager displays a message showing that your configuration was successful.
-
-When everything is successfully set up for your token, you can view your new Token Page from the Token Manager Dashboard. It displays information about your CCT, enables configuration changes, and allows expansion to additional networks.
-
-## Token Manager Dashboard
-
-After you connect your wallet, you can see the Token Manager Dashboard:
-
-![Token dashboard](/images/ccip/token-manager/settings/dashboard.png)
-
-- If you click **Add new token**, you enter the Token Manager Wizard which prompts you to deploy a new token or to add an existing token.
-- If the wallet you connected to the dashboard is a Token Admin address, the Token Manager automatically populates your tokens in the dashboard.
-- If you have saved partial progress in the Token Manager Wizard, your token displays in a draft state so you can return and finish deploying it later.
-
-After you have deployed a new token or added an existing one, each token has its own page:
-
-![Token page](/images/ccip/token-manager/settings/token-page.png)
-
-The token page shows both the configured and unconfigured networks.
-
-- When you select any of the listed unconfigured networks, you can use the Token Manager Wizard to expand your token to those networks, either by deploying a new token or by adding an existing token and deploying a token pool.
-- For configured networks, you can view details for each network-specific token, and you can expand a **Token Details** side panel with more information and admin actions. To expand the **Token Details** panel, click the *View* link next to the configured network.
-
-When expanded, the **Token Details** side panel provides more details about the inbound and outbound lanes for your token. If the connected wallet is a token admin or has permissions to update the token pool, the **Token Details** side panel also displays an **Actions** menu:
-
-![Token details actions menu](/images/ccip/token-manager/settings/token-details-actions-menu.png)
-
-If you have the appropriate permissions, you can edit your token's inbound and outbound rate limits, edit the router contract address, and propose a new token administrator.
-
-### Managing token settings
-
-1. Connect your wallet and select your token in the Token Manager home page. A detailed page for your token displays, showing both configured and unconfigured networks.
-2. To access the **Settings** page, select the gear icon next to your token's name:
-
-   ![Token settings icon](/images/ccip/token-manager/settings/1-gear-icon.png)
-
-### Verifying your token
-
-You can request token verification through the Token Manager; when verification is granted, it allows the token to be listed on the CCIP Directory and ensures information is consistent across other CCIP apps, like CCIP Explorer.
-
-> **CAUTION**
->
-> CCIP allows users to register and manage tokens in a permissionless manner. A 'Verified' status of a token indicates
-> only that the Token Creator has signed transactions evidencing their ownership. Users should conduct their own
-> research before engaging with any tokens.
-
-If your token is unverified, an **Unverified** badge displays underneath the token's name at the top of the page. Be sure that all information is correct before your submission, as it requires a manual review process. If you need to make any further changes after submitting your request, you must use the [CCIP Contact Form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
-
-You can send a request for verification from the **Settings** page:
-
-![Token settings page](/images/ccip/token-manager/settings/2-settings-page.png)
-
-1. The *Token Details* tab allows you to modify your token's name and ticker symbol with an off-chain transaction. You can also specify an avatar for your token. If you have made any changes in this tab, click **Save Changes**.
-2. The *Project Details* tab prompts you to fill in your project's name and URL, and a contact email address. This information is kept private. It's optional to fill out, but required if you're requesting token verification.
-3. The *Verification* tab has a **Verify my token** button that submits a verification request with the information you provided in the previous two tabs.
-
-When your verification request is granted, the Token Manager will display a **Verified** badge on the token page.
+1. In [Token Manager](https://tokenmanager.chain.link/), connect the token admin wallet and select `Authorize`. If the token admin is a Safe, one of the Safe's owners signs instead.
+2. Open your token and select the settings icon next to its name. Only the token admin sees it.
+3. On `Token details`, add a link to your token's avatar (SVG, JPG, or PNG), check the name and symbol, and select `Save changes`.
+4. On `Project details`, enter your project's name, URL, and a contact email, and select `Save changes`. This information isn't shown publicly.
+5. On `Verification`, select `Verify my token`, then `Continue`. The button appears only after you've added the avatar link and all three project details.
+
+Requests are reviewed manually, so check every detail before you submit. To change anything after you submit, use the [CCIP Contact Form](https://chain.link/ccip-contact?v=Token%20Manager%20support).
 
 ---
 

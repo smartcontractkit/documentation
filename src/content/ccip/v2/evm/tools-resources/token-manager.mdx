@@ -3,28 +3,95 @@ section: ccip
 date: Last Modified
 title: "CCIP Token Manager"
 metadata:
-  description: "Discover the CCIP Token Manager, a web interface to simplify deploying, configuring, and managing Cross-Chain Tokens (CCTs) for Chainlink CCIP."
-  excerpt: "CCIP Token Manager, Cross-Chain Tokens, CCT deployment, Token configuration, Burn and Mint, Token pools, Rate limits, Admin roles, Token verification, CCIP Directory"
+  description: "Deploy and configure Cross-Chain Tokens (CCTs) in Token Manager Expert Mode, then view and verify them in Token Manager."
+  excerpt: "CCIP Token Manager, Token Manager Expert Mode, Cross-Chain Tokens, CCT deployment, Token configuration, Token pools, Rate limits, Admin roles, Token verification, CCIP Directory"
   datePublished: "2025-05-19"
-  lastModified: "2025-05-19"
+  lastModified: "2026-12-18"
 ---
 
-import { Aside } from "@components"
+import { Aside, DocCard, DocCards } from "@components"
 
-The CCIP Token Manager is a web interface designed to simplify the deployment, configuration, and management of Cross-Chain Tokens for use with Chainlink CCIP.
+The CCIP Token Manager has two web apps for deploying, configuring, and managing Cross-Chain Tokens (CCTs) without writing code.
 
-It provides guided workflows for token developers, abstracting away much of the complexity involved in setting up tokens for cross-chain transfers.
+- **Token Manager Expert Mode** is where you deploy tokens and token pools and change their CCIP settings.
+- **Token Manager** is a dashboard for your existing tokens.
 
-**Access the Token Manager:**
+<Aside type="note" title="Deployments have moved to Expert Mode">
+  New token and token pool deployments are no longer available in Token Manager. Use Expert Mode to deploy on the latest
+  version of CCIP.
+</Aside>
 
-- **Mainnet:** [https://tokenmanager.chain.link/](https://tokenmanager.chain.link/)
-- **Testnet:** [https://test.tokenmanager.chain.link/](https://test.tokenmanager.chain.link/)
+## Access the Token Manager
 
-## Key Features & Workflows
+Test your setup on testnet before you use mainnet.
 
-- **Deploy New Tokens**: Guides users through deploying a new token contract from scratch and configuring it for CCIP, primarily using the Burn & Mint mechanism.
-- **Enable Existing Tokens**: Assists in making already-deployed tokens cross-chain capable by deploying and configuring the necessary CCIP token pool contracts.
-- **Configuration Management**: Allows token administrators (once connected via wallet) to manage certain token pool settings, such as rate limits.
-- **Admin Role Management**: Facilitates the process of registering and accepting administrative roles for token pools.
-- **Token Verification**: Provides a process to request token verification for listing in the CCIP Directory.
-- **Dashboard View**: Offers a dashboard to view and manage tokens associated with the connected wallet.
+<DocCards>
+  <DocCard title="Expert Mode (Mainnet)" href="https://expert.tokenmanager.chain.link/">
+    expert.tokenmanager.chain.link
+  </DocCard>
+  <DocCard title="Expert Mode (Testnet)" href="https://test.expert.tokenmanager.chain.link/">
+    test.expert.tokenmanager.chain.link
+  </DocCard>
+  <DocCard title="Token Manager (Mainnet)" href="https://tokenmanager.chain.link/">
+    tokenmanager.chain.link
+  </DocCard>
+  <DocCard title="Token Manager (Testnet)" href="https://test.tokenmanager.chain.link/">
+    test.tokenmanager.chain.link
+  </DocCard>
+</DocCards>
+
+## Which app to use
+
+| Task                                                                  | App           |
+| --------------------------------------------------------------------- | ------------- |
+| Deploy a token, token pool, advanced pool hook, or lockbox            | Expert Mode   |
+| Register a token, set its token pool, and add or remove remote chains | Expert Mode   |
+| Change rate limits, fees, and other token pool settings               | Expert Mode   |
+| Propose or accept a new token admin or pool owner                     | Either app    |
+| View a token's networks, supply, lanes, and rate limits               | Token Manager |
+| Edit your token's name, symbol, and avatar, and request verification  | Token Manager |
+
+## Expert Mode
+
+Pick a role and a network. For most roles, you also enter a token or token pool address, and Expert Mode lists the actions for that contract next to its current onchain settings.
+
+| Role                       | What you can do                                                                                                                                                                                                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deploy&nbsp;new            | Deploy a token, a token pool, an advanced pool hook, or a lockbox                                                                                                                                                                                                                               |
+| Token&nbsp;owner           | Grant or revoke mint and burn roles, and transfer token ownership                                                                                                                                                                                                                               |
+| Token&nbsp;admin           | Register a token, set its token pool, and transfer the token admin role                                                                                                                                                                                                                         |
+| Pool&nbsp;owner            | Add or remove remote chains, transfer pool ownership, attach an [advanced pool hook](/ccip/concepts/cross-chain-token/advanced-pool-hooks) for an allowlist, Cross-Chain Verifiers, or a policy engine, and enable [faster-than-finality (FTF)](/ccip/concepts/execution-latency/ftf) transfers |
+| Rate&nbsp;limit&nbsp;admin | Set the rate limit admin and edit standard and FTF rate limits                                                                                                                                                                                                                                  |
+| Fee&nbsp;admin             | Set the fee admin, set token transfer fees, and withdraw fees                                                                                                                                                                                                                                   |
+
+Sign each action with your connected wallet. If a multisig owns the contract, copy the calldata or export a Safe Transaction Builder file instead. Export to Safe can't deploy contracts, so deploy the token from a wallet with the multisig as owner. You can also simulate any action on Tenderly and share a link to the filled-in form.
+
+## Token Manager
+
+Each token has a dashboard that lists its configured networks with the token and pool addresses, token admin, minted supply, and mechanism. Select **View** on a network to see its inbound and outbound lanes and their rate limits.
+
+Connect your wallet to see the tokens you administer under **My tokens**, or find any token by address on the [mainnet](https://tokenmanager.chain.link/search) or [testnet](https://test.tokenmanager.chain.link/search) search page.
+
+You can also accept a token admin or pool owner role proposed to you. As the token admin, you can edit the token's name, symbol, and avatar, and request verification for a mainnet token. Verified tokens get a **Verified** badge and appear in the [CCIP Directory](/ccip/directory/mainnet).
+
+## Limitations
+
+- Token Manager's rate limit, router, and allowlist edits don't work on CCIP 2.0 token pools. Make those changes in Expert Mode.
+- Expert Mode can't add liquidity to a lockbox. To fund one, call [`deposit`](/ccip/evm/api-reference/v2.0.0/erc20-lockbox#deposit) on the lockbox from an authorized caller.
+
+## Learn more
+
+<DocCards>
+  <DocCard title="Using the Token Manager" href="/ccip/evm/tutorials/token-manager">
+    Deploy a token in Expert Mode, then manage it from the Token Manager dashboard.
+  </DocCard>
+  <DocCard title="Token Issuer Guide" href="/ccip/concepts/cross-chain-token/token-issuer-guide">
+    The roles and steps that make a token cross-chain.
+  </DocCard>
+  <DocCard title="Cross-Chain Token (CCT) Tutorials" href="/ccip/evm/tutorials/cross-chain-tokens">
+    Deploy and configure your token with Hardhat or Foundry instead of a UI.
+  </DocCard>
+  <DocCard title="Transporter" href="https://www.transporter.io/">
+    Import your token by its contract address and transfer it across chains.
+  </DocCard>
+</DocCards>
