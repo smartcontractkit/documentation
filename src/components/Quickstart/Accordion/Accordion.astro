@@ -19,7 +19,7 @@ const wrapperClass = `header-wrapper-${depth}`
       style={number === 1 || !number ? { borderTop: "1px solid var(--border)" } : {}}
     >
       <summary id={id} data-id={`${number}-${id}`}>
-        <span class="before">{number}</span>
+        <span class="before" data-number={number}></span>
         <slot name="title">{title}</slot>
       </summary>
       <div class="accordionContent" {...contentReference && { id: contentReference }}>
@@ -49,6 +49,11 @@ const wrapperClass = `header-wrapper-${depth}`
   .header-wrapper-3,
   .header-wrapper-4 {
     scroll-margin-top: calc(var(--theme-navbar-height) + var(--space-16x));
+  }
+
+  /* The step number comes from CSS so the title text reads the same as its markdown heading. */
+  span.before::before {
+    content: attr(data-number);
   }
 
   span.before {

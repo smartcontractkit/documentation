@@ -70,9 +70,9 @@ describe.each([undefined, "txt"] as const)("component evidence in %s output", (o
   })
 
   test.each([
-    ["CopyText", '<CopyText text="Important text" />'],
+    ["UnprojectedWidget", "<UnprojectedWidget client:load />"],
     ["img", '<img src="/images/important.png" alt="Important diagram" />'],
-    ["em", "Before <em>important words</em> after."],
+    ["u", "Before <u>important words</u> after."],
   ])("reports %s from actual removals, including prop-only content", async (name, source) => {
     const { findings } = await check(source, output)
     expect(findings).toContainEqual(expect.objectContaining({ status: "unsupported", component: name }))

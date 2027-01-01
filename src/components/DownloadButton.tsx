@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+// The markdown variant is in STATIC_COMPONENT_MARKDOWN (src/lib/markdown/componentHandlers.ts). Keep the two in sync.
 
 import { VERSIONS } from "@config/versions/index.ts"
 
