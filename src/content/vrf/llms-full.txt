@@ -117,7 +117,7 @@ The contract has the following functions:
 - `fulfillRandomWords`: The function that the Oracle uses to send the result back
 - `house`: To see the assigned house of an address
 
-**Note**: to jump straight to the entire implementation, you can [open the VRFD20.sol contract](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/VRFD20.sol) in Remix.
+You can [open the complete VRFD20.sol contract](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/VRFD20.sol) in Remix. The hosted sample pins `@chainlink/contracts` 1.5.0 and uses `vrf/dev/`. The inline snippets below use the 2.0.0 layout.
 
 ### Create and fund a subscription
 
@@ -128,17 +128,22 @@ Your subscription has two balances - one for LINK and one for the native token y
 
 ### Importing contracts
 
-Chainlink maintains a [library of contracts](https://github.com/smartcontractkit/chainlink/tree/contracts-v1.3.0/contracts) that make consuming data from oracles easier. For Chainlink VRF, you will use:
+Chainlink maintains a [library of contracts](https://github.com/smartcontractkit/chainlink-evm/tree/contracts-v2.0.0/contracts) that make consuming data from oracles easier. For Chainlink VRF, you will use:
 
-- [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol) that must be imported and extended from the contract that you create.
-- [`VRFV2PlusClient`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol) to format your requests to VRF.
+- [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol) that must be imported and extended from the contract that you create.
+- [`VRFV2PlusClient`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol) to format your requests to VRF.
+
+> **NOTE: Package versions**
+>
+> The `vrf/` import path applies to `@chainlink/contracts` 2.0.0 and later. If your project is pinned to 1.1.1–1.5.0,
+> use `vrf/dev/` instead.
 
 ```solidity
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 contract VRFD20 is VRFConsumerBaseV2Plus {
 
@@ -184,8 +189,8 @@ The address that creates the smart contract is the owner of the contract.
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 contract VRFD20 is VRFConsumerBaseV2Plus {
     // variables
@@ -218,8 +223,8 @@ This `rollDice` function is configured so that you pay for VRF requests using LI
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 contract VRFD20 is VRFConsumerBaseV2Plus {
     // variables
@@ -270,8 +275,8 @@ contract VRFD20 is VRFConsumerBaseV2Plus {
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 contract VRFD20 is VRFConsumerBaseV2Plus {
     // ...
@@ -315,8 +320,8 @@ To have a list of the house's names, create the `getHouseName` function that is 
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 contract VRFD20 is VRFConsumerBaseV2Plus {
     // ...
@@ -472,6 +477,29 @@ Chainlink VRF v2.5 includes [all the same key benefits as VRF v2](https://blog.c
 - The option to pay for requests in either LINK or native tokens
 - New, flexible request format in `requestRandomWords` to make any future upgrades easier
 
+## Package versions
+
+`@chainlink/contracts` 2.0.0 is the current `latest` release on npm. It changes the package in two ways that affect the imports in this guide:
+
+- VRF v1 and VRF v2 were removed from the package. Only VRF v2.5 remains.
+- VRF v2.5 moved out of the `dev/` folder. Contracts now live at `vrf/` instead of `vrf/dev/`.
+
+The examples in this guide use the 2.0.0 layout:
+
+```solidity
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
+```
+
+If your project is pinned to `@chainlink/contracts` 1.1.1–1.5.0, keep the `dev/` segment:
+
+```solidity
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+```
+
+To stay on the old layout, pin the package explicitly with `npm install @chainlink/contracts@1.5.0`. The consumer bases and client library shown here keep the same names and callback signatures. The local testing mock stays at `vrf/mocks/VRFCoordinatorV2_5Mock.sol` in both versions.
+
 ## Code changes
 
 VRF v2.5 introduces a new request format and the `setCoordinator` function. See the [full migration walkthrough](#migration-walkthrough) or the code example for more details.
@@ -519,7 +547,9 @@ bytes memory extraArgs = VRFV2PlusClient._argsToBytes(
 
 ### setCoordinator function
 
-Add the `setCoordinator` function to your contract so that you can easily update the VRF coordinator for future VRF releases.
+Subscription consumers inherit `setCoordinator` from `VRFConsumerBaseV2Plus`. Use it to update the coordinator for future VRF releases.
+
+`VRFConsumerBaseV2Plus` also inherits `ConfirmedOwner` and sets the deployer as the owner. If your v2 consumer inherited a separate ownership base, migrate any permissions that use it to the inherited owner and remove the duplicate ownership base and constructor call. Keep the subscription ID in your consumer as a `uint256`.
 
 ### Subscription ID type change
 
@@ -550,9 +580,9 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 #### Subscription
 
-1. Import the [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol) contract and remove the v2 `VRFConsumerBaseV2` import.
+1. Import the [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol) contract and remove the v2 `VRFConsumerBaseV2` import.
 
-2. Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
+2. Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
 
 3. Add a `VRFConsumerBaseV2Plus` constructor, passing in the VRF coordinator address for the network you're using.
 
@@ -598,7 +628,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 #### Direct funding
 
-1. Import the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v2 `VRFV2WrapperConsumerBase` import.
+1. Import the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v2 `VRFV2WrapperConsumerBase` import.
 
 2. Add a `VRFV2PlusWrapperConsumerBase` constructor, passing in the VRF wrapper address for the network you're using. Unlike in V2, you don't have to pass the LINK token address to the constructor.
 
@@ -636,7 +666,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 4. The V2.5 `requestRandomness` and `requestRandomnessPayInNative` functions both return a tuple: `(uint256 requestId, uint256 requestPrice)`. Adjust your `requestRandomWords` function or any other functions in your code where you call the V2.5 wrapper's `requestRandomness` or `requestRandomnessPayInNative` functions.
 
-5. Make sure your contract has a withdraw function for both native tokens and LINK. Both are included in the [direct funding example code](#direct-funding-example-code) and the [`VRFV2PlusWrapperConsumerExample`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/testhelpers/VRFV2PlusWrapperConsumerExample.sol) contract.
+5. Make sure your contract has a withdraw function for both native tokens and LINK. Both are included in the [direct funding example code](#direct-funding-example-code) and the [`VRFV2PlusWrapperConsumerExample`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/testhelpers/VRFV2PlusWrapperConsumerExample.sol) contract.
 
 ### Compare example code
 
@@ -658,8 +688,8 @@ Compare the major changes between V2.5 and V2:
 pragma solidity 0.8.19;
 
 ///// UPDATE IMPORTS TO V2.5 /////
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 ...
 
@@ -816,9 +846,9 @@ pragma solidity 0.8.20;
 
 ///// UPDATE IMPORTS TO V2.5 /////
 import {ConfirmedOwner} from "@chainlink/contracts/src/v0.8/shared/access/ConfirmedOwner.sol";
-import {VRFV2PlusWrapperConsumerBase} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol";
+import {VRFV2PlusWrapperConsumerBase} from "@chainlink/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol";
 import {LinkTokenInterface} from "@chainlink/contracts/src/v0.8/shared/interfaces/LinkTokenInterface.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 /**
  * THIS IS AN EXAMPLE CONTRACT THAT USES HARDCODED VALUES FOR CLARITY.
@@ -983,15 +1013,20 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 2. Add the following imports to your contract:
 
-   - [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol). Remove the v1 `VRFConsumerBase.sol` import. `VRFConsumerBaseV2Plus` includes the `fulfillRandomWords` function. The `VRFConsumerBaseV2Plus` contract imports the `IVRFCoordinatorV2Plus` interface, which includes the `requestRandomWords` function.
-   - [`VRFV2PlusClient`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev//libraries/VRFV2PlusClient.sol) is a library used to format your VRF requests.
+   - [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol). Remove the v1 `VRFConsumerBase.sol` import. `VRFConsumerBaseV2Plus` includes the `fulfillRandomWords` function. The `VRFConsumerBaseV2Plus` contract imports the `IVRFCoordinatorV2Plus` interface, which includes the `requestRandomWords` function.
+   - [`VRFV2PlusClient`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol) is a library used to format your VRF requests.
+
+   > **NOTE: Package versions**
+   >
+   > The `vrf/` import path applies to `@chainlink/contracts` 2.0.0 and later. If your project is pinned to 1.1.1–1.5.0,
+   > use `vrf/dev/` instead.
 
    ```solidity
-   import { VRFConsumerBaseV2Plus } from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-   import { VRFV2PlusClient } from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+   import { VRFConsumerBaseV2Plus } from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+   import { VRFV2PlusClient } from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
    ```
 
-3. Add a `VRFConsumerBaseV2Plus` constructor, passing in the LINK token address for the network you're using, as shown in the [Get a Random Number](/vrf/v2-5/subscription/get-a-random-number) example.
+3. Add a `VRFConsumerBaseV2Plus` constructor, passing in the VRF coordinator address for the network you're using, as shown in the [Get a Random Number](/vrf/v2-5/subscription/get-a-random-number) example.
 
 4. Change `requestRandomness` function calls to `requestRandomWords`. The `requestRandomWords` function requires several additional parameters. The `extraArgs` key allows you to add extra arguments related to new VRF features. Use the `nativePayment` argument to enable or disable payment in native tokens.
 
@@ -1010,13 +1045,13 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 5. Change `fulfillRandomness` function calls to `fulfillRandomWords`. Update the call to handle the returned `uint256[]` array instead of the single `uint256` variable.
 
-6. Use the `setCoordinator` function in your contract so that you can easily update the VRF coordinator for future VRF releases. This function is inherited from the [`IVRFCoordinatorV2Plus`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/interfaces/IVRFCoordinatorV2Plus.sol) interface.
+6. Use the `setCoordinator` function in your contract so that you can easily update the VRF coordinator for future VRF releases. The consumer inherits this method from `VRFConsumerBaseV2Plus`, which implements [`IVRFMigratableConsumerV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/interfaces/IVRFMigratableConsumerV2Plus.sol).
 
 #### Direct funding
 
 To modify your existing smart contract code to work with VRF v2.5, complete the following changes. See the [Get a Random Number](/vrf/v2-5/direct-funding/get-a-random-number) guide for an example.
 
-1. Import and inherit the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v1 `VRFConsumerBase.sol` import. This contract includes the `fulfillRandomWords` function.
+1. Import and inherit the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v1 `VRFConsumerBase.sol` import. This contract includes the `fulfillRandomWords` function.
 
 2. Add a `VRFV2PlusWrapperConsumerBase` constructor, passing in the VRF wrapper address for the network you're using, as shown in the [Get a Random Number](/vrf/v2-5/direct-funding/get-a-random-number) example.
 
@@ -1087,11 +1122,11 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 #### Subscription
 
-1. Import the [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol) contract and remove the v2 `VRFConsumerBaseV2` import.
+1. Import the [`VRFConsumerBaseV2Plus`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol) contract and remove the v2 `VRFConsumerBaseV2` import.
 
-2. Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
+2. Import the VRF v2.5 coordinator, [`VRFCoordinatorV2_5`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol), and update any old references to the VRF V2 coordinator in your contract.
 
-3. Add a `VRFConsumerBaseV2Plus` constructor, passing in the LINK token address for the network you're using.
+3. Add a `VRFConsumerBaseV2Plus` constructor, passing in the VRF coordinator address for the network you're using.
 
 4. Update your `requestRandomWords` function calls to reflect the new request structure for VRF v2.5. Make sure to include the new `extraArgs` part of the `VRFV2PlusClient.RandomWordsRequest` object, and specify whether or not you want to pay for VRF requests using native tokens:
 
@@ -1135,7 +1170,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 #### Direct funding
 
-1. Import the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v2 `VRFV2WrapperConsumerBase` import.
+1. Import the [`VRFV2PlusWrapperConsumerBase`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol) contract and remove the v2 `VRFV2WrapperConsumerBase` import.
 
 2. Add a `VRFV2PlusWrapperConsumerBase` constructor, passing in the VRF wrapper address for the network you're using. Unlike in V2, you don't have to pass the LINK token address to the constructor.
 
@@ -1173,7 +1208,7 @@ To modify your existing smart contract code to work with VRF v2.5, complete the 
 
 4. The V2.5 `requestRandomness` and `requestRandomnessPayInNative` functions both return a tuple: `(uint256 requestId, uint256 requestPrice)`. Adjust your `requestRandomWords` function or any other functions in your code where you call the V2.5 wrapper's `requestRandomness` or `requestRandomnessPayInNative` functions.
 
-5. Make sure your contract has a withdraw function for both native tokens and LINK. Both are included in the [direct funding example code](#view-example-code) and the [`VRFV2PlusWrapperConsumerExample`](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/testhelpers/VRFV2PlusWrapperConsumerExample.sol) contract.
+5. Make sure your contract has a withdraw function for both native tokens and LINK. Both are included in the [direct funding example code](#view-example-code) and the [`VRFV2PlusWrapperConsumerExample`](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/testhelpers/VRFV2PlusWrapperConsumerExample.sol) contract.
 
 ## View example code
 
@@ -1224,9 +1259,13 @@ VRF v2.5 coordinators for subscription funding are available on several networks
 
 ## Coordinator parameters
 
-These parameters are configured in the coordinator contract. You can view these values by running `getConfig` on the coordinator or by viewing the coordinator contracts in a blockchain explorer.
+Read the coordinator’s onchain settings with its public `s_config()` getter or in a block explorer. For subscription requests, use the coordinator address in the subscription tab. For direct funding, read `s_vrfCoordinator()` on the wrapper to confirm which coordinator enforces the request parameters.
 
-- `uint16 minimumRequestConfirmations`: The minimum number of confirmation blocks on VRF requests before oracles respond
+```bash
+cast call "$COORDINATOR_ADDRESS" "s_config()(uint16,uint32,bool,uint32,uint32,uint32,uint32,uint8,uint8)" --rpc-url "$RPC_URL"
+```
+
+- `uint16 minimumRequestConfirmations`: The first value returned by `s_config()`. This is the minimum the coordinator accepts. Choose a confirmation count that also meets the guidance in your network’s funding tab.
 - `uint32 maxGasLimit`: The maximum gas limit supported for a `fulfillRandomWords` callback.
 - `uint32 stalenessSeconds`: How long the coordinator waits until we consider the ETH/LINK price used for converting gas costs to LINK is stale and use `fallbackWeiPerUnitLink`
 - `uint32 gasAfterPaymentCalculation`: How much gas is used outside of the payment calculation. This covers the additional operations required to decrement the subscription balance and increment the balance for the oracle that handled the request.
@@ -1962,11 +2001,11 @@ Otherwise, the cryptoeconomic security properties may be violated by an attacker
 
 ## `fulfillRandomWords` must not revert
 
-If your `fulfillRandomWords()` implementation reverts, the VRF service will not attempt to call it a second time. Make sure your contract logic does not revert. Consider simply storing the randomness and taking more complex follow-on actions in separate contract calls made by you, your users, or an automated process.
+If your `fulfillRandomWords()` implementation reverts, the VRF service will not attempt to call it a second time. Make sure your contract logic does not revert. Consider simply storing the randomness and taking more complex follow-on actions in separate contract calls made by you, your users, or an automated process. For subscription requests, the coordinator still charges the subscription when the consumer callback reverts and emits `RandomWordsFulfilled` with `success = false`. Monitor that field to detect callback failures. Use the consumer’s recorded request status to verify it stored the result.
 
 ## Use `VRFConsumerBaseV2Plus` in your contract, to interact with the VRF service
 
-If you implement the [subscription method](/vrf/v2-5/overview/subscription), use `VRFConsumerBaseV2Plus`. It includes a check to ensure the randomness is fulfilled by `VRFCoordinatorV2_5`. For this reason, it is a best practice to inherit from `VRFConsumerBaseV2Plus`. Similarly, don't override `rawFulfillRandomness`.
+If you implement the [subscription method](/vrf/v2-5/overview/subscription), use `VRFConsumerBaseV2Plus`. It includes a check to ensure the randomness is fulfilled by `VRFCoordinatorV2_5`. For this reason, it is a best practice to inherit from `VRFConsumerBaseV2Plus`. Similarly, don't override `rawFulfillRandomWords`.
 
 ## Avoid ERC-4337 account-abstracted (smart-account) wallets for subscription management
 
@@ -2092,6 +2131,11 @@ function fulfillRandomWords(
 
 If you want to process VRF responses depending on predetermined conditions, you can create an `enum`. When requesting for randomness, map each `requestId` to an enum. This way, you can handle different execution paths in `fulfillRandomWords`. See the following example:
 
+> **NOTE: Package versions**
+>
+> The `vrf/` import path applies to `@chainlink/contracts` 2.0.0 and later. If your project is pinned to 1.1.1–1.5.0,
+> use `vrf/dev/` instead.
+
 ```solidity
 // SPDX-License-Identifier: MIT
 // An example of a consumer contract that relies on a subscription for funding.
@@ -2099,9 +2143,9 @@ If you want to process VRF responses depending on predetermined conditions, you 
 pragma solidity 0.8.19;
 
 import {LinkTokenInterface} from "@chainlink/contracts/src/v0.8/shared/interfaces/LinkTokenInterface.sol";
-import {IVRFCoordinatorV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/interfaces/IVRFCoordinatorV2Plus.sol";
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
-import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
+import {IVRFCoordinatorV2Plus} from "@chainlink/contracts/src/v0.8/vrf/interfaces/IVRFCoordinatorV2Plus.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
 /**
  * THIS IS AN EXAMPLE CONTRACT THAT USES HARDCODED VALUES FOR CLARITY.
@@ -2593,7 +2637,7 @@ Requests to Chainlink VRF v2.5 follow the request and receive data cycle similar
 
 VRF v2.5 uses both offchain and onchain components:
 
-- [VRF v2.5 Coordinator (onchain component)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol): A contract designed to interact with the VRF service. It emits an event when a request for randomness is made, and then verifies the random number and proof of how it was generated by the VRF service.
+- [VRF v2.5 Coordinator (onchain component)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol): A contract designed to interact with the VRF service. It emits an event when a request for randomness is made, and then verifies the random number and proof of how it was generated by the VRF service.
 - VRF service (offchain component): Listens for requests by subscribing to the VRF Coordinator event logs and calculates a random number based on the block hash and nonce. The VRF service then sends a transaction to the `VRFCoordinator` including the random number and a proof of how it was generated.
 
 ### Account types used in VRF
@@ -2609,11 +2653,11 @@ While only EOAs can initiate transactions, do **not** attempt to use EOAs to sen
 
 Set up your consuming contract:
 
-1. Your contract must inherit [VRFConsumerBaseV2Plus](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol).
+1. Your contract must inherit [VRFConsumerBaseV2Plus](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol).
 
 2. Your contract must implement the `fulfillRandomWords` function, which is the *callback VRF function*. Here, you add logic to handle the random values after they are returned to your contract.
 
-3. Submit your VRF request by calling `requestRandomWords` of the [VRF Coordinator](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol). Include the following parameters in your request:
+3. Submit your VRF request by calling `requestRandomWords` of the [VRF Coordinator](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol). Include the following parameters in your request:
    - `keyHash`: Identifier that maps to a job and a private key on the VRF service and that represents a specified gas lane. If your request is urgent, specify a gas lane with a higher gas price limit. The configuration for your network can be found [here](/vrf/v2-5/supported-networks).
    - `s_subscriptionId`: The subscription ID that the consuming contract is registered to. LINK funds are deducted from this subscription.
    - `requestConfirmations`: The number of block confirmations the VRF service will wait to respond. The minimum and maximum confirmations for your network can be found [here](/vrf/v2-5/supported-networks).
@@ -2621,6 +2665,11 @@ Set up your consuming contract:
    - `numWords`: The number of random numbers to request. The maximum random values that can be requested for your network can be found [here](/vrf/v2-5/supported-networks).
 
 In VRF 2.5, the request format has changed:
+
+> **NOTE: Package versions**
+>
+> The `vrf/` import path applies to `@chainlink/contracts` 2.0.0 and later. If your project is pinned to 1.1.1–1.5.0,
+> use `vrf/dev/` instead.
 
 ```solidity
 uint256 requestID = s_vrfCoordinator.requestRandomWords(VRFV2PlusClient.RandomWordsRequest({
@@ -2634,7 +2683,7 @@ uint256 requestID = s_vrfCoordinator.requestRandomWords(VRFV2PlusClient.RandomWo
 );
 ```
 
-1. Add the `setCoordinator` method to your contract. This makes it easier to update your contract for future VRF releases by setting the new coordinator.
+1. Use the inherited `setCoordinator` method to update your contract to a new coordinator.
 
 ### How VRF processes your request
 
@@ -2740,8 +2789,8 @@ Requests to Chainlink VRF v2.5 follow the request and receive data cycle similar
 
 The Chainlink VRF v2.5 solution uses both offchain and onchain components:
 
-- [VRF v2.5 Wrapper (onchain component)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapper.sol): A wrapper for the VRF Coordinator that provides an interface for consuming contracts.
-- [VRF v2.5 Coordinator (onchain component)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol): A contract designed to interact with the VRF service. It emits an event when a request for randomness is made, and then verifies the random number and proof of how it was generated by the VRF service.
+- [VRF v2.5 Wrapper (onchain component)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapper.sol): A wrapper for the VRF Coordinator that provides an interface for consuming contracts.
+- [VRF v2.5 Coordinator (onchain component)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol): A contract designed to interact with the VRF service. It emits an event when a request for randomness is made, and then verifies the random number and proof of how it was generated by the VRF service.
 - VRF service (offchain component): Listens for requests by subscribing to the VRF Coordinator event logs and calculates a random number based on the block hash and nonce. The VRF service then sends a transaction to the `VRFCoordinator` including the random number and a proof of how it was generated.
 
 ### Account types used in VRF
@@ -2757,25 +2806,30 @@ While only EOAs can initiate transactions, do not attempt to use EOAs to send VR
 
 Set up your consuming contract:
 
-1. Your contract must inherit [VRFV2PlusWrapperConsumerBase](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol).
+1. Your contract must inherit [VRFV2PlusWrapperConsumerBase](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol).
 
 2. Your contract must implement the `fulfillRandomWords` function, which is the *callback VRF function*. Here, you add logic to handle the random values after they are returned to your contract.
 
-3. Submit your VRF request by calling the `requestRandomness` function in the [VRFV2PlusWrapperConsumerBase](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol) contract. Include the following parameters in your request:
+3. Submit your VRF request by calling the `requestRandomness` function in the [VRFV2PlusWrapperConsumerBase](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol) contract. Include the following parameters in your request:
    - `requestConfirmations`: The number of block confirmations the VRF service will wait to respond. The minimum and maximum confirmations for your network can be found [here](/vrf/v2-5/supported-networks).
    - `callbackGasLimit`: The maximum amount of gas to pay for completing the callback VRF function.
    - `numWords`: The number of random numbers to request. You can find the maximum number of random values per request for your network in the [Supported networks](/vrf/v2-5/supported-networks) page.
    - `extraArgs`: A parameter for additional arguments related to new VRF features, such as enabling payment in native tokens.
 
+> **NOTE: Package versions**
+>
+> The `vrf/` import path applies to `@chainlink/contracts` 2.0.0 and later. If your project is pinned to 1.1.1–1.5.0,
+> use `vrf/dev/` instead.
+
 ### How VRF processes your request
 
 After you submit your request, it is processed using the [Request & Receive Data](#request-and-receive-data) cycle:
 
-1. The consuming contract calls the [VRFV2PlusWrapper](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapper.sol) `calculateRequestPrice` function to estimate the total transaction cost to fulfill randomness. Learn [how to estimate transaction costs](/vrf/v2-5/billing).
+1. The consuming contract calls the [VRFV2PlusWrapper](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapper.sol) `calculateRequestPrice` function to estimate the total transaction cost to fulfill randomness. Learn [how to estimate transaction costs](/vrf/v2-5/billing).
 
-2. The consuming contract calls the [LinkToken](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/shared/token/ERC677/LinkToken.sol) `transferAndCall` function to pay the wrapper with the calculated request price. This method sends LINK tokens and executes the [VRFV2PlusWrapper](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapper.sol) `onTokenTransfer` logic.
+2. The consuming contract calls the [LinkToken](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/shared/token/ERC677/LinkToken.sol) `transferAndCall` function to pay the wrapper with the calculated request price. This method sends LINK tokens and executes the [VRFV2PlusWrapper](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapper.sol) `onTokenTransfer` logic.
 
-3. The VRFV2PlusWrapper's `onTokenTransfer` logic triggers the [VRF 2.5 Coordinator](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol) `requestRandomWords` function to request randomness.
+3. The VRFV2PlusWrapper's `onTokenTransfer` logic triggers the [VRF 2.5 Coordinator](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol) `requestRandomWords` function to request randomness.
 
 4. The VRF coordinator emits an event.
 
@@ -3024,7 +3078,7 @@ If you prefer to create, fund and manage your subscriptions programmatically, yo
 
    ### Subscription contract
 
-   Deploy the [`SubscriptionManager` contract](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/SubscriptionManager.sol). On deployment, the contract creates a new subscription and adds itself as a consumer to the new subscription.
+   Deploy the [`SubscriptionManager` contract](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/SubscriptionManager.sol). The hosted sample pins `@chainlink/contracts` 1.5.0 and uses `vrf/dev/`. On deployment, the contract creates a new subscription and adds itself as a consumer.
 
    ### Using a block explorer
 
@@ -3119,10 +3173,16 @@ Now that you have a funded subscription account and your subscription ID, [creat
 
 ## Create and deploy a VRF compatible contract
 
-For this example, use the [SubscriptionConsumer.sol](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/SubscriptionConsumer.sol) sample contract. This contract imports the following dependencies:
+For this example, use the [SubscriptionConsumer.sol](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/SubscriptionConsumer.sol) sample contract. The following source links show the 2.0.0 versions of its dependencies:
 
-- `VRFConsumerBaseV2Plus.sol`[(link)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol)
-- `VRFV2PlusClient.sol`[(link)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol)
+- `VRFConsumerBaseV2Plus.sol`[(link)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol)
+- `VRFV2PlusClient.sol`[(link)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol)
+
+> **NOTE: Package versions**
+>
+> This sample uses `@chainlink/contracts` 1.5.0. The hosted Remix file pins that version. If you copy the sample into a
+> local project, install `@chainlink/contracts@1.5.0` to use its `vrf/dev/` imports. For the 2.0.0 layout, see [Package
+> versions](/vrf/v2-5/migration-from-v2#package-versions).
 
 The contract also includes pre-configured values for the necessary request parameters such as `vrfCoordinator` address, gas lane `keyHash`, `callbackGasLimit`, `requestConfirmations` and number of random words `numWords`. You can change these parameters if you want to experiment on different testnets, but for this example you only need to specify `subscriptionId` when you deploy the contract.
 
@@ -3280,9 +3340,12 @@ contract SubscriptionConsumer is VRFConsumerBaseV2Plus {
     uint256 _requestId,
     uint256[] calldata _randomWords
   ) internal override {
-    require(s_requests[_requestId].exists, "request not found");
-    s_requests[_requestId].fulfilled = true;
-    s_requests[_requestId].randomWords = _randomWords;
+    RequestStatus storage request = s_requests[_requestId];
+    if (!request.exists || request.fulfilled || _randomWords.length == 0) {
+      return;
+    }
+    request.fulfilled = true;
+    request.randomWords = _randomWords;
     emit RequestFulfilled(_requestId, _randomWords);
   }
 
@@ -3369,15 +3432,21 @@ Testing locally using mock contracts saves you time and resources during develop
 
 ## Testing logic
 
+> **NOTE: Package versions**
+>
+> The linked contract sources below are from `@chainlink/contracts` 2.0.0. The Remix consumer and mock samples pin
+> 1.5.0. If you copy the samples into a local project, install `@chainlink/contracts@1.5.0`. The consumer uses
+> `vrf/dev/` in that version. The mock uses `vrf/mocks/` in both versions.
+
 Complete the following tasks to test your VRF v2.5 consumer locally:
 
-1. Deploy the [VRFCoordinatorV2_5Mock](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol). This contract is a mock of the [VRFCoordinatorV2_5](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFCoordinatorV2_5.sol) contract.
-2. Call the [createSubscription function](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/interfaces/IVRFSubscriptionV2Plus.sol#L56) (which `VRFCoordinatorV2_5Mock` inherits) to create a new subscription.
-3. Call the VRFCoordinatorV2_5Mock [`fundSubscription` function](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol#L174) to fund your newly created subscription. **Note**: You can fund with an arbitrary amount.
+1. Deploy the [VRFCoordinatorV2_5Mock](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol). This contract is a mock of the [VRFCoordinatorV2_5](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFCoordinatorV2_5.sol) contract.
+2. Call the [createSubscription function](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/interfaces/IVRFSubscriptionV2Plus.sol#L70) (which `VRFCoordinatorV2_5Mock` inherits) to create a new subscription.
+3. Call the VRFCoordinatorV2_5Mock [`fundSubscription` function](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol#L197) to fund your newly created subscription. **Note**: You can fund with an arbitrary amount.
 4. Deploy your VRF consumer contract.
-5. Call the [addConsumer function](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/interfaces/IVRFSubscriptionV2Plus.sol#L12) (which `VRFCoordinatorV2_5Mock` inherits) to add your consumer contract to your subscription.
+5. Call the [addConsumer function](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/interfaces/IVRFSubscriptionV2Plus.sol#L12) (which `VRFCoordinatorV2_5Mock` inherits) to add your consumer contract to your subscription.
 6. Request random words from your consumer contract.
-7. Call the VRFCoordinatorV2_5Mock [fulfillRandomWords function](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol#L101) to fulfill your consumer contract request.
+7. Call the VRFCoordinatorV2_5Mock [fulfillRandomWords function](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol#L113) to fulfill your consumer contract request.
 
 ## Testing
 
@@ -3636,10 +3705,16 @@ If you are new to developing smart contracts on Ethereum, see the [Getting Start
 
 ## Create and deploy a VRF compatible contract
 
-For this example, use the [DirectFundingConsumer.sol](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/DirectFundingConsumer.sol) sample contract. This contract imports the following dependencies:
+For this example, use the [DirectFundingConsumer.sol](https://remix.ethereum.org/#url=https://docs.chain.link/samples/VRF/v2-5/DirectFundingConsumer.sol) sample contract. The following source links show the 2.0.0 versions of its dependencies:
 
-- `VRFV2PlusWrapperConsumerBase.sol`[(link)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/VRFV2PlusWrapperConsumerBase.sol)
-- `VRFV2PlusClient.sol`[(link)](https://github.com/smartcontractkit/chainlink/blob/contracts-v1.3.0/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol)
+- `VRFV2PlusWrapperConsumerBase.sol`[(link)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/VRFV2PlusWrapperConsumerBase.sol)
+- `VRFV2PlusClient.sol`[(link)](https://github.com/smartcontractkit/chainlink-evm/blob/contracts-v2.0.0/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol)
+
+> **NOTE: Package versions**
+>
+> This sample uses `@chainlink/contracts` 1.5.0. The hosted Remix file pins that version. If you copy the sample into a
+> local project, install `@chainlink/contracts@1.5.0` to use its `vrf/dev/` imports. For the 2.0.0 layout, see [Package
+> versions](/vrf/v2-5/migration-from-v2#package-versions).
 
 The contract also includes pre-configured values for the necessary request parameters such as `callbackGasLimit`, `requestConfirmations`, the number of random words `numWords`, the VRF v2.5 Wrapper address `wrapperAddress`, and the LINK token address `linkAddress`. You can change these parameters if you want to experiment on different testnets.
 
@@ -3771,10 +3846,13 @@ contract DirectFundingConsumer is VRFV2PlusWrapperConsumerBase, ConfirmedOwner {
     uint256 _requestId,
     uint256[] memory _randomWords
   ) internal override {
-    require(s_requests[_requestId].paid > 0, "request not found");
-    s_requests[_requestId].fulfilled = true;
-    s_requests[_requestId].randomWords = _randomWords;
-    emit RequestFulfilled(_requestId, _randomWords, s_requests[_requestId].paid);
+    RequestStatus storage request = s_requests[_requestId];
+    if (request.paid == 0 || request.fulfilled || _randomWords.length == 0) {
+      return;
+    }
+    request.fulfilled = true;
+    request.randomWords = _randomWords;
+    emit RequestFulfilled(_requestId, _randomWords, request.paid);
   }
 
   function getRequestStatus(

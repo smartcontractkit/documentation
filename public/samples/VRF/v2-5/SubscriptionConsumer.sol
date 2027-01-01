@@ -93,9 +93,12 @@ contract SubscriptionConsumer is VRFConsumerBaseV2Plus {
     uint256 _requestId,
     uint256[] calldata _randomWords
   ) internal override {
-    require(s_requests[_requestId].exists, "request not found");
-    s_requests[_requestId].fulfilled = true;
-    s_requests[_requestId].randomWords = _randomWords;
+    RequestStatus storage request = s_requests[_requestId];
+    if (!request.exists || request.fulfilled || _randomWords.length == 0) {
+      return;
+    }
+    request.fulfilled = true;
+    request.randomWords = _randomWords;
     emit RequestFulfilled(_requestId, _randomWords);
   }
 

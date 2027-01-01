@@ -46,11 +46,11 @@ Otherwise, the cryptoeconomic security properties may be violated by an attacker
 
 ## `fulfillRandomWords` must not revert
 
-If your `fulfillRandomWords()` implementation reverts, the VRF service will not attempt to call it a second time. Make sure your contract logic does not revert. Consider simply storing the randomness and taking more complex follow-on actions in separate contract calls made by you, your users, or an automated process.
+If your `fulfillRandomWords()` implementation reverts, the VRF service will not attempt to call it a second time. Make sure your contract logic does not revert. Consider simply storing the randomness and taking more complex follow-on actions in separate contract calls made by you, your users, or an automated process. For subscription requests, the coordinator still charges the subscription when the consumer callback reverts and emits `RandomWordsFulfilled` with `success = false`. Monitor that field to detect callback failures. Use the consumer’s recorded request status to verify it stored the result.
 
 ## Use `VRFConsumerBaseV2Plus` in your contract, to interact with the VRF service
 
-If you implement the [subscription method](/vrf/v2-5/overview/subscription), use `VRFConsumerBaseV2Plus`. It includes a check to ensure the randomness is fulfilled by `VRFCoordinatorV2_5`. For this reason, it is a best practice to inherit from `VRFConsumerBaseV2Plus`. Similarly, don't override `rawFulfillRandomness`.
+If you implement the [subscription method](/vrf/v2-5/overview/subscription), use `VRFConsumerBaseV2Plus`. It includes a check to ensure the randomness is fulfilled by `VRFCoordinatorV2_5`. For this reason, it is a best practice to inherit from `VRFConsumerBaseV2Plus`. Similarly, don't override `rawFulfillRandomWords`.
 
 ## Avoid ERC-4337 account-abstracted (smart-account) wallets for subscription management
 
