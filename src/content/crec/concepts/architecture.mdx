@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "End-to-end architecture of Chainlink CRE Connect: how the Go SDK, REST API, Chainlink DONs, and Smart Accounts work together to deliver verifiable events, gas-less operations, and chain queries."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, ClickToZoom } from "@components"
@@ -26,13 +26,17 @@ The diagram below shows the shared components:
 - **Operations**: your app submits an EIP-712-signed Operation, and the DON broadcasts the resulting transaction through your Smart Account.
 - **Queries**: your app submits a read-only EVM call, and the DON returns a signed query result.
 
-<ClickToZoom src="/images/crec/architecture/architecture-component-overview.png" />
+<ClickToZoom
+  src="/images/crec/architecture/architecture-component-overview.png"
+  alt="CRE Connect components. Your app calls the Go SDK, which calls the REST API over HTTPS. CRE workflows on the Chainlink DON read logs from watched contracts, send transactions to your Smart Account, and make read-only calls to queried contracts. Signed events and results return through the API."
+/>
 
 How to read it:
 
 - The top layers, **App**, **SDK**, and **REST API**, are the same for every interaction.
 - **Your Smart Account** is the on-chain account that executes Operations.
 - **Watched contracts** are contracts you point a [Watcher](/crec/concepts/watchers) at. They can be your contracts, partner contracts, or public protocol contracts.
+- **Queried contracts** are contracts you read with a [Chain Query](/crec/concepts/queries). A query does not change their state.
 - **CRE workflows** run inside the Chainlink Runtime Environment. CRE Connect manages them for you.
 
 ## The Go SDK (`crec-sdk`)
@@ -90,14 +94,14 @@ The Smart Account is **not an ERC-4337 account**. It is a Chainlink-native contr
 
 Every interaction in CRE Connect is scoped to one of these resource types:
 
-| Resource                                  | Purpose                                                                                                   | Lifecycle states                                                                                                                       |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [Channel](/crec/concepts/channels)        | Logical scope for watchers, wallets, operations, queries, and the event stream.                           | `active`, `archived`                                                                                                                   |
-| [Watcher](/crec/concepts/watchers)        | On-chain event monitor backed by CRE Connect.                                                             | `pending`, `active`, `failed`, `archiving`, `archived`                                                                                 |
-| [Wallet](/crec/concepts/smart-accounts)   | Smart Account configuration with allowed signers.                                                         | `pending`, `deploying`, `deployed`, `archived`, `failed`                                                                               |
-| [Event](/crec/concepts/verifiable-events) | Immutable record for watcher events, lifecycle updates, and query results.                                | n/a                                                                                                                                    |
-| [Operation](/crec/concepts/operations)    | EIP-712-authorized batch of EVM transactions. Draft operations can wait for a signature before execution. | `pending_signature`, `accepted`, `sending`, `sent`, `broadcasting`, `confirmed_latest`, `confirmed_safe`, `confirmed`, terminal states |
-| [Query](/crec/concepts/queries)           | One-shot, read-only EVM call against a selected block.                                                    | `accepted`, `sending`, `sent`, `completed`, `failed`, `expired`                                                                        |
+| Resource                                  | Purpose                                                                                                   | Lifecycle states                                                                                                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Channel](/crec/concepts/channels)        | Logical scope for watchers, wallets, operations, queries, and the event stream.                           | `active`, `archived`                                                                                                                                                |
+| [Watcher](/crec/concepts/watchers)        | On-chain event monitor backed by CRE Connect.                                                             | `pending`, `active`, `failed`, `archiving`, `archived`                                                                                                              |
+| [Wallet](/crec/concepts/smart-accounts)   | Smart Account configuration with allowed signers.                                                         | `pending`, `deploying`, `deployed`, `archived`, `failed`                                                                                                            |
+| [Event](/crec/concepts/verifiable-events) | Immutable record for watcher events, lifecycle updates, and query results.                                | n/a                                                                                                                                                                 |
+| [Operation](/crec/concepts/operations)    | EIP-712-authorized batch of EVM transactions. Draft operations can wait for a signature before execution. | `pending_signature`, `accepted`, `sending`, `sent`, `broadcasting`, `confirmed_latest`, `confirmed_safe`, `confirmed`, `reverted`, `failed`, `cancelled`, `expired` |
+| [Query](/crec/concepts/queries)           | One-shot, read-only EVM call against a selected block.                                                    | `accepted`, `sending`, `sent`, `completed`, `failed`, `expired`                                                                                                     |
 
 Every state transition in the table is observable through `client.Events`, which means your application can react to any lifecycle change with the same verifiable event pipeline it uses for on-chain data. See [Lifecycles](/crec/reference/lifecycles) for the full state machines.
 

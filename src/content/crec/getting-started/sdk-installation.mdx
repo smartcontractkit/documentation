@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Install the Chainlink CRE Connect Go SDK and its optional protocol extensions, and learn the canonical import paths for each sub-client."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import CrecCommon from "@features/crec/common/CrecCommon.astro"
@@ -20,7 +20,7 @@ The CRE Connect SDK is distributed as a Go module. There is one core module and 
 go get github.com/smartcontractkit/crec-sdk
 ```
 
-This pulls the unified client and every sub-client (`channels`, `events`, `transact`, `wallets`, `watchers`) along with their dependencies.
+This pulls the unified client and every sub-client (`channels`, `events`, `queries`, `transact`, `wallets`, `watchers`) along with their dependencies. The SDK requires Go 1.27.3 or higher; see [Prerequisites](/crec/getting-started/prerequisites#4-go-toolchain).
 
 ## Install protocol extensions (optional)
 
@@ -54,6 +54,7 @@ This package exposes `crec.NewClient`, `crec.NewAPIClient`, all `crec.Option` co
 import (
     "github.com/smartcontractkit/crec-sdk/channels"
     "github.com/smartcontractkit/crec-sdk/events"
+    "github.com/smartcontractkit/crec-sdk/queries"
     "github.com/smartcontractkit/crec-sdk/transact"
     "github.com/smartcontractkit/crec-sdk/wallets"
     "github.com/smartcontractkit/crec-sdk/watchers"
@@ -104,7 +105,7 @@ client, err := crec.NewClient(
     apiKey,
     crec.WithOrgID(orgID), // required for Events.Verify and Events.VerifyOperationStatus
 )
-// client.Channels, client.Events, client.Transact, client.Wallets, client.Watchers
+// client.Channels, client.Events, client.Queries, client.Transact, client.Wallets, client.Watchers
 ```
 
 This wires every sub-client with the same authenticated transport, logger, and event-verification configuration. Pass `crec.WithOrgID(...)` so the events client can derive your tenant's workflow owner address; see [Prerequisites](/crec/getting-started/prerequisites) for where to find your Organization ID.

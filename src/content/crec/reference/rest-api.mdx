@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Authentication, base URL, error shapes, and async semantics of the CRE Connect REST API."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -59,11 +59,13 @@ security:
   directly (for example, with <code>curl</code>).
 </Aside>
 
-Treat API keys as secrets: they grant full access to your organisation's channels, watchers, wallets, and operations. Rotate any key that may have been exposed.
+Treat API keys as secrets: a key can perform every action its permissions allow on your organisation's channels, watchers, wallets, operations, and queries. Rotate any key that may have been exposed.
 
 ## Roles and API key permissions
 
-Member roles and API key scopes serve different purposes. Role callouts identify the member role needed for a UI task or to grant the corresponding permissions to a key. API calls are authorized by the permissions selected for the key.
+Member roles and API key scopes serve different purposes. Role callouts identify the member role needed for a UI task or to grant the corresponding permissions to a key. API calls are authorized by the permissions selected for the key. Each operation in the [OpenAPI specification](/api/crec/openapi.json) lists the relevant permissions in its `x-permissions` field. A call made with a key that lacks the permission it needs returns `403`; see [Authentication and permission errors](#authentication-and-permission-errors).
+
+The `PATCH` endpoints for wallets, channels, and watchers list two permissions because they do two things. A name or description change needs the `write` permission (for example `crec:wallet:write`), and archiving needs the `archive:write` permission (for example `crec:wallet:archive:write`). Give a key `archive:write` only if it must archive resources.
 
 CRE Connect Viewer includes read permissions. Operator adds resource creation and updates, query creation, and operation submission, finalization, or cancellation. Admin also includes wallet, channel, and watcher archival. The organization Owner has every permission, but a key remains limited to its selected scopes. See [RBAC](/chainlink-platform/rbac?parent=crec#cre-connect) and [API Keys](/chainlink-platform/api-keys?parent=crec#cre-connect).
 
@@ -90,8 +92,8 @@ Full request/response schemas live in the [interactive reference](/api/crec/docs
 
 A small number of endpoints are asynchronous and return `202 Accepted` rather than the final state:
 
-- **`PATCH /channels/{channel_id}/watchers/{watcher_id}`** with a status transition to `archived` returns `202` and a watcher in the `archiving` state. The watcher transitions to `archived` (or `archive_failed`) once CRE Connect deprovisions it. Poll the watcher resource, or subscribe to `watcher.status` events, to observe the terminal state.
-- **`POST /channels/{channel_id}/operations`** returns the operation in either the `accepted` state (when a `signature` is provided) or the `pending_signature` state (when the `signature` is omitted, creating a draft). Confirmation or failure is reported via `operation.status` events or follow-up GETs. On networks with multiple active finality stages, the same operation can emit `confirmed_latest`, `confirmed_safe`, and `confirmed` as the block matures. See [Submit and Track Operations](/crec/guides/operations/submit-and-track) and [Multi-Event Finality](/crec/concepts/multi-event-finality).
+- **`PATCH /channels/{channel_id}/watchers/{watcher_id}`** with a status transition to `archived` returns `202` and a watcher in the `archiving` state. The watcher transitions to `archived` once CRE Connect deprovisions it, or to `failed` if the teardown fails. Poll the watcher resource, or subscribe to `watcher.status` events, to observe the terminal state.
+- **`POST /channels/{channel_id}/operations`** returns the operation in either the `accepted` state (when a `signature` is provided) or the `pending_signature` state (when the `signature` is omitted, creating a draft). Confirmation (`confirmed`), an on-chain revert (`reverted`), or any other permanent failure (`failed`) is reported via `operation.status` events or follow-up GETs. On networks with multiple active finality stages, the same operation can emit `confirmed_latest`, `confirmed_safe`, and `confirmed` as the block matures. See [Submit and Track Operations](/crec/guides/operations/submit-and-track) and [Multi-Event Finality](/crec/concepts/multi-event-finality).
 - **`PATCH /channels/{channel_id}/operations/{operation_id}`** with `{status: "accepted", signature, digest}` finalizes a draft operation from `pending_signature` to `accepted`. With `{status: "cancelled"}`, it cancels a draft. See [Draft Operations](/crec/concepts/drafts).
 - **`POST /channels/{channel_id}/queries`** returns `202 Accepted` with the query in the `accepted` state. The DON executes the query asynchronously; terminal state (`completed` / `failed`) is reported via `query.status` events or follow-up GETs. Queries expire after a TTL if no terminal callback arrives. See [Chain Queries](/crec/concepts/queries).
 
@@ -111,15 +113,16 @@ All non-2xx responses use a uniform `ApplicationError` shape:
 
 `type` is one of:
 
-| `type`                   | Typical HTTP status | Meaning                                                                 |
-| ------------------------ | ------------------- | ----------------------------------------------------------------------- |
-| `VALIDATION_ERROR`       | 400                 | Invalid input: schema validation or parameter constraint failed.        |
-| `NOT_FOUND`              | 404                 | The referenced resource does not exist (or is not visible to your org). |
-| `CONFLICT`               | 409                 | A unique constraint or state transition guard was violated.             |
-| `INTERNAL_ERROR`         | 500                 | Server-side error. Safe to retry.                                       |
-| `ORGANIZATION_NOT_FOUND` | 401                 | The authenticated organization is not onboarded in CRE Connect.         |
+| `type`                   | Typical HTTP status | Meaning                                                                   |
+| ------------------------ | ------------------- | ------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`       | 400                 | Invalid input: schema validation or parameter constraint failed.          |
+| `NOT_FOUND`              | 404                 | The referenced resource does not exist (or is not visible to your org).   |
+| `CONFLICT`               | 409                 | A unique constraint or state transition guard was violated.               |
+| `INTERNAL_ERROR`         | 500                 | Server-side error. Safe to retry.                                         |
+| `ORGANIZATION_NOT_FOUND` | 401                 | The authenticated organization is not onboarded in CRE Connect.           |
+| `PERMISSION_DENIED`      | 403                 | The API key is valid but lacks the permission required for this endpoint. |
 
-The `code` field provides a machine-readable error code. For `NOT_FOUND` responses, the code identifies which resource was not found:
+The `code` field provides a machine-readable error code when one applies. For `NOT_FOUND` responses, the code identifies which resource was not found:
 
 | `code`                | Meaning                                  |
 | --------------------- | ---------------------------------------- |
@@ -131,34 +134,56 @@ The `code` field provides a machine-readable error code. For `NOT_FOUND` respons
 
 For `CONFLICT` responses, the code identifies the specific conflict:
 
-| `code`                       | Meaning                                                          |
-| ---------------------------- | ---------------------------------------------------------------- |
-| `CHANNEL_ALREADY_EXISTS`     | A channel with the same name already exists in the organization. |
-| `WALLET_ALREADY_EXISTS`      | A wallet with the same name already exists in the organization.  |
-| `WATCHER_ALREADY_EXISTS`     | A watcher with the same name already exists in the channel.      |
-| `IDEMPOTENCY_KEY_MISMATCH`   | An idempotency key was reused with a different request.          |
-| `OPERATION_NOT_FINALIZABLE`  | The operation is not in a finalizable state.                     |
-| `OPERATION_NOT_CANCELLABLE`  | The operation is not in a cancellable state.                     |
-| `OPERATION_DEADLINE_ELAPSED` | The operation deadline has elapsed.                              |
-| `RESOURCE_VERSION_CONFLICT`  | The resource was modified concurrently by another request.       |
-| `WALLET_ALREADY_ARCHIVED`    | The wallet is archived and can no longer accept operations.      |
-| `CHAIN_UNAVAILABLE`          | The chain is unavailable for wallet creation.                    |
+| `code`                       | Meaning                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `CHANNEL_ALREADY_EXISTS`     | A channel with the same name already exists in the organization.                                                                 |
+| `WALLET_ALREADY_EXISTS`      | A wallet with the same name already exists in the organization.                                                                  |
+| `WATCHER_ALREADY_EXISTS`     | A watcher with the same name already exists in the channel.                                                                      |
+| `IDEMPOTENCY_KEY_MISMATCH`   | An idempotency key was reused with a different request.                                                                          |
+| `OPERATION_NOT_FINALIZABLE`  | The operation is not in a finalizable state.                                                                                     |
+| `OPERATION_NOT_CANCELLABLE`  | The operation is not in a cancellable state.                                                                                     |
+| `OPERATION_DEADLINE_ELAPSED` | The operation deadline has elapsed.                                                                                              |
+| `RESOURCE_VERSION_CONFLICT`  | The resource was modified concurrently by another request.                                                                       |
+| `WALLET_ALREADY_ARCHIVED`    | The wallet is archived and can no longer accept operations.                                                                      |
+| `WALLET_NOT_READY`           | The wallet exists but cannot accept operations yet. Retry once it is `deployed`. If its status is `failed`, create a new wallet. |
+| `CHAIN_UNAVAILABLE`          | The chain is unavailable for wallet creation.                                                                                    |
 
-The Go SDK maps these codes to sentinel errors (`apierror.ErrChannelAlreadyExists`, etc.) so `errors.Is` works across packages; see [Error Handling](/crec/reference/error-handling#apierror-conflict-sentinels).
+For `VALIDATION_ERROR` responses, a code is present only when the cause has a dedicated one:
+
+| `code`             | Meaning                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `CHANNEL_ARCHIVED` | The channel is archived. It rejects new operations, queries, and watchers, and drafts can no longer be finalized. |
+
+The Go SDK maps these codes to sentinel errors (`apierror.ErrChannelAlreadyExists`, etc.) so `errors.Is` works across packages; see [Error Handling](/crec/reference/error-handling#apierror-shared-sentinels).
 
 `message` is a human-readable explanation that **may change between releases**: never key business logic on its exact text.
 
-### Authentication errors
+### Authentication and permission errors
 
 Calls without a valid `Authorization: Apikey <key>` header return `401 Unauthorized`. The body uses the same `ApplicationError` shape.
+
+Calls with a valid key that lacks the required permission return `403 Forbidden` with `type: PERMISSION_DENIED`. Every endpoint except `/health-check` can return it. Retrying does not help: add the missing permission to a key, then use that key. See [Missing permissions](/crec/reference/error-handling#missing-permissions).
 
 ### Rate limiting
 
 When rate limits apply, the API returns `429 Too Many Requests`. The Go SDK's polling helpers (`watchers.WaitForActive` / `WaitForArchived`) classify `429` and `5xx` as transient and continue to the next poll tick rather than aborting; for every other endpoint the SDK does not retry: implement your own retry logic in your application code. See [Error Handling](/crec/reference/error-handling) for the full classification.
 
+## Audit fields
+
+Wallets, channels, watchers, operations, and queries record who created and last changed them:
+
+| Field        | Value                                               |
+| ------------ | --------------------------------------------------- |
+| `created_by` | The user or API key that created the resource.      |
+| `updated_by` | The user or API key that last updated the resource. |
+
+Values for an API key start with `api:`. Any other value identifies a user. Treat the whole string as an opaque identifier and do not parse it. Both fields can be `null`, for example on resources created before the fields were recorded, so handle that case. Wallets, channels, and watchers also return an `updated_at` timestamp (Unix seconds).
+
+A value that identifies a user can contain an email address. Take that into account before you log it or display it outside your organisation.
+
 ## Pagination
 
-Listing endpoints (`/wallets`, `/channels`, `/channels/{id}/watchers`, `/channels/{id}/operations`, `/channels/{id}/queries`, `/channels/{id}/events`) return:
+Listing endpoints (`/wallets`, `/channels`, `/channels/{id}/watchers`, `/channels/{id}/operations`, `/channels/{id}/queries`) return:
 
 ```json
 {
@@ -167,11 +192,13 @@ Listing endpoints (`/wallets`, `/channels`, `/channels/{id}/watchers`, `/channel
 }
 ```
 
+The event endpoints (`/channels/{id}/events` and `/channels/{id}/events/search`) return the list under `events` instead of `data`.
+
 When `has_more: true`, paginate using the endpoint-specific cursor parameters (`limit`, `offset`, or a time-based cursor; see the [interactive reference](/api/crec/docs) for each endpoint's exact contract).
 
 ## Versioning
 
-The OpenAPI document declares `info.version`. The current spec is **`0.8.0`**. Backwards-incompatible changes are limited to major-version bumps; minor bumps may add new optional fields and endpoints. Pin your dependencies (Go SDK, generated clients) to a known minor.
+The OpenAPI document declares `info.version`. The current spec is **`0.9.2`**. Backwards-incompatible changes are limited to major-version bumps; minor bumps may add new optional fields and endpoints. Pin your dependencies (Go SDK, generated clients) to a known minor.
 
 ## Try it
 

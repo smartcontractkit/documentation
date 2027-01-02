@@ -5,18 +5,18 @@ date: Last Modified
 metadata:
   description: "Use Chainlink CRE Connect's Poll and SearchEvents to consume verifiable events from a channel: real-time tail-following with Poll, historical filtering with SearchEvents."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
 
 The events client exposes three read paths:
 
-| Method                                                          | Use case                                                      | Pagination     | Filter surface                                                         |
-| --------------------------------------------------------------- | ------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------- |
-| `Events.Poll`                                                   | Real-time tail-following of a channel                         | offset / limit | None: pure `GET /channels/{id}/events`                                 |
-| `Events.SearchEvents`                                           | Historical queries and analytics                              | offset / limit | Type, date range, chain, watcher, wallet, address, event name, service |
-| `apiClient.GetChannelsChannelIdEventsSearchEventIdWithResponse` | Fetch one event by UUID (via the underlying generated client) | —              | —                                                                      |
+| Method                                  | Use case                                                      | Pagination         | Filter surface                                                         |
+| --------------------------------------- | ------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| `Events.Poll`                           | Real-time tail-following of a channel                         | offset / limit     | None: pure `GET /channels/{id}/events`                                 |
+| `Events.SearchEvents`                   | Historical queries and analytics                              | time range / limit | Type, date range, chain, watcher, wallet, address, event name, service |
+| `apiClient.GetChannelEventWithResponse` | Fetch one event by UUID (via the underlying generated client) | —                  | —                                                                      |
 
 ## Poll for new events
 
@@ -26,7 +26,7 @@ The events client exposes three read paths:
   fetching an event run locally.
 </RequiredRole>
 
-`Poll` is the simplest path: it returns a batch ordered by **descending offset** (newest first) and a `hasMore` flag. Most consumers run it in a loop with a small back-off when the channel is idle.
+`Poll` is the simplest path: it returns a batch of events and a `hasMore` flag. Without an `Offset`, you get the latest events in the channel. With an `Offset`, you get events starting from that position. Use `Headers.Offset` to order events rather than their position in the batch. Most consumers run it in a loop with a small back-off when the channel is idle.
 
 <MethodTabs>
   <Fragment slot="ui">
@@ -63,14 +63,14 @@ for _, ev := range events {
 }
 ```
 
-You can pass an `apiClient.GetChannelsChannelIdEventsParams` to control pagination:
+You can pass an `apiClient.ListChannelEventsParams` to control pagination:
 
 ```go
 import apiClient "github.com/smartcontractkit/crec-api-go/client"
 
 limit := 100
 offset := int64(0)
-events, hasMore, err := client.Events.Poll(ctx, channelID, &apiClient.GetChannelsChannelIdEventsParams{
+events, hasMore, err := client.Events.Poll(ctx, channelID, &apiClient.ListChannelEventsParams{
     Limit:  &limit,
     Offset: &offset,
 })
@@ -88,28 +88,54 @@ curl -sS "$CREC_BASE_URL/channels/$CHANNEL_ID/events?limit=100&offset=0" \
 
 ### Loop pattern
 
+Keep your own position in the stream and pass it as `Offset`. Called with `nil` parameters, `Poll` returns the latest batch every time, so a loop would process the same events again and could miss some when the channel is busy.
+
 ```go
 import (
+    "errors"
+    "log"
+    "time"
+
+    apiClient "github.com/smartcontractkit/crec-api-go/client"
+    "github.com/smartcontractkit/crec-sdk/apierror"
     crecevents "github.com/smartcontractkit/crec-sdk/events"
 )
 
+next := int64(0) // first offset to read: load your saved value after a restart
+limit := 200
+
 for {
-    evts, hasMore, err := client.Events.Poll(ctx, channelID, nil)
+    evts, hasMore, err := client.Events.Poll(ctx, channelID, &apiClient.ListChannelEventsParams{
+        Limit:  &limit,
+        Offset: &next,
+    })
     if err != nil {
-        if errors.Is(err, crecevents.ErrChannelNotFound) {
-            return err
+        if ctx.Err() != nil ||
+            errors.Is(err, crecevents.ErrChannelNotFound) ||
+            errors.Is(err, apierror.ErrPermissionDenied) {
+            return err // retrying does not help
         }
-        log.Printf("transient poll error: %v", err)
+        log.Printf("poll error, will retry: %v", err)
         time.Sleep(2 * time.Second)
         continue
     }
 
+    highest := next - 1
     for _, ev := range evts {
-        if ok, _ := client.Events.Verify(&ev); !ok {
+        if ev.Headers.Offset > highest {
+            highest = ev.Headers.Offset
+        }
+        if ev.Headers.Type != apiClient.EventTypeWatcherEvent {
+            continue // Verify accepts watcher.event only
+        }
+        ok, err := client.Events.Verify(&ev)
+        if err != nil || !ok {
+            log.Printf("event %s not verified: %v", ev.EventId, err)
             continue
         }
         process(ev)
     }
+    next = highest + 1 // save this value
 
     if !hasMore {
         time.Sleep(5 * time.Second)
@@ -117,11 +143,11 @@ for {
 }
 ```
 
-The SDK does **not** advance an internal cursor for you. `Poll` returns the most-recent unread events for the channel; persist the largest `Headers.Offset` you have processed so you can resume across restarts.
+The SDK does **not** advance an internal cursor for you. Save `next` after each batch so that you can resume after a restart. If your program stops in the middle of a batch, it reads that batch again, so make `process` safe to run twice on the same `EventId`. To start from recent events instead of the beginning of the channel, call `Poll` once with `nil` parameters and start after the highest `Headers.Offset` it returns.
 
 ## Search historical events
 
-For point-in-time queries (date ranges, address filters, event-name filters) use `SearchEvents`. It accepts the full `GetChannelsChannelIdEventsSearchParams` filter set:
+For point-in-time queries (date ranges, address filters, event-name filters) use `SearchEvents`. It accepts the full `SearchChannelEventsParams` filter set:
 
 ```go
 import apiClient "github.com/smartcontractkit/crec-api-go/client"
@@ -133,7 +159,7 @@ createdGte := time.Now().Add(-24 * time.Hour).Unix()
 createdLte := time.Now().Unix()
 eventName := "Transfer"
 
-params := &apiClient.GetChannelsChannelIdEventsSearchParams{
+params := &apiClient.SearchChannelEventsParams{
     Type:          &types,
     EventName:     &eventName,
     Address:       &addresses,
@@ -154,26 +180,31 @@ curl -sS "$CREC_BASE_URL/channels/$CHANNEL_ID/events/search?type=watcher.event&e
 
 ### Filter reference
 
-| Filter                                                  | Type                           | Notes                                                                                 |
-| ------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------- |
-| `Type`                                                  | `*[]apiClient.EventType`       | Multi-value: `watcher.event`, `watcher.status`, `operation.status`, `wallet.status`.  |
-| `EventName`                                             | `*string`                      | Filter to a specific event name (e.g. `"Transfer"`). Applies to `watcher.event` only. |
-| `Address`                                               | `*[]apiClient.EthereumAddress` | Multi-value EVM addresses.                                                            |
-| `ChainSelector`                                         | `*[]string`                    | Multi-value chain selectors.                                                          |
-| `WatcherId` / `WalletId`                                | `*openapi_types.UUID`          | Filter to events from a specific watcher / wallet.                                    |
-| `Service`                                               | `*[]string`                    | Multi-value (e.g. `["dta.v2"]`).                                                      |
-| `Status`                                                | `*[]string`                    | For `operation.status` / `wallet.status` / `watcher.status` events.                   |
-| `WalletOperationId` / `OperationId`                     | `*string`                      | Applies to `operation.status` events.                                                 |
-| `CreatedGt` / `CreatedGte` / `CreatedLt` / `CreatedLte` | `*int64`                       | Unix-second range filters (sent as `created.gt`, etc.).                               |
-| `Limit` / `Offset`                                      | `*int` / `*int64`              | Pagination (default `limit=50`, max `200`).                                           |
+| Filter                                                  | Type                           | Notes                                                                                                                       |
+| ------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `Type`                                                  | `*[]apiClient.EventType`       | Multi-value: `watcher.event`, `watcher.status`, `operation.status`, `query.status`, `wallet.status`.                        |
+| `EventName`                                             | `*string`                      | Filter to a specific event name (e.g. `"Transfer"`). Applies to `watcher.event` only.                                       |
+| `Address`                                               | `*[]apiClient.EthereumAddress` | Multi-value EVM addresses.                                                                                                  |
+| `ChainSelector`                                         | `*[]string`                    | Multi-value chain selectors.                                                                                                |
+| `WatcherId` / `WalletId`                                | `*openapi_types.UUID`          | Filter to events from a specific watcher / wallet.                                                                          |
+| `Service`                                               | `*[]string`                    | Multi-value (e.g. `["dta.v2"]`).                                                                                            |
+| `Status`                                                | `*[]string`                    | For `operation.status` / `wallet.status` / `watcher.status` events.                                                         |
+| `WalletOperationId` / `OperationId`                     | `*string`                      | Applies to `operation.status` events.                                                                                       |
+| `CreatedGt` / `CreatedGte` / `CreatedLt` / `CreatedLte` | `*int64`                       | Unix-second range filters (sent as `created.gt`, etc.).                                                                     |
+| `Limit`                                                 | `*int`                         | Page size (default `50`, max `200`). To get the next page, see [Page through search results](#page-through-search-results). |
+
+### Page through search results
+
+Do not page a search with `Offset`: the API rejects a search with an `Offset` greater than `0`. When `hasMore` is `true`, split the time range into shorter `CreatedGte` / `CreatedLt` windows and search each one, until every window returns `hasMore: false`. To read a whole channel in order, use `Poll` with an `Offset` instead.
 
 The SDK returns these error shapes from `SearchEvents`:
 
-| Sentinel                                                           | Trigger                                                              |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `events.ErrSearchEvents` wrapping `events.ErrBadRequest`           | API returned **400** with a `Message` describing the invalid filter. |
-| `events.ErrChannelNotFound`                                        | The channel does not exist.                                          |
-| `events.ErrSearchEvents` wrapping `events.ErrUnexpectedStatusCode` | Any other non-200.                                                   |
+| Sentinel                                                             | Trigger                                                              |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `events.ErrSearchEvents` wrapping `events.ErrBadRequest`             | API returned **400** with a `Message` describing the invalid filter. |
+| `events.ErrChannelNotFound`                                          | The channel does not exist.                                          |
+| `events.ErrSearchEvents` wrapping `apierror.ErrPermissionDenied`     | The API key lacks `crec:event:read` (403).                           |
+| `events.ErrSearchEvents` wrapping `apierror.ErrUnexpectedStatusCode` | Any other unexpected status.                                         |
 
 ## Get a specific event
 
@@ -185,7 +216,7 @@ import apiClient "github.com/smartcontractkit/crec-api-go/client"
 api, err := crec.NewAPIClient("https://cre-connect.api.chain.link/v1", apiKey)
 if err != nil { return err }
 
-resp, err := api.GetChannelsChannelIdEventsSearchEventIdWithResponse(ctx, channelID, eventID)
+resp, err := api.GetChannelEventWithResponse(ctx, channelID, eventID)
 if err != nil { return err }
 if resp.JSON200 == nil { return fmt.Errorf("nil event payload") }
 ev := *resp.JSON200

@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Create, list, filter, update, and archive Chainlink CRE Connect channels through the Platform UI or the Go SDK / REST API."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, MethodTabs, RequiredRole } from "@components"
@@ -163,6 +163,8 @@ Both `Name` and `Description` can be updated. If the channel does not exist the 
   A channel cannot be archived while it still has watchers in `active`, `pending`, or `archiving` state. Archive every
   watcher first, then archive the channel.
 </Aside>
+
+An archived channel rejects new watchers, operations, and queries, and its pending drafts can no longer be finalized. These calls return `400` with the code `CHANNEL_ARCHIVED`, which the SDK returns as `ErrChannelArchived`. Finalize or cancel your drafts first. Past events stay readable.
 
 <MethodTabs>
   <Fragment slot="ui">

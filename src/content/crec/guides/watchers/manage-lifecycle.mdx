@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "List, filter, update, and archive Chainlink CRE Connect watchers, plus how to handle the asynchronous archive flow and recover from deployment failures."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, MethodTabs, ClickToZoom, RequiredRole } from "@components"
@@ -16,9 +16,12 @@ Once a watcher is created (see [Create with Service](/crec/guides/watchers/creat
 
 A watcher moves through these states:
 
-<ClickToZoom src="/images/crec/wacher-status-reference.png" />
+<ClickToZoom
+  src="/images/crec/ref-watcher-lifecycle.png"
+  alt="Watcher lifecycle. A new watcher is pending, then becomes active or failed. Archiving an active or failed watcher moves it to archiving, then to archived, or to failed if teardown fails. Only archived is terminal."
+/>
 
-The entity statuses surfaced by the REST API are `pending`, `active`, `archiving`, `archived`, and `failed` (the API maps internal `archive_failed` to `failed` on the entity response). The richer `archive_failed` state is visible on the `watcher.status` event payload (`apiClient.WatcherEventStatus`).
+The statuses are `pending`, `active`, `archiving`, `archived`, and `failed`, both on the watcher and in `watcher.status` events. `failed` covers a failed deployment and a failed archive; read `status_reason` on the event to tell them apart.
 
 ## List and filter
 
@@ -128,7 +131,7 @@ curl -sS -X PATCH "$CREC_BASE_URL/channels/$CHANNEL_ID/watchers/$WATCHER_ID" \
   archive them.
 </RequiredRole>
 
-Archiving is **asynchronous**. The PATCH returns HTTP **202** with the watcher in `archiving`; you must poll until it reaches `archived` or `archive_failed`.
+Archiving is **asynchronous**. The PATCH returns HTTP **202** with the watcher in `archiving`; you must poll until it reaches `archived` or `failed`.
 
 <MethodTabs>
   <Fragment slot="ui">

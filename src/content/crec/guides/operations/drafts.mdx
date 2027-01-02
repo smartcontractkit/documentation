@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Step-by-step guide to creating unsigned draft operations in CRE Connect, finalizing them with an external signer, and cancelling before execution."
   datePublished: "2026-08-31"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -244,18 +244,19 @@ Drafts use the same `deadline` field as signed operations:
 - CRE Connect can mark a draft `expired` when the deadline passes.
 - A finalize request near or after the deadline can fail with `OPERATION_DEADLINE_ELAPSED`.
 
-After `cancelled`, `expired`, or `failed`, the same `wallet_operation_id` can be reused for a new operation on the same wallet and chain. In most systems, generating a fresh ID remains easier to reason about.
+After `cancelled`, `expired`, or `failed`, the same `wallet_operation_id` can be reused for a new operation on the same wallet and chain. After `confirmed` or `reverted`, it cannot. In most systems, generating a fresh ID remains easier to reason about.
 
 ## Error handling
 
-| Error or code                     | When it happens                                                                       | Action                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `transact.ErrDraftNotFound`       | The draft operation does not exist, or the channel/operation ID is wrong.             | Check the IDs and channel ownership.                      |
-| `transact.ErrDraftNotFinalizable` | The draft is not in `pending_signature`, or the API returned a finalization conflict. | Fetch the operation and inspect its current status.       |
-| `transact.ErrDraftNotCancellable` | The draft is not in `pending_signature`, or the API returned a cancellation conflict. | Fetch the operation before showing another cancel action. |
-| `transact.ErrDigestRequired`      | Finalization did not include a 32-byte digest.                                        | Compute the digest with `HashOperation`.                  |
-| `transact.ErrSignatureRequired`   | Finalization did not include a signature.                                             | Sign the digest before finalizing.                        |
-| `OPERATION_DEADLINE_ELAPSED`      | The deadline elapsed before finalization.                                             | Create a new draft with a fresh deadline.                 |
+| Error or code                     | When it happens                                                                       | Action                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `transact.ErrDraftNotFound`       | The draft operation does not exist, or the channel/operation ID is wrong.             | Check the IDs and channel ownership.                                                                                         |
+| `transact.ErrDraftNotFinalizable` | The draft is not in `pending_signature`, or the API returned a finalization conflict. | Fetch the operation and inspect its current status.                                                                          |
+| `transact.ErrDraftNotCancellable` | The draft is not in `pending_signature`, or the API returned a cancellation conflict. | Fetch the operation before showing another cancel action.                                                                    |
+| `transact.ErrChannelArchived`     | The channel was archived, so the draft can no longer be finalized.                    | Create the operation again in an active channel with a new `wallet_operation_id`, or cancel the draft first to reuse its ID. |
+| `transact.ErrDigestRequired`      | Finalization did not include a 32-byte digest.                                        | Compute the digest with `HashOperation`.                                                                                     |
+| `transact.ErrSignatureRequired`   | Finalization did not include a signature.                                             | Sign the digest before finalizing.                                                                                           |
+| `OPERATION_DEADLINE_ELAPSED`      | The deadline elapsed before finalization.                                             | Create a new draft with a fresh deadline.                                                                                    |
 
 See [Error Handling](/crec/reference/error-handling) for the full REST and SDK error catalog.
 

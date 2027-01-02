@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "EVM networks supported by Chainlink CRE Connect, including chain names, chain IDs, and CCIP chain selectors."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -231,12 +231,8 @@ for _, n := range networks {
     if n.Type != nil {
         netType = string(*n.Type) // "mainnet" | "testnet"
     }
-    defaultCL := "—"
-    if n.DefaultConfidenceLevel != nil {
-        defaultCL = string(*n.DefaultConfidenceLevel) // e.g. "finalized"
-    }
-    fmt.Printf("%-25s  family=%-6s  type=%-7s  chain_id=%-10s  selector=%s  default_cl=%s\n",
-        n.Name, n.ChainFamily, netType, n.ChainId, n.ChainSelector, defaultCL)
+    fmt.Printf("%-25s  family=%-6s  type=%-7s  chain_id=%-10s  selector=%s\n",
+        n.Name, n.ChainFamily, netType, n.ChainId, n.ChainSelector)
 }
 ```
 
@@ -259,7 +255,6 @@ Response:
       "chain_id": "11155111",
       "chain_family": "evm",
       "type": "testnet",
-      "default_confidence_level": "finalized",
       "created_at": 1775503594,
       "updated_at": 1775503594
     }
@@ -272,16 +267,15 @@ Response:
 
 Each `Network` record exposes the fields you need to wire into other CRE Connect resources:
 
-| Field                       | Used by                             | Notes                                                                                                                                                  |
-| --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                        | Diagnostic / display                | Internal UUID for the network row.                                                                                                                     |
-| `name`                      | UI / logs                           | Human-readable name (e.g. "Ethereum Mainnet").                                                                                                         |
-| `chain_selector`            | `wallets`, `watchers`, `operations` | The CCIP chain selector: pass to every chain-aware request.                                                                                            |
-| `chain_id`                  | EIP-712 domain (`chainId`)          | Pass into `eip712.Domain` for typed-data signing.                                                                                                      |
-| `chain_family`              | Application logic                   | Currently `"evm"`; future families may include `"solana"`.                                                                                             |
-| `type`                      | Application logic                   | `"mainnet"` or `"testnet"`. Optional; absent on environments that haven't classified the network.                                                      |
-| `default_confidence_level`  | Watcher / event defaults            | The confidence level the backend uses when none is supplied (e.g. `"finalized"`). Optional. See [Confidence Levels](/crec/concepts/confidence-levels). |
-| `created_at` / `updated_at` | Diagnostic                          | Unix seconds.                                                                                                                                          |
+| Field                       | Used by                             | Notes                                                                                             |
+| --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `id`                        | Diagnostic / display                | Internal UUID for the network row.                                                                |
+| `name`                      | UI / logs                           | Human-readable name (e.g. "Ethereum Mainnet").                                                    |
+| `chain_selector`            | `wallets`, `watchers`, `operations` | The CCIP chain selector: pass to every chain-aware request.                                       |
+| `chain_id`                  | EIP-712 domain (`chainId`)          | Pass into `eip712.Domain` for typed-data signing.                                                 |
+| `chain_family`              | Application logic                   | Currently `"evm"`; future families may include `"solana"`.                                        |
+| `type`                      | Application logic                   | `"mainnet"` or `"testnet"`. Optional; absent on environments that haven't classified the network. |
+| `created_at` / `updated_at` | Diagnostic                          | Unix seconds.                                                                                     |
 
 ## Where chain selectors are required
 
@@ -294,7 +288,7 @@ Each `Network` record exposes the fields you need to wire into other CRE Connect
 
 ## Confidence levels
 
-Network-level **confidence levels** (`latest`, `safe`, `finalized`) are configured per network and surfaced via `default_confidence_level`. See [Confidence Levels](/crec/concepts/confidence-levels) for the semantic and latency trade-offs. Operation status events can progress through [Multi-Event Finality](/crec/concepts/multi-event-finality) as the underlying block matures.
+Network-level **confidence levels** (`latest`, `safe`, `finalized`) are configured per network by the platform. See [Confidence Levels](/crec/concepts/confidence-levels) for the semantic and latency trade-offs. Operation status events can progress through [Multi-Event Finality](/crec/concepts/multi-event-finality) as the underlying block matures.
 
 ## Related
 

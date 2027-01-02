@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "CRE Connect API",
-    "version": "0.8.0",
+    "version": "0.9.2",
     "description": "API specification for CRE Connect resources"
   },
   "servers": [
@@ -54,6 +54,7 @@
       "get": {
         "tags": ["Health"],
         "operationId": "getHealthCheck",
+        "x-permissions": [],
         "summary": "Health check endpoint",
         "responses": {
           "200": {
@@ -73,6 +74,7 @@
       "get": {
         "tags": ["Networks"],
         "operationId": "listNetworks",
+        "x-permissions": ["crec:network:read"],
         "summary": "Retrieves available networks.",
         "responses": {
           "200": {
@@ -91,6 +93,9 @@
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "500": {
             "description": "Internal server error",
@@ -113,6 +118,7 @@
       "post": {
         "tags": ["Wallets"],
         "operationId": "createWallet",
+        "x-permissions": ["crec:wallet:write"],
         "summary": "Creates a new wallet.",
         "requestBody": {
           "description": "Wallet creation parameters.",
@@ -176,6 +182,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "409": {
             "description": "Wallet name already exists in the organization.",
             "content": {
@@ -210,6 +219,7 @@
       "get": {
         "tags": ["Wallets"],
         "operationId": "listWallets",
+        "x-permissions": ["crec:wallet:read"],
         "summary": "Retrieves wallets for the organization.",
         "description": "Returns wallets for the organization. Archived wallets are excluded by default.\nTo include archived wallets, explicitly specify the archived status in the status filter.\n",
         "parameters": [
@@ -315,6 +325,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -336,6 +349,7 @@
       "get": {
         "tags": ["Wallets"],
         "operationId": "getWallet",
+        "x-permissions": ["crec:wallet:read"],
         "summary": "Retrieves a specific wallet by ID.",
         "parameters": [
           {
@@ -377,6 +391,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Wallet not found",
             "content": {
@@ -410,6 +427,7 @@
       "patch": {
         "tags": ["Wallets"],
         "operationId": "updateWallet",
+        "x-permissions": ["crec:wallet:write", "crec:wallet:archive:write"],
         "summary": "Updates a wallet name.",
         "parameters": [
           {
@@ -479,6 +497,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Wallet not found",
             "content": {
@@ -529,6 +550,7 @@
       "post": {
         "tags": ["Channels"],
         "operationId": "createChannel",
+        "x-permissions": ["crec:channel:write"],
         "summary": "Creates a new channel.",
         "requestBody": {
           "description": "Channel creation parameters.",
@@ -578,6 +600,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "409": {
             "description": "Channel with the same name already exists in the organization.",
             "content": {
@@ -612,6 +637,7 @@
       "get": {
         "tags": ["Channels"],
         "operationId": "listChannels",
+        "x-permissions": ["crec:channel:read"],
         "summary": "Retrieves channels for the organization.",
         "description": "Returns channels for the organization. Archived channels are excluded by default.\nTo include archived channels, explicitly specify the archived status in the status filter.\n",
         "parameters": [
@@ -677,6 +703,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -698,6 +727,7 @@
       "get": {
         "tags": ["Channels"],
         "operationId": "getChannel",
+        "x-permissions": ["crec:channel:read"],
         "summary": "Retrieves a specific channel by ID.",
         "parameters": [
           {
@@ -730,6 +760,9 @@
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "404": {
             "description": "Channel not found",
@@ -764,6 +797,7 @@
       "patch": {
         "tags": ["Channels"],
         "operationId": "updateChannel",
+        "x-permissions": ["crec:channel:write", "crec:channel:archive:write"],
         "summary": "Updates a channel.",
         "description": "Updates channel properties. Can be used to update the name, description, or to transition the channel status (e.g., to archived).\nA channel cannot be archived if it has active watchers.\n",
         "parameters": [
@@ -826,6 +860,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel not found",
             "content": {
@@ -876,6 +913,7 @@
       "post": {
         "tags": ["Queries"],
         "operationId": "createQuery",
+        "x-permissions": ["crec:query:write"],
         "summary": "Creates a chain query under a channel.",
         "description": "Creates a channel-scoped Chain Query Request. New queries are rejected for archived channels.\nThe customer-provided idempotency_key is scoped to the organization and channel.\n",
         "parameters": [
@@ -975,13 +1013,17 @@
                 },
                 "example": {
                   "type": "VALIDATION_ERROR",
-                  "message": "Invalid query request."
+                  "code": "CHANNEL_ARCHIVED",
+                  "message": "validation error: cannot use an archived channel"
                 }
               }
             }
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "404": {
             "description": "Channel not found",
@@ -1045,6 +1087,7 @@
       "get": {
         "tags": ["Queries"],
         "operationId": "listQueries",
+        "x-permissions": ["crec:query:read"],
         "summary": "Lists chain queries for a channel.",
         "description": "Returns chain query records for the channel.\nEach item includes `target`, `event_hash`, `verifiable_result`, and `proof` when those fields are available.\nFilters compose with logical AND.\n",
         "parameters": [
@@ -1248,6 +1291,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel not found",
             "content": {
@@ -1283,6 +1329,7 @@
       "get": {
         "tags": ["Queries"],
         "operationId": "getQuery",
+        "x-permissions": ["crec:query:read"],
         "summary": "Retrieves a specific chain query by ID.",
         "description": "Returns request fields, status timestamps, expiration, and terminal verifiable fields from the query resource.\nImplementations must not hydrate terminal query details by querying channel events.\n",
         "parameters": [
@@ -1342,6 +1389,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel or query not found",
             "content": {
@@ -1377,6 +1427,7 @@
       "post": {
         "tags": ["Watchers"],
         "operationId": "createWatcher",
+        "x-permissions": ["crec:watcher:write"],
         "summary": "Creates a watcher in a channel.",
         "parameters": [
           {
@@ -1438,13 +1489,17 @@
                 },
                 "example": {
                   "type": "VALIDATION_ERROR",
-                  "message": "Invalid request data."
+                  "code": "CHANNEL_ARCHIVED",
+                  "message": "validation error: cannot use an archived channel"
                 }
               }
             }
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "404": {
             "description": "Channel not found",
@@ -1494,6 +1549,7 @@
       "get": {
         "tags": ["Watchers"],
         "operationId": "listWatchers",
+        "x-permissions": ["crec:watcher:read"],
         "summary": "Retrieves watchers for a channel.",
         "description": "Returns watchers for the specified channel. Archived watchers are excluded by default.\nTo include archived watchers, explicitly specify the archived status in the status filter.\n",
         "parameters": [
@@ -1615,6 +1671,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel not found",
             "content": {
@@ -1650,6 +1709,7 @@
       "get": {
         "tags": ["Watchers"],
         "operationId": "getWatcher",
+        "x-permissions": ["crec:watcher:read"],
         "summary": "Retrieves a specific watcher by ID.",
         "parameters": [
           {
@@ -1697,6 +1757,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel or query not found",
             "content": {
@@ -1730,6 +1793,7 @@
       "patch": {
         "tags": ["Watchers"],
         "operationId": "updateWatcher",
+        "x-permissions": ["crec:watcher:write", "crec:watcher:archive:write"],
         "summary": "Updates a watcher.",
         "description": "Updates watcher properties. Can be used to update the name or to transition the watcher status (e.g., to archived).\nWhen transitioning to archived status, the operation is asynchronous and returns 202 with the watcher in archiving state.\n",
         "parameters": [
@@ -1826,6 +1890,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel or watcher not found",
             "content": {
@@ -1876,6 +1943,7 @@
       "post": {
         "tags": ["Operations"],
         "operationId": "createOperation",
+        "x-permissions": ["crec:operation:write"],
         "summary": "Creates a signed operation or draft request, scoped to a channel.",
         "description": "Creates a signed or draft operation first, depending on the presence of a signature.\nSigned operations are relayed immediately. Drafts can be finalized or cancelled later.\nThe operation is scoped to the channel, and will only be visible to the channel.\n",
         "parameters": [
@@ -1937,13 +2005,17 @@
                 },
                 "example": {
                   "type": "VALIDATION_ERROR",
-                  "message": "Invalid request data."
+                  "code": "CHANNEL_ARCHIVED",
+                  "message": "validation error: cannot use an archived channel"
                 }
               }
             }
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "404": {
             "description": "Channel or wallet not found",
@@ -2005,6 +2077,7 @@
       "get": {
         "tags": ["Operations"],
         "operationId": "listOperations",
+        "x-permissions": ["crec:operation:read"],
         "summary": "Retrieves operations for a channel.",
         "description": "Returns operation records for the channel, including audit subjects and preview snapshots when available.\n",
         "parameters": [
@@ -2171,6 +2244,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel not found",
             "content": {
@@ -2206,6 +2282,7 @@
       "get": {
         "tags": ["Operations"],
         "operationId": "getOperation",
+        "x-permissions": ["crec:operation:read"],
         "summary": "Gets Operation record for a specific operation.",
         "description": "Returns the operation record.\n",
         "parameters": [
@@ -2261,6 +2338,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel or operation not found",
             "content": {
@@ -2294,6 +2374,7 @@
       "patch": {
         "tags": ["Operations"],
         "operationId": "finalizeOrCancelOperation",
+        "x-permissions": ["crec:operation:signature:write"],
         "summary": "Finalizes or cancels an operation.",
         "description": "Finalize by sending status accepted with signature and digest.\nCancel by sending status cancelled with no additional fields.\nThe request body is a oneOf with closed branches so invalid combinations and extra fields are rejected.\n",
         "parameters": [
@@ -2361,7 +2442,7 @@
             }
           },
           "400": {
-            "description": "Invalid request data",
+            "description": "Invalid request data or archived channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2369,13 +2450,17 @@
                 },
                 "example": {
                   "type": "VALIDATION_ERROR",
-                  "message": "Invalid request data."
+                  "code": "CHANNEL_ARCHIVED",
+                  "message": "validation error: cannot use an archived channel"
                 }
               }
             }
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "404": {
             "description": "Channel or operation not found",
@@ -2431,6 +2516,7 @@
       "get": {
         "tags": ["Events"],
         "operationId": "listChannelEvents",
+        "x-permissions": ["crec:event:read"],
         "summary": "Retrieves events from a channel.",
         "parameters": [
           {
@@ -2497,6 +2583,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel not found",
             "content": {
@@ -2532,6 +2621,7 @@
       "get": {
         "tags": ["Events"],
         "operationId": "searchChannelEvents",
+        "x-permissions": ["crec:event:read"],
         "summary": "Query and search historical events from a channel.",
         "description": "Retrieves events with filtering capabilities. Use this endpoint for historical queries and searches. For real-time polling, use the /events endpoint.\n\nNote: Some query parameters only apply to specific event types. Invalid parameter combinations for a given event type will result in a 400 Bad Request response:\n- operation.status: status, chain_selector, address, wallet_operation_id\n- query.status: status, chain_selector, query_id\n- watcher.status: watcher_id, status, chain_selector\n- watcher.event: watcher_id, chain_selector, address, event_name, service\n- wallet.status: wallet_id, status, chain_selector, address\n\nUniversal parameters (apply to all types): type, limit, offset, created.*\nQuery event payload filtering by query_id is not supported; fetch /channels/{channel_id}/queries/{query_id} when a query_id is already known.\n",
         "parameters": [
@@ -2762,6 +2852,9 @@
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "404": {
             "description": "Channel not found",
             "content": {
@@ -2797,6 +2890,7 @@
       "get": {
         "tags": ["Events"],
         "operationId": "getChannelEvent",
+        "x-permissions": ["crec:event:read"],
         "summary": "Retrieves a specific event by ID from a channel.",
         "parameters": [
           {
@@ -2850,6 +2944,9 @@
           },
           "401": {
             "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
           },
           "404": {
             "description": "Channel or event not found",
@@ -2911,6 +3008,20 @@
             }
           }
         }
+      },
+      "PermissionDenied": {
+        "description": "Forbidden — the authenticated principal lacks the required CREC permission for this operation.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApplicationError"
+            },
+            "example": {
+              "type": "PERMISSION_DENIED",
+              "message": "principal lacks permission crec:wallet:write"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -2954,7 +3065,8 @@
           "confirmed",
           "cancelled",
           "expired",
-          "failed"
+          "failed",
+          "reverted"
         ],
         "x-enum-varnames": [
           "OperationStatusAccepted",
@@ -2967,7 +3079,8 @@
           "OperationStatusConfirmed",
           "OperationStatusCancelled",
           "OperationStatusExpired",
-          "OperationStatusFailed"
+          "OperationStatusFailed",
+          "OperationStatusReverted"
         ],
         "example": "accepted"
       },
@@ -3119,6 +3232,11 @@
         "format": "int64",
         "description": "Unix timestamp in seconds",
         "example": 1601528660
+      },
+      "Actor": {
+        "type": "string",
+        "description": "Resource attribution actor — \"<subject_id>:<email>\" for a user, \"api:<subject_id>\" for an API key.",
+        "example": "usr_01J8K2M3N4P5Q6R7S8T9V0:jane@example.com"
       },
       "HealthCheck": {
         "description": "Health check response.",
@@ -3273,6 +3391,27 @@
           },
           "created_at": {
             "$ref": "#/components/schemas/Timestamp"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "created_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that created the resource. Null when there is no attributable subject (e.g. background job)."
+          },
+          "updated_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject."
           }
         },
         "required": [
@@ -3457,7 +3596,7 @@
       },
       "ApplicationErrorCode": {
         "type": "string",
-        "description": "Machine-readable error code for NOT_FOUND and CONFLICT responses.",
+        "description": "Machine-readable error code for classified tenant error responses.",
         "enum": [
           "CHANNEL_NOT_FOUND",
           "WALLET_NOT_FOUND",
@@ -3473,7 +3612,9 @@
           "OPERATION_DEADLINE_ELAPSED",
           "RESOURCE_VERSION_CONFLICT",
           "WALLET_ALREADY_ARCHIVED",
-          "CHAIN_UNAVAILABLE"
+          "WALLET_NOT_READY",
+          "CHAIN_UNAVAILABLE",
+          "CHANNEL_ARCHIVED"
         ],
         "x-enum-varnames": [
           "ApplicationErrorCodeChannelNotFound",
@@ -3490,7 +3631,9 @@
           "ApplicationErrorCodeOperationDeadlineElapsed",
           "ApplicationErrorCodeResourceVersionConflict",
           "ApplicationErrorCodeWalletAlreadyArchived",
-          "ApplicationErrorCodeChainUnavailable"
+          "ApplicationErrorCodeWalletNotReady",
+          "ApplicationErrorCodeChainUnavailable",
+          "ApplicationErrorCodeChannelArchived"
         ],
         "example": "WALLET_NOT_FOUND"
       },
@@ -3502,7 +3645,14 @@
             "type": "string",
             "description": "Error type",
             "example": "NOT_FOUND",
-            "enum": ["NOT_FOUND", "VALIDATION_ERROR", "CONFLICT", "INTERNAL_ERROR", "ORGANIZATION_NOT_FOUND"]
+            "enum": [
+              "NOT_FOUND",
+              "VALIDATION_ERROR",
+              "CONFLICT",
+              "INTERNAL_ERROR",
+              "ORGANIZATION_NOT_FOUND",
+              "PERMISSION_DENIED"
+            ]
           },
           "code": {
             "$ref": "#/components/schemas/ApplicationErrorCode"
@@ -3580,10 +3730,28 @@
             "$ref": "#/components/schemas/ChannelStatus"
           },
           "created_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Timestamp of when the channel was created",
-            "example": 1715698800
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "created_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that created the resource. Null when there is no attributable subject (e.g. background job)."
+          },
+          "updated_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject."
           }
         },
         "required": ["channel_id", "name", "status", "created_at"]
@@ -3799,6 +3967,8 @@
           },
           "created_at": 1715698800,
           "updated_at": 1715698815,
+          "created_by": "usr_01J8K2M3N4P5Q6R7S8T9V0:jane@example.com",
+          "updated_by": "usr_01J8K2M3N4P5Q6R7S8T9V0:jane@example.com",
           "expires_at": 1715702400,
           "accepted_at": 1715698800,
           "sending_at": 1715698801,
@@ -3846,6 +4016,24 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/Timestamp"
+          },
+          "created_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that created the resource. Null when there is no attributable subject (e.g. background job)."
+          },
+          "updated_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject."
           },
           "expires_at": {
             "$ref": "#/components/schemas/Timestamp"
@@ -4095,10 +4283,28 @@
             "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
           },
           "created_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Timestamp of when the watcher was created",
-            "example": 1715698800
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "created_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that created the resource. Null when there is no attributable subject (e.g. background job)."
+          },
+          "updated_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject."
           },
           "status": {
             "$ref": "#/components/schemas/WatcherStatus"
@@ -4182,10 +4388,28 @@
             "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
           },
           "created_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Timestamp of when the watcher was created",
-            "example": 1715698800
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "created_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that created the resource. Null when there is no attributable subject (e.g. background job)."
+          },
+          "updated_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject."
           },
           "status": {
             "$ref": "#/components/schemas/WatcherStatus"
@@ -4328,6 +4552,12 @@
             "description": "Signing digest for the finalized operation.",
             "example": null
           },
+          "transaction_hash": {
+            "type": "string",
+            "nullable": true,
+            "description": "On-chain transaction hash. Null until the operation's transaction is broadcast; may remain null for failures that never broadcast. Attested by operation.status events' verifiable_event.",
+            "example": "0x2a503c6bf0140f7bb86f71d4fb658cd514039c5945e3c2f7c9ae0db228fcc6a2"
+          },
           "initiator": {
             "nullable": true,
             "allOf": [
@@ -4366,6 +4596,24 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/Timestamp"
+          },
+          "created_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that created the resource. Flat display-string form; initiator carries the structured Subject equivalent. Null when there is no attributable subject (e.g. background job)."
+          },
+          "updated_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              }
+            ],
+            "description": "Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject."
           },
           "operation_writer_workflow_id": {
             "allOf": [
@@ -4715,6 +4963,12 @@
             },
             "description": "Transactions associated with the event.",
             "example": []
+          },
+          "transaction_hash": {
+            "type": "string",
+            "nullable": true,
+            "description": "On-chain transaction hash. Null until the operation's transaction is broadcast; may remain null for failures that never broadcast. Convenience copy; the authenticated copy is inside the verifiable_event — cross-check when present.",
+            "example": "0x2a503c6bf0140f7bb86f71d4fb658cd514039c5945e3c2f7c9ae0db228fcc6a2"
           },
           "event_hash": {
             "type": "string",

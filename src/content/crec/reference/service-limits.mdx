@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Per-resource limits enforced by the CRE Connect API: maximum signers per wallet, name lengths, list pagination, and rate-limit guidance."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -14,18 +14,20 @@ This page lists the hard and soft limits that apply to CRE Connect resources. Al
 
 ## Wallet (Smart Account) limits
 
-Enforced via the OpenAPI `RSASignersList` and `ECDSASignersList` schemas (`maxItems: 10`, `minItems: 0`, `uniqueItems: true`).
+Signers go in the wallet's `configuration.allowed_signers` list. The server validates the list against the wallet type when you create the wallet.
 
-| Limit                              | Value       | Notes                                               |
-| ---------------------------------- | ----------- | --------------------------------------------------- |
-| `allowed_ecdsa_signers` per wallet | **0–10**    | Unique 42-character `0x` Ethereum addresses.        |
-| `allowed_rsa_signers` per wallet   | **0–10**    | Unique RSA public keys (`{e, n}` hex).              |
-| RSA modulus minimum                | 2048 bits   | `n` must be hex of ≥ 256 bytes.                     |
-| RSA exponent                       | 2–17 bytes  | `e` is hex; common values are `0x010001` (= 65537). |
-| Wallet `name`                      | 1–255 chars | Non-blank.                                          |
-| Wallet `description`               | 1–255 chars | Non-blank.                                          |
+| Limit                    | Value       | Notes                                 |
+| ------------------------ | ----------- | ------------------------------------- |
+| ECDSA signers per wallet | up to 10    | 42-character `0x` Ethereum addresses. |
+| RSA signers per wallet   | up to 10    | RSA public keys (`{e, n}` hex).       |
+| RSA key size             | 2048 bits   | `n` is the 256-byte modulus, in hex.  |
+| RSA exponent             | hex         | Typically `0x010001` (= 65537).       |
+| Wallet `name`            | 1–255 chars | Non-blank.                            |
+| Wallet `description`     | 1–255 chars | Non-blank.                            |
 
 A wallet's signer set is **fixed at creation time**. To rotate signers today, archive the old wallet and provision a new one with the updated lists; see [Manage Signers](/crec/guides/wallets/manage-signers).
+
+The top-level `allowed_ecdsa_signers` and `allowed_rsa_signers` request fields are deprecated. Use `configuration.allowed_signers` instead.
 
 ## Watcher limits
 
@@ -47,12 +49,12 @@ A wallet's signer set is **fixed at creation time**. To rotate signers today, ar
 
 ## Operation limits
 
-| Limit                      | Value                                                  | Notes                                                                                    |
-| -------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Transactions per operation | 1–16                                                   | At least one transaction (`ErrAtLeastOneTransactionRequired`).                           |
-| `wallet_operation_id`      | unique per (wallet, chain) among non-terminal statuses | Enforces single-use idempotency. Can be reused after `cancelled` / `expired` / `failed`. |
-| Deadline                   | non-negative `int64`                                   | `ErrInvalidDeadline` for negative or overflowing values. `0` = no expiration.            |
-| Deadline buffer            | 60 seconds                                             | Server rejects finalize 60s before on-chain deadline to allow relay time.                |
+| Limit                      | Value                      | Notes                                                                                                                             |
+| -------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Transactions per operation | 1–16                       | At least one transaction (`ErrAtLeastOneTransactionRequired`).                                                                    |
+| `wallet_operation_id`      | unique per (wallet, chain) | Enforces single-use idempotency. Can be reused after `cancelled` / `expired` / `failed`, but not after `confirmed` or `reverted`. |
+| Deadline                   | non-negative `int64`       | `ErrInvalidDeadline` for negative or overflowing values. `0` = no expiration.                                                     |
+| Deadline buffer            | 60 seconds                 | Server rejects finalize 60s before on-chain deadline to allow relay time.                                                         |
 
 <Aside type="note" title="Draft operations">
   Draft operations (created without a signature) follow the same limits. The `deadline` field is part of the EIP-712

@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Group multiple Transactions into one Chainlink CRE Connect Operation so they execute atomically (all-or-nothing) under a single EIP-712 signature."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -94,12 +94,12 @@ Transactions execute in the order they appear in `Transactions`. CRE Connect doe
 
 <Aside type="note" title="No partial success">
   A batched operation is all-or-nothing. There is no way to mark one leg as "best effort": if you need that semantics,
-  submit two separate operations.
+  submit two separate operations. If one leg reverts, the whole batch reverts and the operation ends in `reverted`.
 </Aside>
 
 ## Operation ID rules still apply
 
-`op.ID` is a per-account nonce. A batched operation uses **one** ID; the Smart Account does not increment one ID per leg. After confirmation the ID is consumed and cannot be reused.
+`op.ID` is a per-account nonce. A batched operation uses **one** ID; the Smart Account does not increment one ID per leg. After the operation is `confirmed` or `reverted`, the ID cannot be reused.
 
 If you use `time.Now().Unix()` as the ID and submit two operations within the same second, the second submission will be rejected (`already exists` from the API or `nonce reused` from the Smart Account). Bump by one second or use a different scheme:
 
@@ -109,7 +109,7 @@ op.ID = new(big.Int).SetInt64(time.Now().UnixNano()) // higher resolution
 
 ## Gas considerations
 
-The DON pays gas: there's no per-leg gas limit you need to set. However, every leg in the batch is executed inside a single transaction by the Smart Account, so the combined gas usage of all legs must fit in a single block on the destination chain. If a batch is too large, the operation fails at execution time with the failure reason on the `operation.status` event. There is no enforced cap from the SDK or API; size your batches against the per-block gas limit of each network you target.
+The DON pays gas: there's no per-leg gas limit you need to set. However, every leg in the batch is executed inside a single transaction by the Smart Account, so the combined gas usage of all legs must fit in a single block on the destination chain. If a batch is too large, the operation does not complete, and the `operation.status` event carries the reason. There is no enforced cap from the SDK or API; size your batches against the per-block gas limit of each network you target.
 
 ## Example: ERC-20 approve-then-deposit
 

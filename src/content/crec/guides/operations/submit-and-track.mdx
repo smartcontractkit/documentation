@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Submit a signed Chainlink CRE Connect operation, then poll or stream the resulting `operation.status` events through to confirmation."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -90,7 +90,9 @@ The full operation state machine lives in [Lifecycles](/crec/reference/lifecycle
 | Draft entry       | `pending_signature` until finalized, cancelled, or expired.                    |
 | Signed entry      | `accepted`, then relay progress through `sending`, `sent`, and `broadcasting`. |
 | Confirmation      | `confirmed_latest`, `confirmed_safe`, then `confirmed` as the block matures.   |
-| Terminal outcomes | `confirmed`, `failed`, `cancelled`, or `expired`.                              |
+| Terminal outcomes | `confirmed`, `reverted`, `failed`, `cancelled`, or `expired`.                  |
+
+`reverted` means that the transaction was executed on chain and reverted: the operation's calls need a fix before you try again. `failed` covers every other permanent failure.
 
 Use the terminal status that matches your risk tolerance. Read-only dashboards can show `confirmed_latest`; irreversible business actions should wait for `confirmed`. Some testnets only emit `confirmed_latest`, so check the statuses your channel receives on the target network.
 
@@ -121,10 +123,15 @@ for time.Now().Before(deadline) {
     }
     switch op.Status {
     case apiClient.OperationStatusConfirmed:
-        fmt.Println("done", op.OperationId)
+        if op.TransactionHash != nil {
+            fmt.Println("done", *op.TransactionHash)
+        }
         return nil
-    case apiClient.OperationStatusFailed:
-        return fmt.Errorf("operation failed: %s", op.OperationId)
+    case apiClient.OperationStatusReverted:
+        // executed on chain and reverted: fix the calls before submitting again
+        return fmt.Errorf("operation reverted: %s", op.OperationId)
+    case apiClient.OperationStatusFailed, apiClient.OperationStatusExpired:
+        return fmt.Errorf("operation ended with status %s: %s", op.Status, op.OperationId)
     }
     time.Sleep(2 * time.Second)
 }
@@ -138,6 +145,8 @@ curl -sS "$CREC_BASE_URL/channels/$CHANNEL_ID/operations/$OPERATION_ID" \
   -H "Authorization: Apikey $CREC_API_KEY"
 ```
 
+`TransactionHash` is `nil` until the transaction is broadcast, and it stays `nil` if the operation fails before that. Use it to look up the transaction in a block explorer, including for a `reverted` operation.
+
 ### Path B: Subscribe to `operation.status` events
 
 <RequiredRole product="crec" role="viewer">
@@ -148,7 +157,7 @@ curl -sS "$CREC_BASE_URL/channels/$CHANNEL_ID/operations/$OPERATION_ID" \
 This is the **verifiable** path: CRE Connect emits a signed `operation.status` event each time the operation transitions. Combine it with the regular event poller:
 
 ```go
-events, _, err := client.Events.SearchEvents(ctx, channelID, &apiClient.GetChannelsChannelIdEventsSearchParams{
+events, _, err := client.Events.SearchEvents(ctx, channelID, &apiClient.SearchChannelEventsParams{
     Type: ptrSlice([]apiClient.EventType{apiClient.EventTypeOperationStatus}),
 })
 if err != nil { return err }
@@ -165,7 +174,9 @@ for _, ev := range events {
 }
 ```
 
-For a real-time loop, run `Events.Poll` filtered to your operation IDs (see [Poll and Search Events](/crec/guides/events/poll-and-search)).
+This loop only acts on verified confirmations. A `reverted` or `failed` event does not always carry a proof, and `VerifyOperationStatus` then returns `events.ErrNoOCRProofs`. To react to those outcomes, handle that case separately or read the status with `GetOperation`.
+
+For a real-time loop, run `Events.Poll` and keep the events that match your operation IDs (see [Poll and Search Events](/crec/guides/events/poll-and-search)).
 
 <Aside type="note" title="Verify before trusting">
   The poll path (`GetOperation`) returns CRE Connect's view; the event path adds a DON-signed proof. Treat the event as
@@ -193,16 +204,21 @@ curl -sS "$CREC_BASE_URL/channels/$CHANNEL_ID/operations?status=failed" \
 
 ## Sentinel errors
 
-| Error                                                            | Meaning                                                   |
-| ---------------------------------------------------------------- | --------------------------------------------------------- |
-| `transact.ErrChannelNotFound`                                    | Channel does not exist (404).                             |
-| `transact.ErrOperationNotFound`                                  | Operation does not exist (404).                           |
-| `transact.ErrCreateOperation` wrapping `ErrUnexpectedStatusCode` | Non-201 from `POST /operations`.                          |
-| `transact.ErrInvalidDeadline`                                    | `op.Deadline` is negative or doesn't fit in `int64`.      |
-| `transact.ErrAtLeastOneTransactionRequired`                      | Empty `Transactions` slice.                               |
-| `transact.ErrSignatureRequired`                                  | Signature missing on `CreateOperationInput`.              |
-| `transact.ErrDraftNotFinalizable`                                | Draft cannot move from `pending_signature` to `accepted`. |
-| `transact.ErrDraftNotCancellable`                                | Draft cannot be cancelled from its current status.        |
+| Error                                                                     | Meaning                                                                                                                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `transact.ErrChannelNotFound`                                             | Channel does not exist (404).                                                                                                            |
+| `transact.ErrOperationNotFound`                                           | Operation does not exist (404).                                                                                                          |
+| `transact.ErrChannelArchived`                                             | The channel is archived (400 `CHANNEL_ARCHIVED`).                                                                                        |
+| `transact.ErrWalletNotFound`                                              | The wallet referenced by the operation does not exist (404).                                                                             |
+| `apierror.ErrWalletNotReady`                                              | The Smart Account is not deployed (409 `WALLET_NOT_READY`). Retry once the wallet is `deployed`; if it is `failed`, create a new wallet. |
+| `apierror.ErrPermissionDenied`                                            | The API key lacks the required permission (403).                                                                                         |
+| `transact.ErrCreateOperation` wrapping `apierror.ErrValidation`           | The API rejected the request as invalid (400).                                                                                           |
+| `transact.ErrCreateOperation` wrapping `apierror.ErrUnexpectedStatusCode` | Any other unexpected response from `POST /operations`.                                                                                   |
+| `transact.ErrInvalidDeadline`                                             | `op.Deadline` is negative or doesn't fit in `int64`.                                                                                     |
+| `transact.ErrAtLeastOneTransactionRequired`                               | Empty `Transactions` slice.                                                                                                              |
+| `transact.ErrSignatureRequired`                                           | Signature missing on `CreateOperationInput`.                                                                                             |
+| `transact.ErrDraftNotFinalizable`                                         | Draft cannot move from `pending_signature` to `accepted`.                                                                                |
+| `transact.ErrDraftNotCancellable`                                         | Draft cannot be cancelled from its current status.                                                                                       |
 
 ## Next steps
 

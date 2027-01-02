@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Verifiable events in Chainlink CRE Connect are blockchain observations cryptographically attested by the Chainlink Decentralized Oracle Network. Each event ships with an OCR proof that any client can verify against the on-chain DON signer set."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -18,14 +18,13 @@ This is the property that makes the events _verifiable_: the SDK does not ask yo
 
 Every event you receive from `client.Events.Poll(...)` or `client.Events.SearchEvents(...)` shares the same envelope:
 
-| <div style="width: 120px;">Field</div> | Description                                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `id`                                   | Server-assigned UUID.                                                                                              |
-| `channel_id`                           | The channel that produced this event.                                                                              |
-| `headers.type`                         | One of the [event types](#event-types) listed below.                                                               |
-| `headers.proofs`                       | The list of cryptographic proofs attached to the event. CRE Connect events always carry exactly **one OCR proof**. |
-| `payload`                              | The typed payload, decoded according to `headers.type`.                                                            |
-| `created_at`                           | Timestamp CRE Connect received the event from the DON.                                                             |
+| <div style="width: 120px;">Field</div> | Description                                                                                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `event_id`                             | UUID of the event. Optional.                                                                                                                       |
+| `headers.offset`                       | Position of the event in the channel's stream.                                                                                                     |
+| `headers.type`                         | One of the [event types](#event-types) listed below.                                                                                               |
+| `headers.proofs`                       | The list of cryptographic proofs attached to the event. DON-attested events carry exactly **one OCR proof**; operational notifications carry none. |
+| `payload`                              | The typed payload, decoded according to `headers.type`.                                                                                            |
 
 The `headers.proofs` array is what makes the event verifiable. Each entry is an `OCRProof` containing:
 
@@ -49,13 +48,13 @@ The full algorithm is documented in [Event Verification](/crec/concepts/event-ve
 
 CRE Connect emits five kinds of events. All of them share the verifiable envelope above; they differ only in what `payload` contains.
 
-| <div style="width: 120px;">`headers.type`</div> | Source                                                                                    | Typical payload                                                                                                                                                       |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `watcher.event`                                 | A [watcher](/crec/concepts/watchers) observed a matching log on-chain.                    | The decoded event from the underlying contract (parameters in raw or extension-decoded form), plus the on-chain transaction hash, block number, and confidence level. |
-| `watcher.status`                                | The lifecycle state of a watcher changed.                                                 | The new `WatcherEventStatus` (`pending`, `active`, `archiving`, `archived`, `failed`, `archive_failed`) and an optional human-readable reason.                        |
-| `wallet.status`                                 | The lifecycle state of a Smart Account wallet changed.                                    | The new `WalletEventStatus` (`pending`, `deploying`, `deployed`, `archived`, `failed`) and metadata about the deployment chain.                                       |
-| `operation.status`                              | The on-chain Smart Account emitted an `OperationExecuted` log for one of your operations. | The wallet operation ID, the new `OperationStatus`, and, on confirmation statuses, the chain transaction hash and per-transaction execution result.                   |
-| `query.status`                                  | A [chain query](/crec/concepts/queries) moved through its lifecycle.                      | The query ID, query status, target contract, and terminal verifiable result or error.                                                                                 |
+| <div style="width: 120px;">`headers.type`</div> | Source                                                                                                | Typical payload                                                                                                                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `watcher.event`                                 | A [watcher](/crec/concepts/watchers) observed a matching log on-chain.                                | The decoded event from the underlying contract (parameters in raw or extension-decoded form), plus the on-chain transaction hash, block number, and confidence level.     |
+| `watcher.status`                                | The lifecycle state of a watcher changed.                                                             | The new `WatcherStatus` (`pending`, `active`, `archiving`, `archived`, `failed`) and an optional human-readable reason.                                                   |
+| `wallet.status`                                 | The lifecycle state of a Smart Account wallet changed.                                                | The new `WalletStatus` (`pending`, `deploying`, `deployed`, `archived`, `failed`) and metadata about the deployment chain.                                                |
+| `operation.status`                              | The lifecycle state of one of your operations changed, including its on-chain confirmation or revert. | The wallet operation ID, the new `OperationStatus`, the on-chain transaction hash once the transaction is broadcast, and, on confirmation statuses, the verifiable event. |
+| `query.status`                                  | A [chain query](/crec/concepts/queries) moved through its lifecycle.                                  | The query ID, query status, target contract, and terminal verifiable result or error.                                                                                     |
 
 The full structural definition of each payload is in [Event Types and Payloads](/crec/reference/event-payloads).
 

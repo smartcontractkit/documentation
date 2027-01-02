@@ -5,12 +5,12 @@ date: Last Modified
 metadata:
   description: "Complete reference of every event payload (WatcherEventPayload, OperationStatusPayload, QueryStatusPayload, WatcherStatusPayload, WalletStatusPayload) returned by the Events API."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
 
-The Events API returns a discriminated union: every record carries a `type` from the `EventType` enum, a `created_at` timestamp, and one of five `Event_Payload` shapes. This page lists each payload with its exact JSON schema and Go struct (from the generated OpenAPI types).
+The Events API returns a discriminated union: every record carries a `headers.type` from the `EventType` enum and one of five `Event_Payload` shapes. This page lists each payload with its exact JSON schema and Go struct (from the generated OpenAPI types).
 
 ## Discriminator: `EventType`
 
@@ -65,28 +65,37 @@ Emitted on every operation transition.
 type OperationStatusPayload struct {
     Address           string             `json:"address"`
     ChainSelector     string             `json:"chain_selector"`
+    Digest            *string            `json:"digest"`
     EventHash         *string            `json:"event_hash,omitempty"`
     OperationId       openapi_types.UUID `json:"operation_id"`
     Status            OperationStatus    `json:"status"`
     StatusReason      string             `json:"status_reason"`
     Timestamp         int64              `json:"timestamp"`
+    TransactionHash   *string            `json:"transaction_hash"`
+    Transactions      *[]Transaction     `json:"transactions"`
     VerifiableEvent   *string            `json:"verifiable_event,omitempty"`
     WalletOperationId string             `json:"wallet_operation_id"`
+    // plus optional CRE workflow and execution IDs
 }
 ```
 
-| Field                 | Notes                                                                                                                                                           |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `address`             | Smart Account that authored the operation.                                                                                                                      |
-| `chain_selector`      | Target chain.                                                                                                                                                   |
-| `event_hash`          | Present for `confirmed_latest`, `confirmed_safe`, and `confirmed` statuses.                                                                                     |
-| `operation_id`        | UUID assigned by the CRE Connect backend.                                                                                                                       |
-| `status`              | One of `pending_signature`, `accepted`, `sending`, `sent`, `broadcasting`, `confirmed_latest`, `confirmed_safe`, `confirmed`, `cancelled`, `expired`, `failed`. |
-| `status_reason`       | Human-readable explanation (especially for `failed`).                                                                                                           |
-| `verifiable_event`    | Present for `confirmed_latest`, `confirmed_safe`, and `confirmed`; verify with `events.Client.VerifyOperationStatus`.                                           |
-| `wallet_operation_id` | The Smart-Account-side operation ID (your nonce + ABI-encoded operation).                                                                                       |
+| Field                 | Notes                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `address`             | Smart Account that authored the operation.                                                                                                                                  |
+| `chain_selector`      | Target chain.                                                                                                                                                               |
+| `digest`              | EIP-712 signing digest of the operation. Can be `null`.                                                                                                                     |
+| `event_hash`          | Present for `confirmed_latest`, `confirmed_safe`, and `confirmed`. Can also be present for `reverted` and `failed`.                                                         |
+| `operation_id`        | UUID assigned by the CRE Connect backend.                                                                                                                                   |
+| `status`              | One of `pending_signature`, `accepted`, `sending`, `sent`, `broadcasting`, `confirmed_latest`, `confirmed_safe`, `confirmed`, `reverted`, `cancelled`, `expired`, `failed`. |
+| `status_reason`       | Human-readable explanation (especially for `reverted` and `failed`).                                                                                                        |
+| `transaction_hash`    | On-chain transaction hash. `null` until the transaction is broadcast, and it can stay `null` if the operation failed before that.                                           |
+| `transactions`        | Transactions associated with the event. Can be `null`.                                                                                                                      |
+| `verifiable_event`    | Present for `confirmed_latest`, `confirmed_safe`, and `confirmed`. Can also be present for `reverted` and `failed`. Verify with `events.Client.VerifyOperationStatus`.      |
+| `wallet_operation_id` | The Smart-Account-side operation ID (your nonce + ABI-encoded operation).                                                                                                   |
 
-`operation.status` events at `confirmed_latest`, `confirmed_safe`, and `confirmed` are DON-verified and carry OCR proofs. Each confirmation status has a different chain-finality guarantee; see [Multi-Event Finality](/crec/concepts/multi-event-finality). `pending_signature`, `cancelled`, `expired`, and non-terminal transitions (`accepted`, `sending`, `sent`, `broadcasting`) are operational notifications without OCR proofs. See [Draft Operations](/crec/concepts/drafts).
+`operation.status` events at `confirmed_latest`, `confirmed_safe`, and `confirmed` are DON-verified and carry OCR proofs. `reverted` and `failed` events may carry one too: check that `headers.proofs` is not empty before you verify them. Each confirmation status has a different chain-finality guarantee; see [Multi-Event Finality](/crec/concepts/multi-event-finality). `pending_signature`, `cancelled`, `expired`, and non-terminal transitions (`accepted`, `sending`, `sent`, `broadcasting`) are operational notifications without OCR proofs. See [Draft Operations](/crec/concepts/drafts).
+
+`transaction_hash` is a convenience copy outside the signed data. When `verifiable_event` is present, it contains the authenticated copy. Verify the event, then compare the two before you rely on the hash for anything sensitive.
 
 ## `QueryStatusPayload` (`query.status`)
 
@@ -128,23 +137,23 @@ Emitted on every watcher provisioning / archival transition.
 type WatcherStatusPayload struct {
     ChainSelector string             `json:"chain_selector"`
     Service       *string            `json:"service,omitempty"`
-    Status        WatcherEventStatus `json:"status"`
+    Status        WatcherStatus      `json:"status"`
     StatusReason  string             `json:"status_reason"`
     Timestamp     int64              `json:"timestamp"`
     WatcherId     string             `json:"watcher_id"`
 }
 ```
 
-`WatcherEventStatus` extends `WatcherStatus` with archival states for filtering:
+`WatcherStatus`:
 
 ```
-pending | active | failed | archiving | archive_failed | archived
+pending | active | failed | archiving | archived
 ```
 
 | <div style="width: 120px;">Field</div> | Notes                                                                                                                            |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `service`                              | Service namespace (e.g. `dta.v2`) when the watcher was created with `Watchers.CreateWithService`. Absent for ABI-based watchers. |
-| `status_reason`                        | Useful when `status == failed` or `archive_failed`.                                                                              |
+| `status_reason`                        | Useful when `status == failed`, which covers both provisioning and archive teardown failures.                                    |
 
 ## `WalletStatusPayload` (`wallet.status`)
 
@@ -154,14 +163,14 @@ Emitted on every wallet (Smart Account) deploy / archival transition.
 type WalletStatusPayload struct {
     Address       string             `json:"address"`
     ChainSelector string             `json:"chain_selector"`
-    Status        WalletEventStatus  `json:"status"`
+    Status        WalletStatus       `json:"status"`
     StatusReason  string             `json:"status_reason"`
     Timestamp     int64              `json:"timestamp"`
     WalletId      openapi_types.UUID `json:"wallet_id"`
 }
 ```
 
-`WalletEventStatus`:
+`WalletStatus`:
 
 ```
 pending | deploying | deployed | failed | archived
@@ -179,20 +188,25 @@ Every `Event` returned by `/channels/{id}/events` and `/channels/{id}/events/sea
 
 ```go
 type Event struct {
-    ChannelId openapi_types.UUID `json:"channel_id"`
-    CreatedAt int64              `json:"created_at"`
-    EventId   openapi_types.UUID `json:"event_id"`
-    Payload   Event_Payload      `json:"payload"`
-    Type      EventType          `json:"type"`
+    EventId *openapi_types.UUID `json:"event_id,omitempty"`
+    Headers EventHeaders        `json:"headers"`
+    Payload Event_Payload       `json:"payload"`
+}
+
+type EventHeaders struct {
+    Offset int64                      `json:"offset"`
+    Proofs []EventHeaders_Proofs_Item `json:"proofs"`
+    Type   EventType                  `json:"type"`
 }
 ```
 
-| Field        | Notes                                        |
-| ------------ | -------------------------------------------- |
-| `event_id`   | Stable UUID for deduplication.               |
-| `created_at` | Unix seconds: use as the cursor when paging. |
-| `type`       | Discriminator (see top).                     |
-| `payload`    | One of the four `*Payload` shapes above.     |
+| Field            | Notes                                                                     |
+| ---------------- | ------------------------------------------------------------------------- |
+| `event_id`       | UUID of the event. Optional, so check it for `nil` before you use it.     |
+| `headers.type`   | Discriminator (see top).                                                  |
+| `headers.offset` | Position of the event in the channel: use it as the cursor when you poll. |
+| `headers.proofs` | OCR proofs attached to the event. Empty for operational notifications.    |
+| `payload`        | One of the five `*Payload` shapes above.                                  |
 
 ## Decoding `watcher.event` further
 

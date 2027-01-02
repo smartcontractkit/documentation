@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "Per-package summary of the CRE Connect Go SDK (github.com/smartcontractkit/crec-sdk) and the DTA v2 extension."
   datePublished: "2026-05-01"
-  lastModified: "2026-08-31"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside } from "@components"
@@ -21,13 +21,14 @@ The CRE Connect Go SDK is the recommended client for production integrations. Th
 github.com/smartcontractkit/crec-sdk
 ├── crec.go            // crec.NewClient, crec.Client (root facade)
 ├── options.go         // crec.Option, WithEventVerification, WithOrgID, …
+├── apierror/          // Error sentinels shared by every sub-client
 ├── channels/          // channels.Client
 ├── watchers/          // watchers.Client
 ├── events/            // events.Client + verification + decoding
 ├── transact/          // transact.Client (operations, signing helpers)
 │   ├── eip712/        // EIP-712 typed-data construction
 │   ├── signer/        // Signer interface + implementations
-│   │   ├── local/     // ECDSA dev signer
+│   │   ├── local/     // ECDSA and RSA dev signers
 │   │   ├── kms/       // AWS KMS ECDSA signer
 │   │   ├── vault/     // HashiCorp Vault RSA / non-secp256k1 signer
 │   │   ├── fireblocks/// Fireblocks signer
@@ -37,8 +38,8 @@ github.com/smartcontractkit/crec-sdk
 ├── queries/           // queries.Client (chain queries)
 ├── parsing/           // ABI + log decoding helpers
 ├── extension/         // Extension SDK contract used by ext-* modules
-├── interfaces/        // Public interfaces for testing / mocking
-└── mocks/             // gomock-generated mocks
+├── interfaces/        // Go bindings for the ERC-20 and hold manager contracts
+└── mocks/server/      // In-memory CRE Connect API server for tests
 ```
 
 ## Root client (`crec`)
@@ -81,7 +82,8 @@ Manage event/operation channels: the partition unit for watchers, operations, an
 | `Client.Create(ctx, input)`            | Create a new channel (`channels.CreateInput`).                                                     |
 | `Client.Get(ctx, channelID)`           | Fetch one channel.                                                                                 |
 | `Client.List(ctx, input)`              | List channels (`channels.ListInput` for pagination + filters); returns `(channels, hasMore, err)`. |
-| `Client.Update(ctx, channelID, input)` | Rename or change `Status` (e.g. archive) via `UpdateInput`.                                        |
+| `Client.Update(ctx, channelID, input)` | Change the name or description (`channels.UpdateInput`).                                           |
+| `Client.Archive(ctx, channelID)`       | Archive a channel. The channel then rejects new operations, queries, and watchers.                 |
 
 [`pkg.go.dev/github.com/smartcontractkit/crec-sdk/channels`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/channels)
 
@@ -109,7 +111,7 @@ Poll, search, verify, and decode events emitted to a channel.
 | Method                                                                                    | Description                                                                                                    |
 | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `Client.Poll(ctx, channelID, filters)`                                                    | Returns `(events, hasMore, err)`.                                                                              |
-| `Client.SearchEvents(ctx, channelID, params)`                                             | Historical search with `apiClient.GetChannelsChannelIdEventsSearchParams`.                                     |
+| `Client.SearchEvents(ctx, channelID, params)`                                             | Historical search with `apiClient.SearchChannelEventsParams`.                                                  |
 | `Client.Verify(event)` / `VerifyWithOrgID` / `VerifyWithWorkflowOwner`                    | Cryptographic verification of `watcher.event` envelopes.                                                       |
 | `Client.VerifyOperationStatus(event)` (+ `WithOrgID` / `WithWorkflowOwner` variants)      | Verification of `operation.status` envelopes, including `confirmed_latest`, `confirmed_safe`, and `confirmed`. |
 | `Client.VerifyQueryStatus(event)` (+ `WithOrgID` / `WithWorkflowOwner` variants)          | Verification of `query.status` envelopes.                                                                      |
@@ -149,7 +151,7 @@ Build, sign, and submit operations. Operations can be created with a signature (
 | `Client.ExecuteTransactions(ctx, channelID, signer, account, txs, deadline, chainSelector)` | Convenience wrapper that builds and submits the `Operation` for you.           |
 | `Client.CreateOperation(ctx, input)`                                                        | Lower-level submission via `CreateOperationInput`.                             |
 | `Client.SendDraftOperation(ctx, channelID, op, chainSelector, txPreviews)`                  | Create an unsigned draft operation.                                            |
-| `Client.CreateUnsignedDraftOperation(ctx, input)`                                           | Low-level draft creation with explicit input fields.                           |
+| `Client.CreateUnsignedDraftOperation(ctx, channelID, input)`                                | Low-level draft creation with explicit input fields.                           |
 | `Client.ExecuteDraftOperation(ctx, channelID, operationID, digest, signer)`                 | Sign digest + finalize draft in one call.                                      |
 | `Client.SendSignedDraftOperation(ctx, channelID, operationID, digest, signature)`           | Finalize a draft with a pre-computed signature.                                |
 | `Client.CancelDraftOperation(ctx, channelID, operationID)`                                  | Cancel a pending draft.                                                        |
@@ -166,13 +168,13 @@ Subpackages:
 
 Each subpackage implements `signer.Signer` (and optionally `signer.TypedDataSigner`):
 
-| Package                                                                                            | Use case                   | Notes                           |
-| -------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------- |
-| [`local`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/local)           | Dev / test                 | ECDSA from a raw private key.   |
-| [`kms`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/kms)               | Production ECDSA           | AWS KMS HSM-backed.             |
-| [`vault`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/vault)           | RSA or non-secp256k1 ECDSA | HashiCorp Vault Transit.        |
-| [`fireblocks`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/fireblocks) | Fireblocks-managed wallets | Raw-hash + EIP-712 typed-data.  |
-| [`privy`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/privy)           | Embedded user wallets      | `personal_sign` over Privy API. |
+| Package                                                                                            | Use case                   | Notes                                                               |
+| -------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| [`local`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/local)           | Dev / test                 | ECDSA (`NewSigner`) or RSA (`NewRSASigner`) from a raw private key. |
+| [`kms`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/kms)               | Production ECDSA           | AWS KMS HSM-backed.                                                 |
+| [`vault`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/vault)           | RSA or non-secp256k1 ECDSA | HashiCorp Vault Transit.                                            |
+| [`fireblocks`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/fireblocks) | Fireblocks-managed wallets | Raw-hash + EIP-712 typed-data.                                      |
+| [`privy`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/transact/signer/privy)           | Embedded user wallets      | `secp256k1_sign` over Privy API.                                    |
 
 To plug in a custom custody system, implement `signer.Signer` directly; see [Custom Signer](/crec/guides/signers/custom).
 
@@ -180,13 +182,13 @@ To plug in a custom custody system, implement `signer.Signer` directly; see [Cus
 
 Provision and manage Smart Accounts.
 
-| Method                                | Description                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| `Client.Create(ctx, input)`           | Provision an ECDSA or RSA wallet (`wallets.CreateInput`).                |
-| `Client.Get(ctx, walletID)`           | Fetch one wallet.                                                        |
-| `Client.List(ctx, input)`             | List wallets (`wallets.ListInput`); returns `(wallets, hasMore, err)`.   |
-| `Client.Update(ctx, walletID, input)` | Rename a wallet.                                                         |
-| `Client.Archive(ctx, walletID)`       | Archive a wallet (synchronous; returns the wallet in `archived` status). |
+| Method                                | Description                                                            |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `Client.Create(ctx, input)`           | Provision an ECDSA or RSA wallet (`wallets.CreateInput`).              |
+| `Client.Get(ctx, walletID)`           | Fetch one wallet.                                                      |
+| `Client.List(ctx, input)`             | List wallets (`wallets.ListInput`); returns `(wallets, hasMore, err)`. |
+| `Client.Update(ctx, walletID, input)` | Rename a wallet (returns only an error).                               |
+| `Client.Archive(ctx, walletID)`       | Archive a wallet (synchronous; returns only an error).                 |
 
 [`pkg.go.dev/github.com/smartcontractkit/crec-sdk/wallets`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/wallets)
 
@@ -231,22 +233,32 @@ Defines the `Extension` interface that ext-modules (DTA, future extensions) impl
 
 ## `interfaces` and `mocks`
 
-`interfaces` exposes minimal interfaces over each sub-client for use in user code (e.g. for accepting fakes in tests). `mocks` ships gomock-generated test doubles for every interface.
+`interfaces` contains generated Go bindings for on-chain contracts: `interfaces/erc20` and `interfaces/holdmanager`.
+
+`mocks/server` provides an in-memory HTTP server that implements the CRE Connect API, so you can test your integration without network access:
 
 ```go
 import (
-    "github.com/smartcontractkit/crec-sdk/interfaces"
-    "github.com/smartcontractkit/crec-sdk/mocks"
+    crec "github.com/smartcontractkit/crec-sdk"
+    "github.com/smartcontractkit/crec-sdk/mocks/server"
 )
 
-func mySvc(events interfaces.EventsClient) { /* ... */ }
+func TestMyService(t *testing.T) {
+    mock := server.NewMockServer()
+    defer mock.Close()
 
-// In tests:
-ctrl := gomock.NewController(t)
-mockEvents := mocks.NewMockEventsClient(ctrl)
-mockEvents.EXPECT().Poll(gomock.Any(), "ch-1").Return(...)
-mySvc(mockEvents)
+    client, err := crec.NewClient(mock.TestServer.URL, "test-key")
+    if err != nil { t.Fatal(err) }
+    // pass client to the code under test
+    _ = client
+}
 ```
+
+## `apierror`
+
+Error sentinels shared by every sub-client, such as `apierror.ErrPermissionDenied`, `apierror.ErrValidation`, and `apierror.ErrWalletNotReady`. See [Error Handling](/crec/reference/error-handling#apierror-shared-sentinels).
+
+[`pkg.go.dev/github.com/smartcontractkit/crec-sdk/apierror`](https://pkg.go.dev/github.com/smartcontractkit/crec-sdk/apierror)
 
 ## DTA v2 extension module
 
@@ -270,6 +282,7 @@ github.com/smartcontractkit/crec-sdk-ext-dta/v2
 
 ## Versioning
 
+- The Go SDK requires **Go 1.27.3 or higher** as of v0.9.2.
 - The Go SDK module path is unversioned (`github.com/smartcontractkit/crec-sdk`); pin to a tagged release in `go.mod`.
 - The DTA extension repository (`github.com/smartcontractkit/crec-sdk-ext-dta`) uses **contract versioning** to expose multiple deployed contract ABIs side-by-side as separate import paths (`/v1`, `/v2`, …). Per the extension's README, this is separate from Go module semantic versioning. Choose the import path that matches the deployed contract ABI you target.
 

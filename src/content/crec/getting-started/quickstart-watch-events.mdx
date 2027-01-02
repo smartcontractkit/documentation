@@ -5,7 +5,7 @@ date: Last Modified
 metadata:
   description: "End-to-end Go tutorial: create a Chainlink CRE Connect channel, attach a custom-ABI watcher to the Sepolia WETH token, poll the channel, verify the OCR proof, and decode the first few Transfer events."
   datePublished: "2026-05-01"
-  lastModified: "2026-11-10"
+  lastModified: "2026-12-22"
 ---
 
 import { Aside, RequiredRole } from "@components"
@@ -33,16 +33,16 @@ Otherwise, scaffold a fresh project from your terminal:
 ```bash
 mkdir crec-watch-events && cd crec-watch-events
 go mod init crec-watch-events
-go mod edit -go=1.25.5 -toolchain=go1.25.9
+go mod edit -go=1.27.3
 touch main.go
 ```
 
 Open `main.go` in your editor. You will paste the snippets from Parts 1-8 into it in order (or, if you'd rather skip ahead, paste the full program from [Part 9](#9-full-program)). Dependencies are fetched at the run step in [Part 9](#9-full-program), once the file has imports for `go mod tidy` to resolve.
 
-<Aside type="note" title="Why pin `go 1.25.5` and `toolchain=go1.25.9`">
-  The CRE Connect SDK requires Go **1.25.3+** and the DTA extension requires Go **1.25.5+**. Pinning both directives
-  lets `go mod tidy` and `go run` work on machines where the system Go is older. `GOTOOLCHAIN=auto` (the default since
-  Go 1.21) will fetch the matching toolchain transparently.
+<Aside type="note" title="Why set `go 1.27.3`">
+  The CRE Connect SDK requires Go **1.27.3+**, which also covers the DTA extension. If your installed Go is older,
+  `GOTOOLCHAIN=auto` (the default since Go 1.21) downloads the matching toolchain the first time you run a Go command in
+  the project.
 </Aside>
 
 ## 1. Imports and configuration
@@ -284,12 +284,11 @@ Don't kill the program during one of those quiet stretches: the watcher is healt
 The decode pipeline has four steps because CRE Connect events are deliberately polymorphic: the same `Event` envelope carries watcher events today and will carry other payload kinds (e.g. operation status, future non-EVM chain events) in the future. To pull out the EVM log params (`from`, `to`, `value`) you walk: `Event.Payload → AsWatcherEventPayload() → DecodeVerifiableEvent() → ChainEvent.AsEVMEvent() → *Params`. The `Params` map is keyed by the input names you declared in the ABI you passed to `CreateWithABI`.
 
 <Aside type="note" title="Why we dedupe by EventId">
-  `Events.Poll` is offset-paginated under the hood. Called with `nil` parameters it returns the **latest `limit` events
-  in descending offset order**: the *same* batch every call until newer events arrive. It is **not** a streaming cursor.
-  For a quickstart that just wants to see `targetEvents` distinct events, deduping by `EventId` (each event has a unique
-  UUID) is the simplest correct loop. A long-running consumer should instead track the highest `Headers.Offset` it has
-  processed and pass it back as the `Offset` filter; see [Poll and Search Events](/crec/guides/events/poll-and-search)
-  for that pattern.
+  `Events.Poll` is offset-paginated under the hood. Called with `nil` parameters it returns the **latest `limit`
+  events**: the *same* batch every call until newer events arrive. It is **not** a streaming cursor. For a quickstart
+  that just wants to see `targetEvents` distinct events, deduping by `EventId` (each event has a unique UUID) is the
+  simplest correct loop. A long-running consumer should instead track the highest `Headers.Offset` it has processed and
+  pass the next one as `Offset`; see [Poll and Search Events](/crec/guides/events/poll-and-search) for that pattern.
 </Aside>
 
 <Aside type="caution" title="Always verify before processing">
@@ -529,11 +528,6 @@ export CREC_API_KEY=<your-api-key>
 export CREC_ORG_ID=<your-org-id>      # e.g. org_example00000000000
 go run .
 ```
-
-<Aside type="caution" title="If `go mod tidy` errors on `gogo/protobuf v1.3.3`">
-  Use `go mod tidy -e` to ignore the error and continue. It's a known indirect, test-only dependency that is never
-  reached by your code; it will be removed in a future SDK release.
-</Aside>
 
 ## Next steps
 
