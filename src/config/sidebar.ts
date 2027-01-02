@@ -1295,6 +1295,11 @@ export const SIDEBAR_WITH_SUNSET_PRODUCTS: Partial<Record<Sections, SectionEntry
               url: "api/crec/docs",
               openInNewTab: true,
             },
+            {
+              title: "OpenAPI Specification",
+              url: "api/crec/openapi.json",
+              openInNewTab: true,
+            },
           ],
         },
         {
