@@ -23,24 +23,24 @@ export type { Solution, SolutionNavGroup } from "./types.ts"
 export { SOLUTION_PRODUCTS } from "./products.ts"
 
 /**
- * Every registered solution. Add yours here.
+ * Every registered solution, in display order. Add yours here.
  * This is the only shared file a contributor touches.
  */
 const ALL_REGISTERED: Solution[] = [
-  demoSinglePage,
-  demoMultiPage,
+  chainlinkMarketEngine,
   crossChainVaultAdapter,
   chainlinkForAgents,
-  chainlinkMarketEngine,
+  demoSinglePage,
+  demoMultiPage,
 ]
 
 export const SOLUTIONS: Solution[] = ALL_REGISTERED.filter((s) => !s.hidden)
 
 export const ALL_REGISTERED_SOLUTIONS: Solution[] = ALL_REGISTERED
 
-/** Newest first. Used by the hub. */
+/** Visible solutions in registry order. */
 export function getAllSolutions(): Solution[] {
-  return [...SOLUTIONS].sort((a, b) => (b.datePublished ?? "").localeCompare(a.datePublished ?? ""))
+  return [...SOLUTIONS]
 }
 
 export function getSolutionBySlug(slug: string): Solution | undefined {
