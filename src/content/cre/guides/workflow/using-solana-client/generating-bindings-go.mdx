@@ -77,6 +77,10 @@ After generation, run `go mod tidy` if you need to sync new dependencies.
 
 For each struct in your IDL's `types` section, the generator creates a `WriteReportFrom<StructName>()` method that Borsh-encodes your data, builds the forwarder report, and submits it in one step. These methods return a `Promise`, which you must `.Await()` to get the result after consensus.
 
+<Aside type="note" title="Report struct missing from your IDL?">
+  Anchor only adds a struct to the IDL's `types` section when an instruction, account or event uses it. If your `on_report` instruction takes the report as raw bytes (for example `report: Vec<u8>`) and Borsh-decodes it inside the program, the struct you decode won't appear in the generated IDL, and the generator has nothing to build a `WriteReportFrom<StructName>()` method from. Add the struct to `types` by hand, with the same fields in the same order as your Rust definition, then run `cre generate-bindings solana` again.
+</Aside>
+
 **Example: A minimal `cre_docs_receiver` IDL**
 
 The following IDL is enough to generate a `WriteReportFromUserData()` helper. Save it as `contracts/solana/src/idl/cre_docs_receiver.json`.
