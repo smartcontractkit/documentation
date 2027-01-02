@@ -87,7 +87,9 @@ Data Feeds information comes from a private GitHub repository that processed and
 
 ## Checking Links
 
-To check the site for broken links, run `npm run linkcheck`.
+To check the site for broken links, run `npm run linkcheck-internal` (links within the site) or
+`npm run linkcheck-external` (links to other sites). Both scripts build the site, serve the static
+output on port 4321, and then crawl it once with the bundled link checker.
 
 ## Adding or updating code samples
 
