@@ -534,10 +534,13 @@ If you only want one package from the bundle at user level, use `--skill` with t
 
 ```shell
 npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-cre-skill -g
+npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-cre-connect-skill -g
 npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-ccip-skill -g
+npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-nop-skill -g
 npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-data-feeds-skill -g
 npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-data-streams-skill -g
 npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-ace-skill -g
+npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-confidential-ai-attester-skill -g
 npx skills add smartcontractkit/chainlink-agent-skills --skill chainlink-vrf-skill -g
 ```
 
@@ -580,6 +583,30 @@ Deploy on Ethereum Sepolia and use mock API for testing phase. I'll provide bank
 Any questions before you start?
 ```
 
+## CRE Connect Skill
+
+[This skill](https://github.com/smartcontractkit/chainlink-agent-skills/tree/main/chainlink-cre-connect-skill) covers Chainlink CRE Connect (CREC), the client-facing private-beta interface to CRE. It can:
+
+- Design inbound integrations around watchers that turn matching contract logs into DON-signed verifiable events, including local proof verification, confidence and finality levels, and idempotent side effects.
+- Design outbound gas-less operations: EIP-712-authorized, atomic batches of EVM calls executed by Chainlink-native Smart Accounts, with deadlines, lifecycle states, and a submission preflight.
+- Integrate the DTA extension (`dta.v2`) for Digital Transfer Agent request management and settlement contracts.
+- Keep CRE Connect client integration separate from ordinary CRE workflow authoring, which stays with the CRE skill.
+- State the private-beta prerequisites instead of inventing endpoints, packages, or credentials: access is provisioned by Chainlink, and runnable code requires the provisioned API or SDK documentation.
+
+### Example prompt
+
+```
+Using /chainlink-cre-connect-skill, design a treasury integration that:
+
+- watches a settlement contract for SubscriptionRequested and RedemptionRequested events
+- verifies each event locally against the expected workflow owner and DON signer set
+- only acts on finalized events and deduplicates by event ID across restarts
+- batches the resulting token approvals and transfers into one atomic Operation
+- shows the EIP-712 fields and preflight details I must approve before submission
+
+I have CRE Connect private-beta access and the provisioned SDK. Ask for anything else you need.
+```
+
 ## CCIP Skill
 
 [This skill](https://github.com/smartcontractkit/chainlink-agent-skills/tree/main/chainlink-ccip-skill) covers Cross-Chain Interoperability Protocol (CCIP): cross-chain messages and tokens, message status, routes, and contracts. It can:
@@ -607,6 +634,29 @@ Using the /chainlink-ccip-skill, build a cross-chain liquid staking project:
 - if Fuji and Base Sepolia cannot support this, say so
 
 Questions or tradeoffs I should know about?
+```
+
+## Node Operator Skill
+
+[This skill](https://github.com/smartcontractkit/chainlink-agent-skills/tree/main/chainlink-nop-skill) covers read-only diagnosis of a single Chainlink node through the Node API. It can:
+
+- Configure one node connection with `/chainlink-nop-skill setup`, storing only credential references (`env:NAME` or `file:/absolute/path`) in a local `config.yaml`.
+- Run a bundled standard-library Python client that sends `GET` requests only, follows same-origin pagination, and redacts credential-like fields from its output.
+- Start from a compact `snapshot` of statuses and counts, then read specific endpoints for jobs, bridges, transactions, runs, chains, nodes, and config.
+- Diagnose CCIP or CRE node problems with `--ccip` or `--cre`, separating node observations from source-derived facts.
+- Report a conclusion, supporting evidence, remaining uncertainty, and the next safe operator action, using `BLOCKED` or `INSUFFICIENT` when it cannot conclude.
+- Stay read-only: it never runs jobs, changes config, restarts, or deploys, and it never asks for or prints credential values.
+
+### Example prompt
+
+```
+Using /chainlink-nop-skill, diagnose why my configured node is not advancing CCIP messages:
+
+- start from the snapshot and follow the evidence into jobs, transactions, and tx attempts
+- tell me whether the problem is on the node or in the lane itself
+- do not change anything on the node
+
+I have already run /chainlink-nop-skill setup with env-based credential references.
 ```
 
 ## Data Feeds Skill
@@ -691,6 +741,32 @@ Using /chainlink-ace-skill, build a regulated stablecoin with permissioned minti
 Show policy chain ordering for each protected function (mint/transfer/freeze) and flag any sequence that would create a bypass. Include Mermaid sequence diagrams for mint and transfer flows through the policy chain. Deploy on Sepolia.
 
 Questions or tradeoffs I should know about?
+```
+
+## Confidential AI Attester Skill
+
+[This skill](https://github.com/smartcontractkit/chainlink-agent-skills/tree/main/chainlink-confidential-ai-attester-skill) covers the Chainlink Confidential AI Attester, which runs LLM inference over a private document inside a TEE and returns an attested result while the raw document stays in the enclave. It can:
+
+- Submit documents to `POST /v1/inference` with a model, system prompt, prompt, and up to 10 resources, either base64 uploads or server-side URL fetches.
+- Poll `GET /v1/inference/{id}` every 2–5 seconds until `completed` or `failed`, then read `output`, `usage`, or `error`.
+- Choose a model: `gemma4` for images and general use, `qwen3.6` for long text documents.
+- Write two-layer prompts that force a JSON schema, with templates for undercollateralized lending, accredited investor checks, KYC/AML, and proof of reserves.
+- Deliver accepted results to EVM by validating the output schema, creating a CRE-native report, and sending it through the Chainlink Forwarder.
+- Keep the verification boundary honest: the API returns no independently verifiable Chainlink signature or TEE attestation, so a response hash is not enclave proof.
+- Handle credentials safely: the API key comes from an environment variable or injected secret store, never a command-line argument.
+
+### Example prompt
+
+```
+Using /chainlink-confidential-ai-attester-skill, build a proof-of-reserves check that:
+
+- submits an exchange's monthly reserve statement as a base64 PNG
+- extracts documented reserves and returns strict JSON with a confidence level
+- treats prose, fenced JSON, malformed JSON, and failed status as failure
+- delivers only validated results onchain through a CRE report and the Chainlink Forwarder
+- keeps the API key in an environment variable
+
+I have an API key from the Chainlink booth. Ask me for anything else you need.
 ```
 
 ## VRF Skill

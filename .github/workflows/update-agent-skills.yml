@@ -1,0 +1,82 @@
+name: Update agent skills page
+
+# Reads the skill folders in smartcontractkit/chainlink-agent-skills (main) with
+# `npm run sync:agent-skills`, refreshes the install list on the Chainlink
+# Developer Agent Skills page, regenerates the llms-full files, and opens or
+# refreshes one bot pull request when anything changed. New skills still need a
+# hand-written section; the sync prints which ones are missing.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekdays, 14:47 UTC
+    - cron: '47 14 * * 1-5'
+
+concurrency:
+  group: update-agent-skills
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out documentation repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Sync agent skills
+        run: npm run sync:agent-skills
+        env:
+          # Optional: raises the GitHub API rate limit for the skill folder listing.
+          SOURCE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # PRs opened with GITHUB_TOKEN do not trigger test.yml, so regenerate here to keep
+      # the llms-full files in step with the page.
+      - name: Regenerate LLM files
+        run: npm run generate:llms
+
+      - name: Validate LLM files
+        run: npm run check:llms
+
+      - name: Show changes
+        run: git diff --stat -- 'src/content/resources/**' 'src/content/**/llms-full*.txt'
+
+      # Only main publishes. A manual run on another branch is a dry run.
+      - name: Open or update agent skills pull request
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0 # v8.1.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/agent-skills
+          delete-branch: true
+          commit-message: 'chore: sync Chainlink agent skills page'
+          title: 'Agent skills: sync page with chainlink-agent-skills'
+          body: |
+            Automated update from [smartcontractkit/chainlink-agent-skills](https://github.com/smartcontractkit/chainlink-agent-skills)
+            (`main`) via `npm run sync:agent-skills`, with `npm run generate:llms` rerun so the
+            llms-full files match.
+
+            The sync refreshes the install list. If it reported skills without a section, add a
+            `## ... Skill` section that links to the skill folder before merging.
+
+            This branch is refreshed on each scheduled run until merged.
+          labels: |
+            enhancement
+          add-paths: |
+            src/content/resources/chainlink-developer-agent-skills.mdx
+            src/content/**/llms-full*.txt
